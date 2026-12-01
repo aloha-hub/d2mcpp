@@ -23,6 +23,11 @@ import d2x;
 struct UniquePtr {
     void *dataPtr;
     UniquePtr() = default;
+    UniquePtr(const UniquePtr &) = delete;
+    UniquePtr& operator=(const UniquePtr &) = delete;
+
+    UniquePtr(UniquePtr &&) = default;
+    UniquePtr& operator=(UniquePtr &&) = default;
 };
 
 int main() { // 不要直接修改main函数中的代码
@@ -42,6 +47,6 @@ int main() { // 不要直接修改main函数中的代码
     // a = std::move(c); // ok
     d2x::check(std::is_move_assignable<UniquePtr>::value == true, "std::is_move_assignable<UniquePtr>::value == true");
 
-    d2x::wait();
+
     return 0;
 }

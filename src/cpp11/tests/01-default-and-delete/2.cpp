@@ -29,8 +29,8 @@ void func(float) = delete;
 int main() {
 
     func(1);     // int
-    func(1.1f);  // float
+    // func(1.1f);  // float
 
-    d2x::wait();
+
     return 0;
 }

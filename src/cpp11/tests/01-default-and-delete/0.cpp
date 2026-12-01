@@ -22,6 +22,7 @@ import d2x;
 // default和delete显式控制 -> 编译器默认构造函数的生成行为
 struct A { };
 struct B {
+    B() = default;
     B(int x) { std::cout << "B(int x)" << std::endl; }
 };
 struct C {
@@ -35,6 +36,5 @@ int main() { // 不要直接修改main函数中的代码
     B b;
     C c(1);
 
-    d2x::wait();
     return 0;
 }
