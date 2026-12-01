@@ -17,5 +17,6 @@
     "files.autoSaveDelay": 1000,
     "files.associations": {
         "ostream": "cpp"
-    } // Only relevant for "afterDelay", in milliseconds
+    },
+    "cmake.sourceDirectory": "/Users/linyonglin/d2mcpp/msvc-stl/stl" // Only relevant for "afterDelay", in milliseconds
 }

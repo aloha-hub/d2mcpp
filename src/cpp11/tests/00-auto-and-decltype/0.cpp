@@ -18,6 +18,7 @@
 //   d2x checker auto-and-decltype
 //
 
+#include <__config>
 import std;
 import d2x;
 
@@ -27,14 +28,14 @@ int main() {
     int a = 1;
     auto a1 = a; // a1 的类型是 int
     int b = 2;
-    D2X_YOUR_ANSWER b1 = b;
+    decltype(b) b1 = b;
 
     decltype(b) b2 = b; // b2 的类型是 int
-    D2X_YOUR_ANSWER a2 = a;
+    decltype(a) a2 = a;
 
     char c = 'c';
-    D2X_YOUR_ANSWER c1 = c;
-    D2X_YOUR_ANSWER c2 = c;
+    decltype(c) c1 = c;
+    decltype(c) c2 = c;
 
     d2x::check_eq(a, a1, "a == a1");
     d2x::check_eq(a1, a2, "a1 == a2");
@@ -43,6 +44,5 @@ int main() {
     d2x::check_eq(c, c1, "c == c1");
     d2x::check_eq(c1, c2, "c1 == c2");
 
-    d2x::wait();
     return 0;
 }

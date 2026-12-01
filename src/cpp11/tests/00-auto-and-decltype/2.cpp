@@ -38,7 +38,7 @@ int main() {
     }
     std::cout << std::endl;
 
-    D2X_YOUR_ANSWER v2 = v.begin();
+    auto v2 = v.begin();
     for (; v2 != v.end(); ++v2) {
         std::cout << *v2 << " ";
     }
@@ -46,7 +46,7 @@ int main() {
 
     auto minus_func = [](int a, int b) { return a - b; };
 
-    std::vector<std::function<D2X_YOUR_ANSWER>> funcVec = {
+    std::vector<std::function<decltype(add_func)>> funcVec = {
         add_func,
         minus_func
     };
@@ -54,6 +54,5 @@ int main() {
     d2x::check_eq(funcVec[0](1, 2), 3, "funcVec[0](1, 2) == 3");
     d2x::check_eq(funcVec[1](1, 2), -1, "funcVec[1](1, 2) == -1");
 
-    d2x::wait();
     return 0;
 }

@@ -34,24 +34,24 @@ int main() {
 
     // auto 剥离顶层 const: a 推导成什么?
     auto a = ci;
-    type_check = std::is_same<decltype(a), D2X_YOUR_ANSWER>::value;
+    type_check = std::is_same<decltype(a), int>::value;
     d2x::check(type_check, "type_check"); type_check = false; // dont change this line
 
     // auto 剥离引用: b 推导成什么?(b 是 n 的独立副本)
     auto b = ri;
-    type_check = std::is_same<decltype(b), D2X_YOUR_ANSWER>::value;
+    type_check = std::is_same<decltype(b), int>::value;
     d2x::check(type_check, "type_check"); type_check = false; // dont change this line
 
     // 想保留 const 引用 const int&: cr 该怎么声明?
-    D2X_YOUR_ANSWER cr = ci;
+    decltype((ci)) cr = ci;
     type_check = std::is_same<decltype(cr), const int &>::value;
     d2x::check(type_check, "type_check"); type_check = false; // dont change this line
 
     // 想精确保留声明类型 const int: d 该怎么声明?
-    D2X_YOUR_ANSWER d = ci;
+    decltype(ci) d = ci;
     type_check = std::is_same<decltype(d), const int>::value;
     d2x::check(type_check, "type_check"); type_check = false; // dont change this line
 
-    d2x::wait();
+
     return 0;
 }
