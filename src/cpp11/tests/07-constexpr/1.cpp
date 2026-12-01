@@ -30,7 +30,7 @@ constexpr int factorial(int n) {
     return n <= 1 ? 1 : n * factorial(n - 1);
 }
 
-double pow(double base, int exp) {
+constexpr double pow(double base, int exp) {
     return exp == 0 ? 1.0 : base * pow(base, exp - 1);
 }
 
@@ -56,8 +56,8 @@ int main() {
 
     // 3. 编译期计算示例:
     //     value是多少时? value! + (1 + 2 + .. + value) > 10000
-    constexpr int value = 5;
-    int f = factorial(value);
+    constexpr int value = 8;
+    constexpr int f = factorial(value);
     constexpr int s = Sum<value>::value;
     constexpr int ans = f + s;
 
@@ -67,6 +67,5 @@ int main() {
     constexpr double sin30 = mysin(30.0);
     std::cout << "mysin(30): " << sin30 << " " << std::endl;
 
-    d2x::wait();
     return 0;
 }

@@ -47,11 +47,11 @@ int main() {
     constexpr auto arr_to_str = to_string(arr);
     std::cout << arr_to_str.data() << std::endl;
 
-    constexpr auto str_to_arr = to_array(str);
+    constexpr auto str_to_arr = to_array("123");
     constexpr int sum = str_to_arr[0] + str_to_arr[1] + str_to_arr[2];
 
     std::cout << "1 + 2 + 3 = " <<  sum << std::endl;
 
-    d2x::wait();
+
     return 0;
 }
