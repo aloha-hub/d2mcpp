@@ -24,7 +24,9 @@ class MyVector {
     int mSize;
 
 public:
-    D2X_YOUR_ANSWER
+    MyVector(std::initializer_list<int> list) : mSize(list.size()) {
+
+    }
 
     int size() const {
         return mSize;
@@ -43,6 +45,5 @@ int main() {
     MyVector myVec2 { 1, 2, 3, 4, 5 };
     d2x::check_eq(myVec2.size(), 5, "myVec2.size() == 5");
 
-    d2x::wait();
     return 0;
 }

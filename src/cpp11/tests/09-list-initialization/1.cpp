@@ -32,12 +32,12 @@ struct Object {
 
 int main() {
 
-    Object obj1();
+    Object obj1{} ;
     Object obj2(2);
 
     d2x::check_eq(obj1.x, 0, "obj1.x == 0");
     d2x::check_eq(obj2.x, 2, "obj2.x == 2");
 
-    d2x::wait();
+   
     return 0;
 }

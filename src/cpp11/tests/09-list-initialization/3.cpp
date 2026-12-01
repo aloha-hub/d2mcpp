@@ -62,12 +62,12 @@ public:
 struct Point {
     int x, y;
 
-    Point() : x {0}, y{0} { }
+   // Point() : x {0}, y{0} { }
 };
 
 int main() {
 
-    Point p1 = {1, 2};
+    Point p1 {1, 2};
     Point p2 {3, 4};
 
     MyVector vec1(1);
@@ -77,9 +77,9 @@ int main() {
 
     MyVector vec3(1, 10);
     d2x::check_eq(vec3.size(), 10, "vec3.size() == 10");
-    MyVector vec4 { 1, 10 };
+    MyVector vec4(1, 10);
     d2x::check_eq(vec4.size(), 10, "vec4.size() == 10");
 
-    d2x::wait();
+
     return 0;
 }
