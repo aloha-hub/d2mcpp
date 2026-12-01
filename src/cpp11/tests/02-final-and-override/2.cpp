@@ -51,13 +51,18 @@ struct  MP3Player : AudioPlayer {
 
 struct OGGPlayer : AudioPlayer {
     // 正确实现OGGPlayer
-
-    void play() override {
-        // init_audio_params();
+    void init_audio_params() override {
         std::cout << "OGGPlayer: Initializing audio parameters..." << std::endl;
-        // play_audio();
+    }
+    void play_audio() override {
         std::cout << "OGGPlayer: Playing OGG audio..." << std::endl;
     }
+    // void play() {
+    //     // init_audio_params();
+    //     std::cout << "OGGPlayer: Initializing audio parameters..." << std::endl;
+    //     // play_audio();
+    //     std::cout << "OGGPlayer: Playing OGG audio..." << std::endl;
+    // }
 
 };
 
@@ -76,6 +81,5 @@ int main() { // 不要直接修改main函数中的代码
     delete player2;
     delete player3;
 
-    d2x::wait();
     return 0;
 }

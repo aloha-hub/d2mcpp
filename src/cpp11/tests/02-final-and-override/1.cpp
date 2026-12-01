@@ -20,13 +20,13 @@ import d2x;
 
 
 struct A {
-    virtual int func1() final {
+    virtual int func1()  {
        return 1;
     }
     int func2() { return 2; }
 };
 
-struct B final : A  {
+struct B  : A  {
 
     int func1() {
         return 3;
@@ -51,6 +51,6 @@ int main() {
     d2x::check_eq(a->func1(), 3, "a->func1() == 3"); // B::func1()
     d2x::check_eq(a->func2(), 2, "a->func2() == 2"); // A::func2()
 
-    d2x::wait();
+
     return 0;
 }
