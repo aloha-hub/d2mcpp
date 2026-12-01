@@ -88,12 +88,12 @@ int main() { // 无编译器优化
 
         d2x::check_eq(move_assignment_counter, 2, "move_assignment_counter == 2");
 
-        buff2 = buff1; // 情况3: 显示移动赋值
+        buff2 = std::move(buff1); // 情况3: 显示移动赋值
 
         d2x::check_eq(move_assignment_counter, 3, "move_assignment_counter == 3");
 
     }
 
-    d2x::wait();
+
     return 0;
 }

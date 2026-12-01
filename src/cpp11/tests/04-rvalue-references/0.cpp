@@ -48,7 +48,7 @@ int main() { // 关闭编译器优化
         std::cout << "--------代码可修改区域-开始--------" << std::endl;
 
 
-        const Object &objRef = Object(); // 延长临时对象的生命周期
+        Object &&objRef = Object(); // 延长临时对象的生命周期
 
 
         std::cout << "--------代码可修改区域-结束--------" << std::endl;
@@ -61,6 +61,5 @@ int main() { // 关闭编译器优化
         d2x::check((move_ctor_calls >= 1), "(move_ctor_calls >= 1)");
     }
 
-    d2x::wait();
     return 0;
 }

@@ -25,7 +25,7 @@ enum class Color {
     ORANGE // 橙色
 };
 
-enum Fruit {
+enum class Fruit {
     Apple,
     Banana,
     ORANGE // 橙子
@@ -41,15 +41,15 @@ int main() {
     d2x::check(fruit == Fruit::ORANGE, "fruit == Fruit::ORANGE");
 
     // 2.类型安全: 防止不同类型的枚举值之间的比较
-    if (color == Fruit::ORANGE) { // 使用Color类型修复编译错误
+    if (color == Color::ORANGE) { // 使用Color类型修复编译错误
         d2x::check(color == Color::ORANGE, "color == Color::ORANGE");
     }
 
     // 3.类型检查: 默认情况下, 范围枚举类型的值是不可隐式转换
-    int colorValue = color; // 需要显式转换static_cast<int>(color)
+    int colorValue = static_cast<int>(color); // 需要显式转换static_cast<int>(color)
 
     // 4.可自定义底层类型, 控制内存布局
-    enum class Color8Bit : short {
+    enum class Color8Bit : std::int8_t {
         RED,
         GREEN,
         BLUE,
@@ -64,11 +64,11 @@ int main() {
         OK = 0,
         ERROR_1,
         ERROR_2 = -2,
-        ERROR_3
+        ERROR_3 = 3
     };
 
     d2x::check_eq(static_cast<int>(ErrorCode::ERROR_3), 3, "static_cast<int>(ErrorCode::ERROR_3) == 3");
 
-    d2x::wait();
+
     return 0;
 }

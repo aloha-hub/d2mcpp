@@ -18,14 +18,14 @@ import std;
 import d2x;
 
 
-enum Color {
+enum class Color {
     RED,
     GREEN,
     BLUE,
     ORANGE // 1.类型冲突 - 橙色
 };
 
-enum Fruit {
+enum class Fruit {
     Apple,
     Banana,
     ORANGE // 1.类型冲突 - 橙子
@@ -33,22 +33,22 @@ enum Fruit {
 
 int main() {
  
-    Color color = RED;
-    Fruit fruit = Apple;
+    Color color = Color::RED;
+    Fruit fruit = Fruit::Apple;
 
-    d2x::check_eq(color, RED, "color == RED");
-    d2x::check_eq(fruit, Apple, "fruit == Apple");
+    d2x::check_eq(color, Color::RED, "color == Color::RED");
+    d2x::check_eq(fruit, Fruit::Apple, "fruit == Fruit::Apple");
 
     // 2.符合语法, 但逻辑错误的类型匹配
-    if (color == Apple) { // 不要删除这行代码
+    if (static_cast<int>(color) == static_cast<int>(Fruit::Apple)) { // 不要删除这行代码
         // 代码会运行到这里
-        d2x::wait();
+    
     }
 
-    if (fruit == RED) {
-        d2x::wait();
+    if (static_cast<int>(fruit) == static_cast<int>(Color::RED)) {
+    
     }
 
-    d2x::wait();
+
     return 0;
 }

@@ -59,17 +59,17 @@ int main() {
 
         d2x::check(buff1DataPtr == buff2DataPtr, "buff1DataPtr == buff2DataPtr");
 
-        Buffer buff3 = buff2;
+        Buffer buff3 = std::move(buff2);
         auto buff3DataPtr = buff3.data_ptr();
 
         d2x::check(buff2DataPtr == buff3DataPtr, "buff2DataPtr == buff3DataPtr");
 
-        Buffer buff4 = process(buff3);
+        Buffer buff4 = process(std::move(buff3));
         auto buff4DataPtr = buff4.data_ptr();
 
         d2x::check(buff3DataPtr == buff4DataPtr, "buff3DataPtr == buff4DataPtr");
     }
 
-    d2x::wait();
+
     return 0;
 }
