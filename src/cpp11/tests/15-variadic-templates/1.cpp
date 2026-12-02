@@ -16,11 +16,14 @@
 import std;
 import d2x;
 
-D2X_YOUR_ANSWER
+template<typename T>
+T sum(T first) {
+    return first;
+}
 
-template<typename T, D2X_YOUR_ANSWER>
-T sum(T first, D2X_YOUR_ANSWER) {
-    return first + sum(D2X_YOUR_ANSWER);
+template<typename T, typename... Args>
+T sum(T first, Args... args) {
+    return first + sum(args...);
 }
 
 int main() {
@@ -35,6 +38,6 @@ int main() {
     int res3 = sum(10, 20.5); 
     d2x::check_eq(res3, 30, "res3 == 30");
 
-    d2x::wait();
+
     return 0;
 }

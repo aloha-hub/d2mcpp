@@ -27,22 +27,22 @@ std::stringstream ss;
 
 // 定义递归终止函数
 // 当参数包为空时调用此函数
-D2X_YOUR_ANSWER
+void print() { }
 
 // 定义可变参数模板函数
-template<typename T,D2X_YOUR_ANSWER>
-void print(T first, D2X_YOUR_ANSWER args) {
+template<typename T,typename... Args>
+void print(T first, Args... args) {
     ss << first << " ";
     // 递归调用，处理剩余参数
-    print(D2X_YOUR_ANSWER);
+    print(args...);
 }
 
 int main() {
     print(1, "hello", 3.14);
     
     std::string result = ss.str();
+    std::cout << result << std::endl;
     d2x::check(result == "1 hello 3.14 ", "result == \"1 hello 3.14 \"");
 
-    d2x::wait();
     return 0;
 }
