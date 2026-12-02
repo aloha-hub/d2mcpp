@@ -44,7 +44,14 @@ public:
 class StudentTest : public Student {
 public:
 
-    D2X_YOUR_ANSWER // 实现Student的辅助测试类
+    using Student::Student; // 实现Student的辅助测试类
+    bool score_valid() {
+        return score>=0 && score<=100;
+    }
+
+    bool age_valid() {
+        return age >0 && age<=200;
+    }
 
     std::string to_string() const {
         return "{" + id + ", " + name + ", " + std::to_string(age) + ", " + std::to_string(score) + "}";
@@ -89,6 +96,5 @@ int main() { // 不要直接修改 main 函数中的代码
 
     }
 
-    d2x::wait();
     return 0;
 }

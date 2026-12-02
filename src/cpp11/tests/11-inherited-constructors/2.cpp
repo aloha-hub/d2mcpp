@@ -43,6 +43,19 @@ public:
     NoCopy& operator=(NoCopy&&) = default;
 };
 
+
+template <typename T>
+class NoMove : public T{
+public:
+    using T::T;
+    
+    NoMove(const NoMove&) = default;
+    NoMove& operator=(const NoMove&) = default;
+    NoMove(NoMove&&) = default;
+    NoMove& operator=(NoMove&&) = default;
+
+};
+
 int main() {
 
     Point p1(1, 1);
@@ -56,7 +69,7 @@ int main() {
     d2x::check_eq(p1.mX, p11.mX, "p1.mX == p11.mX");
     d2x::check_eq(p1.mY, p11.mY, "p1.mY == p11.mY");
 
-    decltype(p2) p22 = p2; // by std::move?
+    decltype(p2) p22 = std::move(p2); // by std::move?
     std::cout << "p22: " << p22.to_string() << std::endl;
     d2x::check_eq(p2.mX, p22.mX, "p2.mX == p22.mX");
     d2x::check_eq(p2.mY, p22.mY, "p2.mY == p22.mY");
@@ -70,6 +83,5 @@ int main() {
     d2x::check_eq(p3.mX, p33.mX, "p3.mX == p33.mX");
     d2x::check_eq(p3.mY, p33.mY, "p3.mY == p33.mY");
 
-    d2x::wait();
     return 0;
 }
