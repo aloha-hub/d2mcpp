@@ -24,10 +24,10 @@ import d2x;
 int main() {
 
     // 1. 获取整数类型的边界值
-    auto maxInt = std::numeric_limits<long long>::max();
-    auto maxLL = std::numeric_limits<int>::max();
-    auto minLL = std::numeric_limits<unsigned long long>::min();
-    auto maxULL = std::numeric_limits<unsigned int>::max();
+    auto maxInt = std::numeric_limits<int>::max();
+    auto maxLL = std::numeric_limits<long long>::max();
+    auto minLL = std::numeric_limits<long long>::min();
+    auto maxULL = std::numeric_limits<unsigned long long>::max();
 
     d2x::check_eq(maxInt, 2147483647, "maxInt == 2147483647");
     d2x::check_eq(maxLL, 9223372036854775807LL, "maxLL == 9223372036854775807LL");
@@ -35,9 +35,9 @@ int main() {
     d2x::check_eq(maxULL, 18446744073709551615ULL, "maxULL == 18446744073709551615ULL");
 
     // 2. 大整数应用 - 表示世界人口
-    int currentPopulation = 7800000000;
+    long long currentPopulation = 7800000000;
     d2x::check_eq(currentPopulation, 7800000000ULL, "currentPopulation == 7800000000ULL");
 
-    d2x::wait();
+bigtgit st
     return 0;
 }

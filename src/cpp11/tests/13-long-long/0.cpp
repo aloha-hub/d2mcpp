@@ -24,17 +24,17 @@ import d2x;
 int main() {
 
     // 1. 基本声明和初始化
-    D2X_YOUR_ANSWER val1 = 1;
-    D2X_YOUR_ANSWER val2 = -1;
+    long long val1 = 1;
+    long long val2 = -1;
 
     // 2. 整数表示范围
-    unsigned int uVal1 = 18446744073709551615;
+    long long  uVal1 = 18446744073709551615;
     d2x::check_eq(uVal1, 18446744073709551615ULL, "uVal1 == 18446744073709551615ULL");
 
     // 3. 类型推导和字面量
     // 修复下面的声明，让 auto 正确推导类型
-    auto longlong = 1234567890;
-    auto ulonglong = 9876543210;
+    auto longlong = 1234567890LL;
+    auto ulonglong = 9876543210ULL;
 
     bool is_longlong = std::is_same<decltype(longlong), long long>::value;
     bool is_ulonglong = std::is_same<decltype(ulonglong), unsigned long long>::value;
@@ -42,6 +42,5 @@ int main() {
     d2x::check(is_longlong == true, "is_longlong == true");
     d2x::check(is_ulonglong == true, "is_ulonglong == true");
 
-    d2x::wait();
     return 0;
 }
