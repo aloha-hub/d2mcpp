@@ -22,7 +22,7 @@ import d2x;
 struct Object { // 不要修改这个类的代码
     static int construction_counter;
     std::string name;
-    Object() {
+    Object() :Object("") {
         construction_counter++;
     }
 
@@ -39,20 +39,17 @@ class Account {
 public:
 
     Account(std::string id_)
-        : Account(id_, "momo"), coin { "100元" }
+        : Account(id_, "momo")
     {
 
     }
 
-    Account(std::string id_, std::string name_) {
-        Account(id_, name_, 0);
+    Account(std::string id_, std::string name_): Account(id_, name_, 0) {
+        
     }
 
-    Account(std::string id_, std::string name_, int coin_) {
-        id = id_;
-        name = name_;
-        coin = std::to_string(coin_) + "元";
-        obj = Object(name_);
+    Account(std::string id_, std::string name_, int coin_)
+        : id {id_}, name {name_}, coin {std::to_string(coin_) + "元"}, obj {name_} {
     }
 
     std::string get_id() const {
@@ -85,6 +82,6 @@ int main() { // 不要修改main函数中的代码
     d2x::check(a2.get_object_name() == "d2learn", "a2.get_object_name() == \"d2learn\"");
     d2x::check_eq(Object::construction_counter, 1, "Object::construction_counter == 1");
 
-    d2x::wait();
+
     return 0;
 }

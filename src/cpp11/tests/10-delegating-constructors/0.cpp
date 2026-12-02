@@ -27,18 +27,18 @@ class Account {
     std::string coin;
 public:
 
-    Account(std::string id_) {
-        id = id_;
-        name = "momo";
-        coin = "0元";
+    Account(std::string id_) : Account(id_, "momo") {
+        // id = id_;
+        // name = "momo";
+        // coin = "0元";
 
         d2x::dont_delete_this(construction_counter++);
     }
 
-    Account(std::string id_, std::string name_) {
-        id = id_;
-        name = name_;
-        coin = "0元";
+    Account(std::string id_, std::string name_): Account(id_, name_, 0) {
+        // id = id_;
+        // name = name_;
+        // coin = "0元";
 
         d2x::dont_delete_this(construction_counter++);
     }
@@ -46,7 +46,7 @@ public:
     Account(std::string id_, std::string name_, int coin_) {
         id = id_;
         name = name_;
-        coin = std::to_string(coin_) + "元";
+        coin = std::to_string(coin_) + "原石";
 
         d2x::dont_delete_this(construction_counter++);
     }
@@ -74,8 +74,9 @@ int main() { // 不要修改main函数中的代码
     std::cout << gi.to_string() << std::endl;
 
     d2x::check(gi.to_string() ==
-        "Account { id: 0000, name: GImpact, coin: 648原石 }", "gi.to_string() == \"Account { id: 0000, name: GImpact, coin: 648原石 }\"");
+        "Account { id: 0000, name: GImpact, coin: 648原石 }",
+         "gi.to_string() == \"Account { id: 0000, name: GImpact, coin: 648原石 }\"");
 
-    d2x::wait();
+
     return 0;
 }
