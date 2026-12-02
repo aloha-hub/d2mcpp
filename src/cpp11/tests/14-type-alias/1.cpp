@@ -31,7 +31,7 @@ void example_func(int a, int b) {
 int main() {
 
     // 1. 函数指针别名
-    D2X_YOUR_ANSWER FuncPtr = void(*)(int, int);
+    using FuncPtr = void(*)(int, int);
 
     FuncPtr func = example_func;
 
@@ -40,14 +40,14 @@ int main() {
 
     // 2. 容器类型别名
     // 使用using定义vector<string>的别名
-    D2X_YOUR_ANSWER = std::vector<std::string>;
+    using  StringVector = std::vector<std::string>;
 
     // 使用容器类型别名
     StringVector strings = {"hello", "world"};
 
     // 3. 嵌套类型别名
     struct Container {
-        ValueType = int
+        using ValueType = int;
     };
 
     Container::ValueType value = 100;
@@ -57,6 +57,6 @@ int main() {
     d2x::check(strings[1] == "world", "strings[1] == \"world\"");
     d2x::check_eq(value, 100, "value == 100");
 
-    d2x::wait();
+
     return 0;
 }

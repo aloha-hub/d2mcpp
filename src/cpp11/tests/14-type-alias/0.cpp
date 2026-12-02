@@ -24,8 +24,9 @@ import d2x;
 int main() {
 
     // 1. 基本类型别名定义
-    D2X_YOUR_ANSWER Integer = int;
-    D2X_YOUR_ANSWER = int;
+    typedef int Integer;
+    using Integer = int;
+    using Real =double;
 
     bool ok = std::is_same<Integer, int>::value; d2x::check(ok, "ok");
     ok = std::is_same<Real, double>::value; d2x::check(ok, "ok");
@@ -44,6 +45,6 @@ int main() {
 
     d2x::check_eq(c, d, "c == d");
 
-    d2x::wait();
+
     return 0;
 }

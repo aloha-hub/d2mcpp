@@ -20,11 +20,10 @@
 import std;
 import d2x;
 
+template <typename T>
+using my_add_pointer_t = typename std::add_pointer<T>::type;
+
 int main() {
-
-    template <typename T>
-    D2X_YOUR_ANSWER my_add_pointer_t = typename std::add_pointer<T>;
-
     int c = 20;
     my_add_pointer_t<decltype(c)> ptr = &c;
 
@@ -33,6 +32,6 @@ int main() {
     d2x::check(ok, "ok");
     d2x::check_eq(*ptr, 20, "*ptr == 20");
 
-    d2x::wait();
+
     return 0;
 }

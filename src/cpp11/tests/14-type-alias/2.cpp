@@ -23,14 +23,14 @@ import d2x;
 
 // 1. 基本别名模板
 template<typename T>
-D2X_YOUR_ANSWER Vec = std::vector<T>;
+using Vec = std::vector<T>;
 
 // 2. 固定长度的别名模板
 template<typename T>
-using Vec3 = std::array<T, 1>;
+using Vec3 = std::array<T, 3>;
 
 // 3. 带默认参数的别名模板
-template<typename T, typename Compare>
+template<typename T, typename Compare = std::less<T>>
 using Heap = std::priority_queue<T, std::vector<T>, Compare>;
 
 int main() {
@@ -47,6 +47,6 @@ int main() {
     d2x::check_eq(v3[1], 2.0f, "v3[1] == 2.0f");
     d2x::check_eq(v3[2], 3.0f, "v3[2] == 3.0f");
 
-    d2x::wait();
     return 0;
+
 }
