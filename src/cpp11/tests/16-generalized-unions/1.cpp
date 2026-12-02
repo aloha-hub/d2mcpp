@@ -24,7 +24,7 @@ import d2x;
 union M
 {
     int a1;
-    D2X_YOUR_ANSWER a2;
+    std::vector<int> a2;
     M() {}
     M(const std::vector<int>& vec) : a2(vec) {
     }
@@ -40,7 +40,7 @@ int main() {
     // 1. 使用placement new构造
     new (&u1.a2) std::vector<int>();
 
-    u1.a2 = {1, D2X_YOUR_ANSWER, 3};
+    u1.a2 = {1, 42, 3};
 
     // 2. 验证：正常访问
     d2x::check_eq(u1.a2[1], 42, "u1.a2[1] == 42");
@@ -48,6 +48,6 @@ int main() {
     // 3. 手动析构
     u1.a2.~vector();
 
-    d2x::wait();
+
     return 0;
 }

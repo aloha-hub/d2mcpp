@@ -24,9 +24,9 @@ import d2x;
 
 union M
 {
-    int a1 = D2X_YOUR_ANSWER;
-    int a2 = 21;    // 移除多余的初始化
-    D2X_YOUR_ANSWER a3;
+    int a1 = 42;
+    int a2;    // 移除多余的初始化
+    double a3;
     char c;
 };
 
@@ -43,6 +43,6 @@ int main() {
 
     u1.c = 'x';
 
-    d2x::wait();
+
     return 0;
 }

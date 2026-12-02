@@ -25,7 +25,7 @@ import d2x;
 
 // 标签类型 — 标记联合体中哪个成员是活跃的
 enum class Tag {
-    D2X_YOUR_ANSWER, // 整数活跃
+    INTEGER, // 整数活跃
     STRING           // 字符串活跃
 };
 
@@ -44,13 +44,13 @@ struct Value {
     Data data;
 
     // 构造 int
-    Value(int val) : tag(D2X_YOUR_ANSWER) {
+    Value(int val) : tag(Tag::INTEGER) {
         new (&data.i) int(val);
     }
 
     // 构造 string
     Value(const std::string& val) : tag(Tag::STRING) {
-        D2X_YOUR_ANSWER;
+        new (&data.s) std::string(val);;
     }
 
     // 获取 int 成员 — 仅当 tag == INTEGER 时合法
@@ -66,7 +66,7 @@ struct Value {
     // 析构 — 根据 tag 决定析构哪个成员
     ~Value() {
         if (tag == Tag::STRING) {
-            D2X_YOUR_ANSWER;
+            data.s.~basic_string();
         }
     }
 };
@@ -94,10 +94,10 @@ int main() {
         v3.tag = Tag::INTEGER;
         v3.data.i = 100;
 
-        d2x::check_eq(v3.as_int(), D2X_YOUR_ANSWER, "v3.as_int() == D2X_YOUR_ANSWER");
+        d2x::check_eq(v3.as_int(), 100, "v3.as_int() == D2X_YOUR_ANSWER");
 
         // 离开作用域时 ~Value() 发现 tag == INTEGER, 不析构 string
     }
-    d2x::wait();
+
     return 0;
 }
