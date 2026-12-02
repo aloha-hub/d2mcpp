@@ -40,11 +40,11 @@ int main() {
     // 2. nullptr 在模板函数中的优势 - 类型推导安全
     // 观察编译器报错, 尝试显式指定模板参数解决报错
     processPointer<int>(clone<int *>(0));
-    processPointer<char>(clone(NULL));
+    processPointer<char>(clone<char *>(NULL));
 
     processPointer<int>(clone(nullptr));
     processPointer<char>(clone(nullptr));
 
-    d2x::wait();
+
     return 0;
 }

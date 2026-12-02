@@ -17,8 +17,10 @@
 //   d2x checker nullptr
 //
 
+#include <cstddef> 
 import std;
 import d2x;
+
 
 bool process_int_called = false;
 bool process_ptr_called = false;
@@ -45,14 +47,14 @@ int main() {
 
     display(0);
     process(nullptr);
-    display(NULL);
-    process(NULL);
+    display(nullptr);
+    process(0);
 
     d2x::check(process_int_called, "process_int_called");
     d2x::check(display_int_called, "display_int_called");
     d2x::check(display_ptr_called, "display_ptr_called");
     d2x::check(display_ptr_called, "display_ptr_called");
 
-    d2x::wait();
+
     return 0;
 }

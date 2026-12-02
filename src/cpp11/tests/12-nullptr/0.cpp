@@ -25,7 +25,7 @@ import d2x;
 int main() {
 
     // 1. 初始化指针
-    int* ptr1 = nullpt; // 推荐用法
+    int* ptr1 = nullptr; // 推荐用法
     int* ptr2 = NULL;   // 修复这里，添加正确类型
     int* ptr3 = 0;      // 不推荐的传统用法
 
@@ -34,7 +34,7 @@ int main() {
     d2x::check(ptr3 == nullptr, "ptr3 == nullptr");
 
     // 2. nullptr的类型
-    bool ok = std::is_same<decltype(nullptr), D2X_YOUR_ANSWER>::value;
+    bool ok = std::is_same<decltype(nullptr), std::nullptr_t>::value;
     d2x::check(ok, "ok");
 
     // 3. 使用 nullptr 进行指针比较
@@ -42,19 +42,19 @@ int main() {
     int* ptr4 = &value;
 
     if (ptr4 != nullptr) {
-        *ptr4 = D2X_YOUR_ANSWER;
+        *ptr4 = 2233;
         d2x::check_eq(*ptr4, 2233, "*ptr4 == 2233");
     }
 
     // 4. 不同类型的指针都可以使用 nullptr
     double* dptr = nullptr;
-    char* cptr = nullptr
+    char* cptr = nullptr;
     void* vptr = nullptr;
 
     d2x::check(dptr == nullptr, "dptr == nullptr");
     d2x::check(cptr == nullptr, "cptr == nullptr");
     d2x::check(vptr == nullptr, "vptr == nullptr");
 
-    d2x::wait();
+
     return 0;
 }
