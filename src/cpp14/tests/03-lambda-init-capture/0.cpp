@@ -33,7 +33,7 @@ int main() {
     // 1. 用表达式初始化捕获: 捕获计算结果, 而不是变量本身
     int base = 10;
 
-    auto add_base = [D2X_YOUR_ANSWER](int x) { // 提示: 捕获 base+5 这个值, 给它起名 b
+    auto add_base = [b=base+5](int x) { // 提示: 捕获 base+5 这个值, 给它起名 b
         return x + b;
     };
 
@@ -43,7 +43,7 @@ int main() {
     auto owner = std::make_unique<Counter>();
     owner->value = 7;
 
-    auto read_owner = [D2X_YOUR_ANSWER]() { // 提示: 用 std::move(owner) 初始化一个捕获名
+    auto read_owner = [c=std::move(owner)]() { // 提示: 用 std::move(owner) 初始化一个捕获名
         return c->value;
     };
 
@@ -60,7 +60,7 @@ int main() {
     d2x::check(greet() == "hello!", "greet() == \"hello!\"");
     d2x::check(msg == "hello", "msg == \"hello\"");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

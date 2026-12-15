@@ -25,14 +25,14 @@ import d2x;
 
 
 // 把参数乘 2 返回. 想让它自己推导返回类型, 返回类型那里该写什么?
-D2X_YOUR_ANSWER twice(int x) {
+auto twice(int x) {
     return x * 2;
 }
 
 // 错误示范: 两个 return 推导出不同类型 —— 改成统一类型
 auto mixed(bool flag) {
     if (flag) {
-        return 1;      // 推导为 int
+        return 1.0;      // 推导为 int
     }
     return 2.5;        // 推导为 double → 冲突
 }
@@ -48,7 +48,7 @@ int main() {
     // 3. 修好 mixed(): 让两个分支返回同一类型
     d2x::check_eq(mixed(true), 1.0, "mixed(true) == 1.0");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+ //   d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

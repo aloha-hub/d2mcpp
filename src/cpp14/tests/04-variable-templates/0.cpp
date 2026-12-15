@@ -27,7 +27,7 @@ import d2x;
 // 定义一个按类型参数化的圆周率常量.
 // 提示: 变量模板的声明形式是 template<typename T> constexpr T name = ...;
 template<typename T>
-D2X_YOUR_ANSWER pi = static_cast<T>(3.14159265358979323846);
+constexpr T pi = static_cast<T>(3.14159265358979323846);
 
 int main() {
 
@@ -50,7 +50,7 @@ int main() {
     d2x::check(std::is_same<int, int>::value, "is_same<int,int>::value");
     d2x::check(std::is_same_v<int, int>, "is_same_v<int,int>");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+
 
     return 0;
 }
