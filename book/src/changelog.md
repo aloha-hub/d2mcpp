@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**模板推导与智能指针等 5 章（依据《Effective Modern C++》）**
+
+参照原著的 Item 清单逐条补全空缺: 模板类型推导、通用引用的重载陷阱、特殊成员函数生成规则、智能指针(含 Pimpl)、列表初始化的陷阱。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp11/24-template-type-deduction.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/tree/main/src/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp11) - 2026/12/15
+
 **模板体系与 C++11 语言基础补全（6 章）**
 
 补齐此前完全缺失的 lambda、模板、SFINAE、完美转发、static_assert、范围 for / noexcept。每章含练习与参考答案。

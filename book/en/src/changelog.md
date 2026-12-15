@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**Deduction, smart pointers and 3 more chapters (following Effective Modern C++)**
+
+Fills the gaps by walking the book's Item list: template type deduction, universal-reference overload pitfalls, special member generation rules, smart pointers (including Pimpl), and list-initialization pitfalls.
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp11/24-template-type-deduction.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp11) - 2026/12/15
+
 **Template toolkit and remaining C++11 language basics (6 chapters)**
 
 Fills in the previously missing lambda, templates, SFINAE, perfect forwarding, static_assert, and range-for / noexcept chapters. Each ships with exercises and reference solutions.
