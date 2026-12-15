@@ -10,6 +10,20 @@
 
 ## 2026/12
 
+**模板体系与 C++11 语言基础补全（6 章）**
+
+补齐此前完全缺失的 lambda、模板、SFINAE、完美转发、static_assert、范围 for / noexcept。每章含练习与参考答案。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp11/18-lambda.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/tree/main/src/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp11) - 2026/12/15
+
+**C++14 补上放宽的 constexpr**
+
+C++11 的 constexpr 只能写「单 return + 递归」, 而 C++14 放宽后的局部变量/循环/多语句一直没有对应章节。本次补齐。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp14/06-relaxed-constexpr.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp14/tests/06-relaxed-constexpr/0.cpp) - 2026/12/15
+
 **C++17 核心语言特性（12 章）**
 
 新增 C++17 段：结构化绑定、if constexpr、内联变量、嵌套命名空间、CTAD、折叠表达式、auto 非类型模板参数、聚合与 NSDMI、标准属性、constexpr lambda、数字字面量、explicit operator bool。每章含练习与参考答案，英文侧现有占位（代码已就绪、注释待翻译）。

@@ -27,6 +27,12 @@
 - [可变参数模板 - variadic templates](./cpp11/15-variadic-templates.md)
 - [广义联合体](./cpp11/16-generalized-unions.md)
 - [POD 类型](./cpp11/17-pod-type.md)
+- [lambda 表达式](./cpp11/18-lambda.md)
+- [模板基础与特化](./cpp11/19-template-basics.md)
+- [完美转发 - perfect forwarding](./cpp11/20-perfect-forwarding.md)
+- [SFINAE - 替换失败不是错误](./cpp11/21-sfinae.md)
+- [static_assert - 编译期断言](./cpp11/22-static-assert.md)
+- [范围 for 与 noexcept](./cpp11/23-range-for-and-noexcept.md)
 
 # C++14核心语言特性
 
@@ -36,6 +42,7 @@
 - [lambda 初始化捕获 - lambda init capture](./cpp14/03-lambda-init-capture.md)
 - [变量模板 - variable templates](./cpp14/04-variable-templates.md)
 - [泛型 lambda 与参数包](./cpp14/05-generic-lambda-pack.md)
+- [放宽的 constexpr - relaxed constexpr](./cpp14/06-relaxed-constexpr.md)
 
 # C++17核心语言特性
 

@@ -10,6 +10,20 @@
 
 ## 2026/12
 
+**Template toolkit and remaining C++11 language basics (6 chapters)**
+
+Fills in the previously missing lambda, templates, SFINAE, perfect forwarding, static_assert, and range-for / noexcept chapters. Each ships with exercises and reference solutions.
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp11/18-lambda.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp11) - 2026/12/15
+
+**C++14 gains relaxed constexpr**
+
+C++11's constexpr only allowed a single return with recursion; C++14's local variables, loops and multi-statement bodies had no chapter. Added.
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp14/06-relaxed-constexpr.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp14/tests/06-relaxed-constexpr/0.cpp) - 2026/12/15
+
 **C++17 core language features (12 chapters)**
 
 New C++17 section: structured bindings, if constexpr, inline variables, nested namespaces, CTAD, fold expressions, auto non-type template parameters, aggregates with NSDMI, attributes, constexpr lambdas, numeric literals, explicit operator bool. Each chapter ships with exercises and reference solutions; the English chapters are currently placeholders (exercise code is ready, comments pending translation).

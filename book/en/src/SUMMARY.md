@@ -27,6 +27,12 @@
 - [Variadic Templates](./cpp11/15-variadic-templates.md)
 - [Generalized Unions](./cpp11/16-generalized-unions.md)
 - [POD Type](./cpp11/17-pod-type.md)
+- [Lambda Expressions](./cpp11/18-lambda.md)
+- [Templates and Specialization](./cpp11/19-template-basics.md)
+- [Perfect Forwarding](./cpp11/20-perfect-forwarding.md)
+- [SFINAE](./cpp11/21-sfinae.md)
+- [static_assert](./cpp11/22-static-assert.md)
+- [Range-for and noexcept](./cpp11/23-range-for-and-noexcept.md)
 
 # C++14 Core Language Features
 
@@ -36,6 +42,7 @@
 - [Lambda Init Capture](./cpp14/03-lambda-init-capture.md)
 - [Variable Templates](./cpp14/04-variable-templates.md)
 - [Generic Lambda with Parameter Pack](./cpp14/05-generic-lambda-pack.md)
+- [Relaxed constexpr](./cpp14/06-relaxed-constexpr.md)
 
 # C++17 Core Language Features
 
