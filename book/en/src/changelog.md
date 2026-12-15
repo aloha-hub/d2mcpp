@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**const_iterator, move trade-offs, forwarding failures and 5 more (Effective Modern C++ Items 13/29/30/31/33/34/41/42)**
+
+Adds: prefer const_iterator, be clear about move operations, forwarding failures, avoid default capture, lambda over std::bind, pass by value, and prefer emplacement.
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp11/29-const-iterator.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests) - 2026/12/15
+
 **Deduction, smart pointers and 3 more chapters (following Effective Modern C++)**
 
 Fills the gaps by walking the book's Item list: template type deduction, universal-reference overload pitfalls, special member generation rules, smart pointers (including Pimpl), and list-initialization pitfalls.

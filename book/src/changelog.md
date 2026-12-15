@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**const_iterator、移动取舍、转发失败等 8 章（依据《Effective Modern C++》）**
+
+补齐 Item 13 / 29 / 30 / 31 / 33 / 34 / 41 / 42: 优先 const_iterator、对移动操作的清醒认识、完美转发的失败情形、避免默认捕获、lambda 优于 std::bind、按值传参、emplace 优先。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp11/29-const-iterator.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/tree/main/src/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests) - 2026/12/15
+
 **模板推导与智能指针等 5 章（依据《Effective Modern C++》）**
 
 参照原著的 Item 清单逐条补全空缺: 模板类型推导、通用引用的重载陷阱、特殊成员函数生成规则、智能指针(含 Pimpl)、列表初始化的陷阱。
