@@ -33,6 +33,11 @@
 - [SFINAE](./cpp11/21-sfinae.md)
 - [static_assert](./cpp11/22-static-assert.md)
 - [Range-for and noexcept](./cpp11/23-range-for-and-noexcept.md)
+- [Template Type Deduction](./cpp11/24-template-type-deduction.md)
+- [Universal Reference Overload Pitfalls](./cpp11/25-universal-reference-overload.md)
+- [Special Member Generation](./cpp11/26-special-member-generation.md)
+- [Smart Pointers](./cpp11/27-smart-pointers.md)
+- [List Init Pitfalls](./cpp11/28-list-init-pitfalls.md)
 
 # C++14 Core Language Features
 

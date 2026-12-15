@@ -33,6 +33,11 @@
 - [SFINAE - 替换失败不是错误](./cpp11/21-sfinae.md)
 - [static_assert - 编译期断言](./cpp11/22-static-assert.md)
 - [范围 for 与 noexcept](./cpp11/23-range-for-and-noexcept.md)
+- [模板类型推导](./cpp11/24-template-type-deduction.md)
+- [通用引用的重载陷阱](./cpp11/25-universal-reference-overload.md)
+- [特殊成员函数的生成规则](./cpp11/26-special-member-generation.md)
+- [智能指针](./cpp11/27-smart-pointers.md)
+- [列表初始化的陷阱](./cpp11/28-list-init-pitfalls.md)
 
 # C++14核心语言特性
 
