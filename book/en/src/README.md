@@ -73,10 +73,10 @@ xlings install d2x mcpp -y   # d2x: exercise framework CLI | mcpp: C++ build & t
 ```bash
 d2x install d2mcpp           # download the course, toolchain auto-configured
 cd d2mcpp
-mcpp test -p solutions       # verify the environment: 92 reference answers, all green
+mcpp test -p solutions       # verify the environment: 100 reference answers, all green
 ```
 
-> `solutions/` is a real mcpp package, so this compiles and runs all 92 reference
+> `solutions/` is a real mcpp package, so this compiles and runs all 100 reference
 > answers — an unambiguous green tick that your toolchain is ready.
 
 <details>

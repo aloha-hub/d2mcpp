@@ -38,6 +38,13 @@
 - [特殊成员函数的生成规则](./cpp11/26-special-member-generation.md)
 - [智能指针](./cpp11/27-smart-pointers.md)
 - [列表初始化的陷阱](./cpp11/28-list-init-pitfalls.md)
+- [优先使用 const_iterator](./cpp11/29-const-iterator.md)
+- [对移动操作的清醒认识](./cpp11/30-move-assumptions.md)
+- [完美转发失败的情形](./cpp11/31-forwarding-failures.md)
+- [避免使用默认捕获模式](./cpp11/32-default-capture.md)
+- [优先 lambda 而非 std::bind](./cpp11/33-lambda-vs-bind.md)
+- [按值传递可拷贝且移动廉价的参数](./cpp11/34-pass-by-value.md)
+- [优先使用 emplace 而非 insert](./cpp11/35-emplace.md)
 
 # C++14核心语言特性
 
@@ -48,6 +55,7 @@
 - [变量模板 - variable templates](./cpp14/04-variable-templates.md)
 - [泛型 lambda 与参数包](./cpp14/05-generic-lambda-pack.md)
 - [放宽的 constexpr - relaxed constexpr](./cpp14/06-relaxed-constexpr.md)
+- [对 auto&& 形参使用 decltype](./cpp14/07-decltype-auto-forward.md)
 
 # C++17核心语言特性
 

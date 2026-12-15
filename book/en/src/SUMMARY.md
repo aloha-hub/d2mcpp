@@ -38,6 +38,13 @@
 - [Special Member Generation](./cpp11/26-special-member-generation.md)
 - [Smart Pointers](./cpp11/27-smart-pointers.md)
 - [List Init Pitfalls](./cpp11/28-list-init-pitfalls.md)
+- [Prefer const_iterator](./cpp11/29-const-iterator.md)
+- [Move Assumptions](./cpp11/30-move-assumptions.md)
+- [Forwarding Failures](./cpp11/31-forwarding-failures.md)
+- [Avoid Default Capture](./cpp11/32-default-capture.md)
+- [Lambda over std::bind](./cpp11/33-lambda-vs-bind.md)
+- [Pass by Value](./cpp11/34-pass-by-value.md)
+- [Prefer Emplacement](./cpp11/35-emplace.md)
 
 # C++14 Core Language Features
 
@@ -48,6 +55,7 @@
 - [Variable Templates](./cpp14/04-variable-templates.md)
 - [Generic Lambda with Parameter Pack](./cpp14/05-generic-lambda-pack.md)
 - [Relaxed constexpr](./cpp14/06-relaxed-constexpr.md)
+- [decltype with auto&&](./cpp14/07-decltype-auto-forward.md)
 
 # C++17 Core Language Features
 
