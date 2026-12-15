@@ -73,10 +73,10 @@ xlings install d2x mcpp -y   # d2x: 练习框架 CLI | mcpp: C++ 构建与测试
 ```bash
 d2x install d2mcpp           # 下载课程,环境自动配置
 cd d2mcpp
-mcpp test -p solutions       # 验证环境: 106 份参考答案, 应当全绿
+mcpp test -p solutions       # 验证环境: 108 份参考答案, 应当全绿
 ```
 
-> `solutions/` 本身就是一个 mcpp 工程, 所以这条命令会真的编译并运行全部 106 份参考答案 ——
+> `solutions/` 本身就是一个 mcpp 工程, 所以这条命令会真的编译并运行全部 108 份参考答案 ——
 > 全绿即工具链就绪, 这是个不含糊的信号。
 
 <details>

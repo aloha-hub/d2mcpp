@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**Proxy types and thread-safe const (Items 6 / 16) - final two chapters**
+
+Adds proxy types with the explicitly typed initializer idiom (the `vector<bool>` trap) and thread-safe const member functions (mutable cache races, atomic vs mutex). All 42 Items of the book are now covered.
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp11/42-auto-proxy-types.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests) - 2026/12/15
+
 **Concurrency, 6 chapters (Effective Modern C++ Items 35-40)**
 
 Adds the concurrency section: task-based programming, launch policy, make std::thread unjoinable on all paths, future destructor behavior, void futures for one-shot events, and atomic vs volatile.

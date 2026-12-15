@@ -51,6 +51,8 @@
 - [Future Destructor Behavior](./cpp11/39-future-dtor.md)
 - [void Futures for One-shot Events](./cpp11/40-promise-future.md)
 - [atomic for Concurrency, volatile for Special Memory](./cpp11/41-atomic-vs-volatile.md)
+- [Proxy Types and auto](./cpp11/42-auto-proxy-types.md)
+- [Thread-safe const Member Functions](./cpp11/43-const-thread-safe.md)
 
 # C++14 Core Language Features
 

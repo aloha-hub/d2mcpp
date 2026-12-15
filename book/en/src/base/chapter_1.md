@@ -58,7 +58,7 @@ Then continue with the preparation script in step 2. Apply project pins again af
 **3. Verify, then practice:**
 
 ```bash
-mcpp test -p solutions       # all reference answers must pass (currently 106)
+mcpp test -p solutions       # all reference answers must pass (currently 108)
 d2x checker                  # edit -> save -> auto-check -> advance
 d2x status                   # progress overview
 ```
@@ -178,7 +178,7 @@ int main() {
 **Console Output and Explanation**
 
 ```bash
-🌏Progress: [>----------] 0/106 -->> Shows current exercise progress
+🌏Progress: [>----------] 0/108 -->> Shows current exercise progress
 
 [Exercise: hello-mcpp] -->> Current exercise name
 

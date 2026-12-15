@@ -51,6 +51,8 @@
 - [关注 future 的析构行为](./cpp11/39-future-dtor.md)
 - [用 void future 做一次性事件通信](./cpp11/40-promise-future.md)
 - [并发用 atomic, 特殊内存才用 volatile](./cpp11/41-atomic-vs-volatile.md)
+- [代理类与显式类型初始化](./cpp11/42-auto-proxy-types.md)
+- [让 const 成员函数线程安全](./cpp11/43-const-thread-safe.md)
 
 # C++14核心语言特性
 

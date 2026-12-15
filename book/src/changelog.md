@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**代理类与 const 线程安全（Item 6 / 16）—— 补齐最后两章**
+
+新增代理类与显式类型初始化（`vector<bool>` 陷阱、`static_cast` 惯用法）与让 const 成员函数线程安全（mutable 缓存竞争、atomic vs mutex）。至此原书 42 个 Item 已全部覆盖。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp11/42-auto-proxy-types.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/tree/main/src/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests) - 2026/12/15
+
 **并发 6 章（依据《Effective Modern C++》Item 35–40）**
 
 新增并发章: 基于任务编程、启动策略、std::thread 可汇合、future 析构行为、void future 事件通信、atomic 与 volatile。至此原著 42 个 Item 已覆盖(除无并发外的零星项)。

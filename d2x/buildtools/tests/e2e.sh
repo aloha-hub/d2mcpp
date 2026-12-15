@@ -139,8 +139,8 @@ provider_smoke() {
     # Provider 协议冒烟:枚举数量、check 的关键事件
     local n
     n=$(mcpp run -q -p d2x/buildtools -- exercises | grep -c '"event":"exercise"')
-    if [[ "$n" -lt 106 ]]; then
-        echo "E2E(provider) FAIL: 枚举到 $n 个练习(预期 >= 106)"
+    if [[ "$n" -lt 108 ]]; then
+        echo "E2E(provider) FAIL: 枚举到 $n 个练习(预期 >= 108)"
         return 1
     fi
     local out
