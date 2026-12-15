@@ -45,6 +45,12 @@
 - [Lambda over std::bind](./cpp11/33-lambda-vs-bind.md)
 - [Pass by Value](./cpp11/34-pass-by-value.md)
 - [Prefer Emplacement](./cpp11/35-emplace.md)
+- [Prefer Task-based Programming](./cpp11/36-task-based.md)
+- [Specify launch::async When Needed](./cpp11/37-launch-policy.md)
+- [Make std::thread Unjoinable on All Paths](./cpp11/38-thread-raii.md)
+- [Future Destructor Behavior](./cpp11/39-future-dtor.md)
+- [void Futures for One-shot Events](./cpp11/40-promise-future.md)
+- [atomic for Concurrency, volatile for Special Memory](./cpp11/41-atomic-vs-volatile.md)
 
 # C++14 Core Language Features
 

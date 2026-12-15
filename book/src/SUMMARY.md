@@ -45,6 +45,12 @@
 - [优先 lambda 而非 std::bind](./cpp11/33-lambda-vs-bind.md)
 - [按值传递可拷贝且移动廉价的参数](./cpp11/34-pass-by-value.md)
 - [优先使用 emplace 而非 insert](./cpp11/35-emplace.md)
+- [优先基于任务而非基于线程](./cpp11/36-task-based.md)
+- [异步为必须时指定 launch::async](./cpp11/37-launch-policy.md)
+- [让 std::thread 在所有路径上可汇合](./cpp11/38-thread-raii.md)
+- [关注 future 的析构行为](./cpp11/39-future-dtor.md)
+- [用 void future 做一次性事件通信](./cpp11/40-promise-future.md)
+- [并发用 atomic, 特殊内存才用 volatile](./cpp11/41-atomic-vs-volatile.md)
 
 # C++14核心语言特性
 

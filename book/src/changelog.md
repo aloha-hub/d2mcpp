@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**并发 6 章（依据《Effective Modern C++》Item 35–40）**
+
+新增并发章: 基于任务编程、启动策略、std::thread 可汇合、future 析构行为、void future 事件通信、atomic 与 volatile。至此原著 42 个 Item 已覆盖(除无并发外的零星项)。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp11/36-task-based.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/tree/main/src/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests) - 2026/12/15
+
 **const_iterator、移动取舍、转发失败等 8 章（依据《Effective Modern C++》）**
 
 补齐 Item 13 / 29 / 30 / 31 / 33 / 34 / 41 / 42: 优先 const_iterator、对移动操作的清醒认识、完美转发的失败情形、避免默认捕获、lambda 优于 std::bind、按值传参、emplace 优先。

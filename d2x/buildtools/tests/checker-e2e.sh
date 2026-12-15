@@ -25,7 +25,7 @@ cd "$ROOT"
 
 LANG_SEL="${1:-zh}"
 D2X="${D2X:-d2x}"
-LIMIT="${CHECKER_TIMEOUT:-1800}"     # 冷机第一次要下工具链 + 编译 100 道题
+LIMIT="${CHECKER_TIMEOUT:-1800}"     # 冷机第一次要下工具链 + 编译 106 道题
 
 case "$LANG_SEL" in
     zh) PREFIX="src/" ;;

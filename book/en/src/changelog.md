@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**Concurrency, 6 chapters (Effective Modern C++ Items 35-40)**
+
+Adds the concurrency section: task-based programming, launch policy, make std::thread unjoinable on all paths, future destructor behavior, void futures for one-shot events, and atomic vs volatile.
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp11/36-task-based.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/cpp11/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests) - 2026/12/15
+
 **const_iterator, move trade-offs, forwarding failures and 5 more (Effective Modern C++ Items 13/29/30/31/33/34/41/42)**
 
 Adds: prefer const_iterator, be clear about move operations, forwarding failures, avoid default capture, lambda over std::bind, pass by value, and prefer emplacement.
