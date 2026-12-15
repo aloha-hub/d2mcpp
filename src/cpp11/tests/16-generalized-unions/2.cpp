@@ -94,7 +94,7 @@ int main() {
         v3.tag = Tag::INTEGER;
         v3.data.i = 100;
 
-        d2x::check_eq(v3.as_int(), 100, "v3.as_int() == D2X_YOUR_ANSWER");
+        d2x::check_eq(v3.as_int(), 100, "v3.as_int() == 100");
 
         // 离开作用域时 ~Value() 发现 tag == INTEGER, 不析构 string
     }

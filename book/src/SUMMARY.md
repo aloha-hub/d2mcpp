@@ -31,6 +31,26 @@
 # C++14核心语言特性
 
 - [泛型 lambda - generic lambdas](./cpp14/00-generic-lambdas.md)
+- [decltype(auto) - 保留引用的类型推导](./cpp14/01-decltype-auto.md)
+- [返回类型推导 - return type deduction](./cpp14/02-return-type-deduction.md)
+- [lambda 初始化捕获 - lambda init capture](./cpp14/03-lambda-init-capture.md)
+- [变量模板 - variable templates](./cpp14/04-variable-templates.md)
+- [泛型 lambda 与参数包](./cpp14/05-generic-lambda-pack.md)
+
+# C++17核心语言特性
+
+- [结构化绑定 - structured bindings](./cpp17/00-structured-bindings.md)
+- [if constexpr - 编译期分支](./cpp17/01-if-constexpr.md)
+- [内联变量 - inline variables](./cpp17/02-inline-variables.md)
+- [嵌套命名空间 - nested namespaces](./cpp17/03-nested-namespaces.md)
+- [类模板实参推导 - CTAD](./cpp17/04-ctad.md)
+- [折叠表达式 - fold expressions](./cpp17/05-fold-expressions.md)
+- [auto 非类型模板参数 - auto NTTP](./cpp17/06-auto-nttp.md)
+- [聚合与默认成员初始化 - NSDMI aggregate](./cpp17/07-nsdmi-aggregate.md)
+- [标准属性 - attributes](./cpp17/08-attributes.md)
+- [constexpr lambda](./cpp17/09-constexpr-lambda.md)
+- [数字字面量 - binary literals and digit separators](./cpp17/10-numeric-literals.md)
+- [显式布尔转换 - explicit operator bool](./cpp17/11-explicit-bool.md)
 
 # 其他
 

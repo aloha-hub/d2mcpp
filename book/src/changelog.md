@@ -8,6 +8,28 @@
 
 # d2mcpp更新日志
 
+## 2026/12
+
+**C++17 核心语言特性（12 章）**
+
+新增 C++17 段：结构化绑定、if constexpr、内联变量、嵌套命名空间、CTAD、折叠表达式、auto 非类型模板参数、聚合与 NSDMI、标准属性、constexpr lambda、数字字面量、explicit operator bool。每章含练习与参考答案，英文侧现有占位（代码已就绪、注释待翻译）。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp17/00-structured-bindings.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/tree/main/src/cpp17/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp17) - 2026/12/15
+
+**C++14 扩充到 6 章**
+
+在泛型 lambda 之外新增 decltype(auto)、返回类型推导、lambda 初始化捕获、变量模板、泛型 lambda 与参数包。
+
+- `Book`: [zh](https://mcpp-community.github.io/d2mcpp/cpp14/01-decltype-auto.html) - 2026/12/15
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/tree/main/src/cpp14/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp14) - 2026/12/15
+
+**C++11 - 13 - long long：修复残留的编译错误**
+
+练习文件里遗留了一行无效代码，导致该练习不是「待填空」而是「语法错误」。已恢复为原本的教学形态（`int` 装不下 7.8e9，需换成 `long long`）。
+
+- `Code`: [zh](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/13-long-long/1.cpp) - 2026/12/15
+
 ## 2026/10
 
 **按课程配置安装依赖**

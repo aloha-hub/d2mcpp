@@ -26,7 +26,7 @@ MODE="${1:-all}"
 run_lang() {
     local prefix="$1"    # "src/" (zh) 或 "src/en/"
     local label="$2"
-    local members=("${prefix}intro" "${prefix}cpp11" "${prefix}cpp14")
+    local members=("${prefix}intro" "${prefix}cpp11" "${prefix}cpp14" "${prefix}cpp17")
     local test_dirs=()
     for m in "${members[@]}"; do test_dirs+=("$m/tests"); done
 
@@ -139,8 +139,8 @@ provider_smoke() {
     # Provider 协议冒烟:枚举数量、check 的关键事件
     local n
     n=$(mcpp run -q -p d2x/buildtools -- exercises | grep -c '"event":"exercise"')
-    if [[ "$n" -lt 52 ]]; then
-        echo "E2E(provider) FAIL: 枚举到 $n 个练习(预期 >= 52)"
+    if [[ "$n" -lt 71 ]]; then
+        echo "E2E(provider) FAIL: 枚举到 $n 个练习(预期 >= 71)"
         return 1
     fi
     local out

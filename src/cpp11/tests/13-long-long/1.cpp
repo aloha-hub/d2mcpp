@@ -35,9 +35,8 @@ int main() {
     d2x::check_eq(maxULL, 18446744073709551615ULL, "maxULL == 18446744073709551615ULL");
 
     // 2. 大整数应用 - 表示世界人口
-    long long currentPopulation = 7800000000;
+    int currentPopulation = 7800000000; // 编译报错: int 装不下 7.8e9
     d2x::check_eq(currentPopulation, 7800000000ULL, "currentPopulation == 7800000000ULL");
 
-bigtgit st
     return 0;
 }

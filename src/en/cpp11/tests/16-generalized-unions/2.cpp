@@ -94,7 +94,7 @@ int main() {
         v3.tag = Tag::INTEGER;
         v3.data.i = 100;
 
-        d2x::check_eq(v3.as_int(), D2X_YOUR_ANSWER, "v3.as_int() == D2X_YOUR_ANSWER");
+        d2x::check_eq(v3.as_int(), 100, "v3.as_int() == 100");
 
         // When v3 goes out of scope, ~Value() sees tag == INTEGER, skips string destruction
     }    

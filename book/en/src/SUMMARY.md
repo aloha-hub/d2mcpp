@@ -31,6 +31,26 @@
 # C++14 Core Language Features
 
 - [Generic Lambdas](./cpp14/00-generic-lambdas.md)
+- [decltype(auto)](./cpp14/01-decltype-auto.md)
+- [Return Type Deduction](./cpp14/02-return-type-deduction.md)
+- [Lambda Init Capture](./cpp14/03-lambda-init-capture.md)
+- [Variable Templates](./cpp14/04-variable-templates.md)
+- [Generic Lambda with Parameter Pack](./cpp14/05-generic-lambda-pack.md)
+
+# C++17 Core Language Features
+
+- [Structured Bindings](./cpp17/00-structured-bindings.md)
+- [if constexpr](./cpp17/01-if-constexpr.md)
+- [Inline Variables](./cpp17/02-inline-variables.md)
+- [Nested Namespaces](./cpp17/03-nested-namespaces.md)
+- [Class Template Argument Deduction (CTAD)](./cpp17/04-ctad.md)
+- [Fold Expressions](./cpp17/05-fold-expressions.md)
+- [auto Non-Type Template Parameter](./cpp17/06-auto-nttp.md)
+- [Aggregates with NSDMI](./cpp17/07-nsdmi-aggregate.md)
+- [Attributes](./cpp17/08-attributes.md)
+- [constexpr Lambda](./cpp17/09-constexpr-lambda.md)
+- [Numeric Literals](./cpp17/10-numeric-literals.md)
+- [explicit operator bool](./cpp17/11-explicit-bool.md)
 
 # Additional Resources
 

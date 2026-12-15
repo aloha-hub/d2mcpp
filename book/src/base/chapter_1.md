@@ -58,7 +58,7 @@ xlings install -y
 **第三步：验证环境并开始练习：**
 
 ```bash
-mcpp test -p solutions       # 参考答案应全部通过（当前 52 份）
+mcpp test -p solutions       # 参考答案应全部通过（当前 71 份）
 d2x checker                  # 编辑 -> 保存 -> 自动检测 -> 推进
 d2x status                   # 进度总览
 ```
@@ -176,7 +176,7 @@ int main() {
 **控制台输出及解释**
 
 ```bash
-🌏Progress: [>----------] 0/52 -->> 显示当前的练习进度
+🌏Progress: [>----------] 0/71 -->> 显示当前的练习进度
 
 [Exercise: hello-mcpp] -->> 当前的练习名
 

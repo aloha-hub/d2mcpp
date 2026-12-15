@@ -8,8 +8,8 @@
 [workspace]
 members = [
     "d2x",
-    "src/intro", "src/cpp11", "src/cpp14",
-    "src/en/intro", "src/en/cpp11", "src/en/cpp14",
+    "src/intro", "src/cpp11", "src/cpp14", "src/cpp17",
+    "src/en/intro", "src/en/cpp11", "src/en/cpp14", "src/en/cpp17",
     "solutions",
     "d2x/buildtools",
 ]

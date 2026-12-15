@@ -8,6 +8,28 @@
 
 # d2mcpp Changelog
 
+## 2026/12
+
+**C++17 core language features (12 chapters)**
+
+New C++17 section: structured bindings, if constexpr, inline variables, nested namespaces, CTAD, fold expressions, auto non-type template parameters, aggregates with NSDMI, attributes, constexpr lambdas, numeric literals, explicit operator bool. Each chapter ships with exercises and reference solutions; the English chapters are currently placeholders (exercise code is ready, comments pending translation).
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp17/00-structured-bindings.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/cpp17/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp17) - 2026/12/15
+
+**C++14 expanded to 6 chapters**
+
+Beyond generic lambdas: decltype(auto), return type deduction, lambda init capture, variable templates, and generic lambdas with parameter packs.
+
+- `Book`: [en](https://mcpp-community.github.io/d2mcpp/en/cpp14/01-decltype-auto.html) - 2026/12/15
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/cpp14/tests) / [solutions](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests/cpp14) - 2026/12/15
+
+**C++11 - 13 - long long: fix leftover compile error**
+
+The exercise file contained a stray invalid line, which made it a syntax error rather than a fill-in-the-blank task. Restored the intended teaching shape (`int` cannot hold 7.8e9, so it needs `long long`).
+
+- `Code`: [en](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp11/tests/13-long-long/1.cpp) - 2026/12/15
+
 ## 2026/10
 
 **Install dependencies from the course manifest**
