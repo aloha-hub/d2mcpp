@@ -6,6 +6,7 @@
 
 - [序言](./base/chapter_0.md)
 - [使用说明](./base/chapter_1.md)
+- [规则与版本速查](./base/language-rules.md)
 
 # C++11核心语言特性
 

@@ -8,6 +8,8 @@
 
 # 泛型 lambda 与参数包 - generic lambda with parameter pack
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++14 的泛型 lambda 让参数可以用 `auto`, 而 `auto` 同样可以用在**参数包**上: `[](auto... xs)`. 于是 lambda 获得了完整的变参能力 —— 任意个数、任意类型的参数, 都能被一个 lambda 接收
 
 | Book | Video | Code | X |
@@ -40,11 +42,11 @@ sum(1.5, 2.5);      // 4.0
 sum();              // 0
 ```
 
-`(xs + ... + 0)` 是折叠表达式(C++17 引入, 但在 C++14 的 lambda 上同样可用 —— 见下方「注意事项」). 末尾的 `+ 0` 是不可省略的: 没有它就无法处理空参数包
+`(xs + ... + 0)` 是折叠表达式(C++17 引入；必须在 C++17 或更新标准模式下使用 —— 见下方「注意事项」). 末尾的 `+ 0` 是不可省略的: 没有它就无法处理空参数包
 
 ### 统计参数个数
 
-`sizeof...` 可以直接作用于 lambda 捕获的参数包:
+`sizeof...` 可以直接作用于 lambda 的函数形参包:
 
 ```cpp
 auto count = [](auto... xs) {
@@ -99,7 +101,7 @@ sum_with_offset(1, 2, 3);    // 106
 
 ## 二、真实案例 - STL 中的变参泛型 lambda
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/memory`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/memory));`_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/memory`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/memory));`_STD` 等为库内部宏, 阅读时可忽略
 
 ### 把任意构造参数转发给另一个构造过程
 
@@ -117,7 +119,7 @@ auto _Construct_fn = [this](auto&&... _Args_) {
 - `auto&&...` 而不是 `auto...` —— 转发引用才能保持参数的值类别(左值仍是左值)
 - `forward<decltype(_Args_)>(_Args_)...` —— 对参数包逐个展开转发
 
-这段代码在 C++11 里无法用 lambda 表达, 只能写一个局部的函数对象结构体, 或者干脆把逻辑摊平到调用方. 变参泛型 lambda 让「就地定义一个接受任意参数的转发器」变成一行
+这段代码在 C++11 里无法用 lambda 表达, 可在非局部作用域写带模板 operator() 的函数对象；局部类不能声明成员模板, 或者干脆把逻辑摊平到调用方. 变参泛型 lambda 让「就地定义一个接受任意参数的转发器」变成一行
 
 > 小结: 泛型 lambda + 参数包, 本质是把「函数模板」降级成了一种可以随处书写的表达式. 标准库但凡需要「就地转发任意参数」, 用的都是这个组合
 
@@ -130,7 +132,7 @@ auto _Construct_fn = [this](auto&&... _Args_) {
 ```cpp
 // C++14 展开参数包的经典技巧
 auto sum = [](auto... xs) {
-    std::common_type_t<decltype(xs)...> total{};
+    std::common_type_t<int, decltype(xs)...> total{}; // 数值求和：int 初值也支持空包
     (void)std::initializer_list<int>{ (total += xs, 0)... };
     return total;
 };
@@ -148,7 +150,7 @@ auto sum = [](auto... xs) {
 
 ### 空参数包要照顾
 
-一元折叠 `(xs && ...)` 对空包返回 `true`, 但**二元折叠缺少恒等元**时会直接编译错误:
+一元折叠 `(xs && ...)` 对空包返回 `true`, 但一元 + 折叠在空包时没有标准规定的结果，会编译错误:
 
 ```cpp
 auto f = [](auto... xs) { return (xs + ...); };   // 空包调用 → 编译错误
@@ -163,7 +165,7 @@ auto g = [](auto... xs) { return (xs + ... + 0); }; // 空包 → 0
 
 ### 递归 lambda 的坑
 
-变参 lambda 想递归调用自己, 不能直接写 `sum(...)` —— 闭包类型在定义内部还没出现。要么用 `std::function` 兜一层, 要么用 C++23 的 deducing-this
+变参 lambda 想递归调用自己, 不能直接写 `sum(...)` —— 闭包类型在定义内部还没出现。可用 C++14 的显式 self 参数，例如 [](auto&& self, int n) -> int { return n <= 1 ? 1 : n * self(self, n - 1); }；C++23 也可使用显式对象形参。std::function 只适合已知的固定签名
 
 ## 四、练习代码
 
@@ -173,24 +175,7 @@ auto g = [](auto... xs) { return (xs + ... + 0); }; // 空包 → 0
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker generic-lambda-pack

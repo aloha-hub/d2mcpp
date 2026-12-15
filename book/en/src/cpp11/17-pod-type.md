@@ -31,7 +31,7 @@ In C++, there is a corresponding category of **POD types** whose memory layout i
   - enumerations `enum`;
   - various pointer types.
 - For class types, the standard introduces:
-  - **Trivial type (`TrivialType`)**: all special member functions (constructors, copy/move, destructor) are trivial (compiler-generated or `=default`, no virtual functions involved, etc.);
+  - **Trivial type (`TrivialType`)**: the precise trivial-default-construction and trivially-copyable rules must hold; =default alone is insufficient, especially when defaulted after the first declaration;
   - **Standard-layout type (`StandardLayoutType`)**: the object layout rules are simple and predictable (e.g. single inheritance, consistent access control).
 - A class is a **POD class** if and only if:
   - it is a **trivial type**, and
@@ -83,6 +83,8 @@ int main() {
   write(fd, &p, sizeof(p));
 }
 ```
+
+Byte-copy guarantees concern trivially_copyable and the applicable object-lifetime/value conditions; standard_layout alone is insufficient. Reading arbitrary file/socket bytes additionally requires a defined format, valid values, alignment and byte-order handling.
 
 **Simple memory snapshots**
 

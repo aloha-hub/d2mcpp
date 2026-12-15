@@ -4,11 +4,13 @@
 </div>
 
 [中文]: ./08-attributes.html
-[English]: ../en/cpp17/08-attributes.md
+[English]: ../en/cpp17/08-attributes.html
 
 # 标准属性 - attributes
 
-C++11 引入了统一的属性语法 `[[attr]]`, C++17 又补充了三个几乎每天都会用到的: `[[nodiscard]]`、`[[maybe_unused]]`、`[[fallthrough]]`. 属性是**给编译器看的元信息**, 不改变程序的运行时语义, 但能让编译器在「这里很可能有 bug」时发出警告
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
+C++11 引入了统一的属性语法 `[[attr]]`, C++17 又补充了三个几乎每天都会用到的: `[[nodiscard]]`、`[[maybe_unused]]`、`[[fallthrough]]`. 这三个属性主要表达诊断意图，不改变原本的返回值或 switch 执行路径；其他属性可能有不同语义，例如 noreturn 的契约和 no_unique_address 的布局影响, 但能让编译器在「这里很可能有 bug」时发出警告
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
@@ -108,7 +110,7 @@ int g([[maybe_unused]] int x);  // 修饰参数
 
 ## 二、真实案例 - STL 中的属性
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/chrono) 与 [`stl/inc/yvals_core.h`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/yvals_core.h))
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/chrono) 与 [`stl/inc/yvals_core.h`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/yvals_core.h))
 
 ### [[fallthrough]] 在时间解析里的实际使用
 
@@ -138,14 +140,15 @@ MSVC STL 内部把 `[[nodiscard]]` 包成了宏 `_NODISCARD`, 以便在不同编
 
 ### 属性不是保证, 编译器可以忽略
 
-标准允许编译器忽略任何它不认识的属性(只会警告)。所以不能靠属性实现控制流 —— 比如不要以为 `[[noreturn]]` 就真的不会有返回值, 违反它只是未定义行为
+标准允许编译器忽略任何它不认识的属性（是否给出警告取决于实现）。所以不能靠属性实现控制流 —— 比如不要以为 `[[noreturn]]` 就真的不会有返回值, 违反它只是未定义行为
 
 ### [[nodiscard]] 会传染
 
-如果某个类型被标记为 `[[nodiscard]]`, 那么**返回该类型的所有函数**也会被认为是 nodiscard:
+如果某个类型被标记为 `[[nodiscard]]`, 丢弃按值返回该类型的函数调用结果时也鼓励产生诊断；仅返回该类型的引用不自动受这条类型属性规则约束，函数自身可另外标 nodiscard:
 
+<!-- cpp-check: std=c++17 expect=pass -->
 ```cpp
-[[nodiscard]] struct Error { int code; };
+struct [[nodiscard]] Error { int code; };
 
 Error may_fail();     // 这里的返回值也不能忽略
 ```
@@ -155,7 +158,7 @@ Error may_fail();     // 这里的返回值也不能忽略
 ### 位置放错会被忽略
 
 ```cpp
-int [[nodiscard]] f();     // 警告: 属性位置无效, 被忽略
+int [[nodiscard]] f();     // 属性位置无效；可能直接报错，不能依赖它只警告后忽略
 [[nodiscard]] int f();     // 正确
 ```
 
@@ -177,24 +180,7 @@ int [[nodiscard]] f();     // 警告: 属性位置无效, 被忽略
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker attributes

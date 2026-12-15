@@ -8,6 +8,8 @@
 
 # constexpr lambda - 常量表达式中的 lambda
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++17 起, lambda 的 `operator()` 默认就是 `constexpr` 的 —— 只要函数体里的操作允许在常量表达式中求值, 这个 lambda 就能在编译期被调用. 这让 lambda 从「运行期的语法糖」变成了「与普通函数平级的编译期工具」
 
 | Book | Video | Code | X |
@@ -36,7 +38,7 @@ constexpr auto square = [](int x) { return x * x; };
 static_assert(square(5) == 25);    // 编译期求值
 ```
 
-注意 `square` 本身必须声明为 `constexpr` —— lambda 的 `operator()` 是 constexpr 的, 但**lambda 对象**要能在常量表达式中使用, 变量也得是 `constexpr`
+无捕获 lambda 的调用不需要读取运行期捕获状态，square 即使用普通 auto 声明也可用于这里的 static_assert。带捕获时，要进一步检查状态读取和对象生命周期是否允许常量求值。
 
 ### 用作数组长度
 
@@ -81,7 +83,7 @@ auto it = std::find_if(a.begin(), a.end(), is_even);
 
 ## 二、真实案例 - STL 中的 constexpr lambda
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/chrono));`_STL_INTERNAL_STATIC_ASSERT` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/chrono));`_STL_INTERNAL_STATIC_ASSERT` 等为库内部宏, 阅读时可忽略
 
 ### 用立即调用的 constexpr lambda 计算静态成员
 
@@ -114,23 +116,19 @@ static constexpr unsigned int fractional_width = [] {
 
 ## 三、注意事项
 
-### lambda 对象本身要 constexpr
+### 检查调用是否需要读取运行期状态
 
-`operator()` 是 constexpr, 不等于「变量是 constexpr」:
-
+<!-- cpp-check: std=c++17 expect=pass -->
 ```cpp
 auto f = [](int x) { return x * 2; };
-
-// static_assert(f(1) == 2);    // 错误: f 不是常量表达式
-constexpr auto g = [](int x) { return x * 2; };
-static_assert(g(1) == 2);       // ok
+static_assert(f(1) == 2); // C++17 合法：不读取运行期捕获状态
 ```
 
-这是最容易卡住的一点 —— 报错信息通常指向「不是常量表达式」, 而不是「lambda 不支持」
+显式声明 constexpr 对象便于表达常量状态，但不是所有 lambda 常量调用的必要条件。
 
 ### 函数体必须允许 constexpr
 
-lambda 隐含 constexpr 只是「允许」, 不是「保证」. 如果函数体里有 `new`、`reinterpret_cast`、I/O 等不允许的操作, 它在运行期依然可用, 只是不能在编译期求值
+lambda 隐含 constexpr 只是「允许」, 不是「保证」. 如果实际求值路径包含该标准不允许的操作，例如 I/O 或不允许的 reinterpret_cast, 它在运行期依然可用, 只是不能在编译期求值
 
 ### 捕获引用时可 constexpr 性受限
 
@@ -141,9 +139,15 @@ auto f = [&n] { return n; };     // n 不是常量 → f 不能在编译期求�
 
 按引用捕获非 constexpr 变量时, 即使 lambda 变量本身是 `constexpr`, 也无法在编译期求值
 
-### mutable lambda 基本用不了 constexpr
+### mutable 也可以参与常量求值
 
-带 `mutable` 的 lambda 在 C++17 中不能在常量表达式中调用(因为会修改状态). C++23 放宽了部分情形, 但不要依赖这一点
+<!-- cpp-check: std=c++17 expect=pass -->
+```cpp
+constexpr int n = [i = 1]() mutable { return ++i; }(); // C++17
+static_assert(n == 2);
+```
+
+这里修改的闭包状态在本次常量求值期间创建。不能由 mutable 一词直接推断可否常量求值；还需检查所修改对象的生命周期，以及调用是否需要修改 const 对象。
 
 ### 立即调用: 注意可读性
 
@@ -164,24 +168,7 @@ constexpr auto value = [] {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker constexpr-lambda

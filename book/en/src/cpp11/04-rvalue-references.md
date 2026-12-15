@@ -21,11 +21,7 @@ Rvalue reference `T&&` is a new kind of reference introduced in C++11 that binds
 - There was no mechanism that could "recognize an rvalue" at the overload-resolution level, so the compiler could not separate "constructed from a temporary" from "constructed from a normal object"
 - It provides the syntactic foundation for move semantics (`std::move`) and perfect forwarding (`std::forward`), making "stealing resources from an expiring object" something the language can express
 
-**What's the difference between lvalues and rvalues?**
-
-- **lvalue**: an expression with a name, persistent storage, and an addressable identity — for example a declared variable
-- **rvalue**: usually a literal, a temporary, or a non-reference function return value — short-lived and not directly addressable
-- Rule of thumb: **if it can appear on the left of `=` and you can take its address with `&`**, it's an lvalue; otherwise it's most likely an rvalue
+**Value categories belong to expressions.** lvalues identify objects/functions; xvalues designate objects whose resources may be reused; prvalues compute values or initialize objects. xvalues and prvalues are rvalues. Names, assignment and address-taking are not definitions: a string literal is an lvalue, a const lvalue need not be assignable, and a bit-field lvalue cannot be addressed.
 
 ## I. Basic Usage and Scenarios
 
@@ -55,7 +51,7 @@ int &&rref2 = a + 1;     // ok: a temporary computation is an rvalue
 // int &&rref3 = a;      // error: an rvalue reference cannot bind an lvalue directly
 ```
 
-Once bound, the temporary's lifetime is **extended** to the end of the reference variable's scope — same as the rule for `const T&` — except that an rvalue reference gives you a **mutable view**.
+The direct bindings below extend the temporary lifetime, similarly to const T&, while allowing mutation. This is not true of every binding: X&& r = std::move(X{}); does not extend the temporary beyond that full expression. Passing or returning a reference does not repeatedly extend the original lifetime.
 
 ```cpp
 struct Object {

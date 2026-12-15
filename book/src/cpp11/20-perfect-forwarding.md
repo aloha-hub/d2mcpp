@@ -8,6 +8,8 @@
 
 # 完美转发 - perfect forwarding
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 完美转发解决的问题是: **写一个转发函数, 把参数原样交给下一层, 不拷贝、不改变值类别**. 这需要两个东西配合 —— 转发引用 `T&&` 和 `std::forward<T>`
 
 | Book | Video | Code | X |
@@ -96,7 +98,7 @@ v.emplace_back("literal");      // 直接构造
 
 ## 二、真实案例 - STL 中的完美转发
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/type_traits));`_NODISCARD` / `_MSVC_INTRINSIC` 为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/type_traits));`_NODISCARD` / `_MSVC_INTRINSIC` 为库内部宏, 阅读时可忽略
 
 ### std::forward 本身就只有三行
 
@@ -118,7 +120,7 @@ _NODISCARD _MSVC_INTRINSIC constexpr _Ty&& forward(remove_reference_t<_Ty>& _Arg
 
 整个完美转发的魔法, 就浓缩在这个 `static_cast<_Ty&&>` 里 —— 它把「函数体内具名变量必为左值」这条规则暂时打破
 
-> 小结: `std::forward` 不是「做转换」, 而是「**还原**值类别」。它必须和转发引用一起用; 单独用 `std::forward` 而无 `T&&` 记录原始类别, 什么都还原不出来
+> 小结: `std::forward` 不是「做转换」, 而是「**还原**值类别」。通常与转发引用及其推导类型配合使用；本质上它按模板实参执行引用转换，单独写 forward 不会自行记住调用方的值类别
 
 ## 三、注意事项
 
@@ -146,7 +148,7 @@ void bad(T&& x) {
 
 `std::forward` 对右值的行为等价于 `std::move`。转发两次意味着可能移动两次, 第二次拿到的是已移走对象
 
-### 别在循环里 forward
+### 按消费语义决定是否转发范围元素
 
 ```cpp
 for (auto&& x : v) {
@@ -154,7 +156,7 @@ for (auto&& x : v) {
 }
 ```
 
-如果某次迭代 `x` 是右值引用, 转发会移动元素。循环里第一轮就把容器元素搬走, 后续迭代看到的是空壳
+普通容器的解引用结果通常是左值，decltype(x) 因而为 T&，仍转发为左值；每次迭代绑定不同元素。使用 move iterator 等得到 xvalue 时，是否消费元素由 process 的接口决定，不能说“第一轮移动后，后续迭代都是同一个空壳”。真正要避免的是同一对象消费后又被依赖其原值的代码使用。
 
 ### 转发引用的万能性会抢走重载
 
@@ -185,24 +187,7 @@ f("hello");   // 会选 T&& 版本(精确匹配), 而不是 const string&
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker perfect-forwarding

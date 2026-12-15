@@ -8,6 +8,8 @@
 
 # 放宽的 constexpr - relaxed constexpr
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++14 大幅放宽了 `constexpr` 函数的限制. C++11 里它基本只能是「单条 return + 三目 + 递归」, C++14 起可以正常写局部变量、循环、`if`/`switch`、多条语句 —— 编译期计算终于变得像写普通函数一样自然
 
 | Book | Video | Code | X |
@@ -28,7 +30,7 @@ C++14 大幅放宽了 `constexpr` 函数的限制. C++11 里它基本只能是�
 | 循环 `for`/`while` | 禁止 | 允许 |
 | `if` / `switch` | 只能用三目 | 允许 |
 | 修改局部变量 | 禁止 | 允许 |
-| 返回类型 | 必须是字面值类型 | 放宽 |
+| 返回类型 | 必须是字面值类型 | 仍受字面值类型要求约束，允许 void |
 | 函数体 | 单条 `return` | 任意多条语句 |
 
 ## 一、基础用法和场景
@@ -80,9 +82,9 @@ static_assert(factorial_cxx14(5) == 120, "编译期算出 5! == 120");
 
 一旦出现在这些上下文, 编译器**必须**把整个计算在编译期完成, 算不出来就报错
 
-### constexpr lambda(C++14 顺序说明)
+### 后续版本：constexpr lambda（C++17）
 
-C++14 起 lambda 也可以写在 `constexpr` 函数里, 但 **lambda 的 `operator()` 隐含 constexpr 是 C++17 才有的**。C++14 中可以显式标注:
+显式标注 constexpr 的 lambda 和满足条件时隐含 constexpr 的 operator() 都始于 C++17。下面不是 C++14 语法:
 
 ```cpp
 auto f = [](int n) constexpr {
@@ -105,40 +107,31 @@ int n = read_from_input();
 int b = factorial_cxx14(n);              // 运行期 —— 完全正常
 ```
 
-## 二、真实案例 - STL 中放宽后的 constexpr
+## 二、编译期循环的应用：生成数字表
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/charconv`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/charconv))
+下面是教学实现，展示本章所需的局部变量、循环和数组修改；不是逐字 STL 引文。数字格式化库也常使用预计算表，但仅列出手写常量数组并不能证明使用了 C++14 的 constexpr 函数体能力。
 
-### 编译期数字转换表
-
-`charconv` 需要一张十六进制数字表, 用 constexpr 数组在编译期生成:
-
+<!-- cpp-check: std=c++14 expect=pass -->
 ```cpp
-// MSVC STL · stl/inc/charconv (有删节)
-inline constexpr char _Charconv_digits[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e',
-    'f', 'A', 'B', 'C', 'D', 'E', 'F'};
+struct DigitTable { char digits[16]; };
+constexpr DigitTable make_digits() { // C++14
+    DigitTable table{};
+    for (int i = 0; i < 16; ++i) {
+        table.digits[i] = i < 10 ? char('0' + i) : char('a' + i - 10);
+    }
+    return table;
+}
+constexpr auto table = make_digits();
+static_assert(table.digits[15] == 'f', "hex digit");
 ```
-
-这只是一张写好的表。真正的价值体现在下面的分支逻辑里 —— `charconv` 内部大量使用 `if constexpr` 和 constexpr 函数做格式分派:
-
-```cpp
-// MSVC STL · stl/inc/charconv (有删节)
-if constexpr (is_signed_v<_RawTy>) {
-```
-
-那行 `if constexpr` 是 C++17 的能力, 但它所在的整个 `charconv` 实现风格 —— **把大量逻辑放在编译期决定, 运行期只执行确定下来的那一条路径** —— 正是 C++14 放宽 `constexpr` 之后才变得可行的写法
-
-在 C++11 时代, 这类「编译期分派 + 表生成」只能靠模板特化和宏拼出来, 代码量是现在的数倍
-
-> 小结: 放宽 `constexpr` 的意义不只是「少写递归」。它让**编译期计算回归普通代码的写法**, 从而能承载真实规模的逻辑 —— 标准库的 `charconv`、`format`、`ranges` 都建立在这个基础上
 
 ## 三、注意事项
 
-### 局部变量必须是字面值类型
+### C++14 的局部变量仍受限制
 
 ```cpp
 constexpr int f() {
-    std::string s = "x";   // 错误: std::string 不是字面值类型
+    std::string s = "x";   // C++14 错误：非字面值类型局部变量
     return 0;
 }
 ```
@@ -179,24 +172,7 @@ constexpr int loop_forever() {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker relaxed-constexpr

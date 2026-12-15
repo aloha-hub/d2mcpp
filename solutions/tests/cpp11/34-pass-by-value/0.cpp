@@ -6,7 +6,7 @@
 // 教程练习入口: src/cpp11/tests/34-pass-by-value/0.cpp
 //
 // 教学要点:
-//   1. 按值版本传右值: 移动构造形参 —— 0 拷贝, 1 移动。
+//   1. 按值版本传 prvalue：C++17 起直接构造形参，再移动进容器一次；传 xvalue 则两次移动。
 //   2. 按值版本传左值: 1 次拷贝 + 1 次移动(move 进容器)。
 //   3. 两个重载版本传左值: 1 次拷贝 + 0 移动。
 //   4. 按值版本在左值场景多一次「廉价移动」, 换来只维护一个函数。
@@ -67,5 +67,11 @@ int main() {
 
     d2x::check(true, "左值: 按值版 1 拷贝 + 1 移动 vs 双重重载版 1 拷贝 + 0 移动");
 
+    ByValue bv_xvalue;
+    CopyMoveCounter source("xvalue");
+    CopyMoveCounter::copies = CopyMoveCounter::moves = 0;
+    bv_xvalue.add(std::move(source));
+    d2x::check_eq(CopyMoveCounter::copies, 0, "xvalue 不拷贝");
+    d2x::check_eq(CopyMoveCounter::moves, 2, "xvalue 移动构造形参，再移动进容器");
     return 0;
 }

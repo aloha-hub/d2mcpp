@@ -8,6 +8,8 @@
 
 # 对移动操作的清醒认识 - move assumptions
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 移动语义是 C++11 最响亮的名片, 但「移动一定发生、移动一定更快、移动一定被用上」这三个假设都不成立. 本章把移动语义的三个方面风险说清楚
 
 | Book | Video | Code | X |
@@ -39,7 +41,7 @@ NoMove b = std::move(a);  // 实际调用的是拷贝构造
 a.s;                      // 仍然完好
 ```
 
-判断方法是看**被移动后的源对象是否还完好**, 而不是 `is_move_constructible`(它对这种情况仍返回 true)。详见 [特殊成员函数的生成规则](./26-special-member-generation.md)
+应检查特殊成员声明，并用构造/赋值日志确认操作；源对象是否改变不能可靠区分拷贝和移动。is_move_constructible 只判断能否从右值构造。详见 [特殊成员函数的生成规则](./26-special-member-generation.md)
 
 ### 移动不总是廉价
 
@@ -78,7 +80,7 @@ auto m2 = std::move(long_s);    // 只搬指针 → 快
 
 标准库容器提供**强异常安全保证**。设想 `vector` 扩容时逐元素搬移, 如果搬第 5 个时抛异常, 前 4 个已经移到新缓冲区, 旧缓冲区里的它们就成了空壳 —— 无法回滚。
 
-所以只有在**移动构造是 `noexcept`** 时, 容器才敢用移动; 否则退回拷贝(拷贝失败可以直接丢掉新缓冲区, 原数据完好)。
+vector 扩容通常在移动不抛或无法拷贝时使用移动；可拷贝但移动可能抛出时可选择拷贝以维持相应保证。若只可使用可抛出的移动，其异常保证需要单独检查。
 
 ```cpp
 struct ThrowingMove {
@@ -89,7 +91,7 @@ struct ThrowingMove {
 std::is_nothrow_move_constructible_v<ThrowingMove>;   // false
 ```
 
-**结论**: 写移动构造函数时**一定要加 `noexcept`**。否则你的类型在容器里会被拷贝而不是移动, 性能白白损失一个数量级
+**结论**：实际不抛时应准确标注 noexcept；实际可能抛时不能为追求性能而作假。是否退回拷贝及收益大小取决于类型和具体操作。
 
 ```cpp
 struct GoodMove {
@@ -100,27 +102,25 @@ struct GoodMove {
 
 ### 相关工具: move_if_noexcept
 
-标准库内部用 `std::move_if_noexcept` 做这个判断: 移动是 `nothrow` 时返回右值引用, 否则返回 `const&`(强制拷贝)
+标准库内部用 `std::move_if_noexcept` 做这个判断: 移动不抛或类型不可拷贝时返回右值引用；否则返回 const 左值引用，以便使用拷贝
 
 ## 三、真实案例 - STL 中移动的适用边界
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_CONSTEXPR20` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_CONSTEXPR20` 等为库内部宏, 阅读时可忽略
 
-### vector 的移动: 常数时间的证明
+### vector 的存储转移与分配器
 
-`vector` 的移动之所以是常数时间, 是因为它只搬三个指针(首、尾、容量尾):
+普通移动构造可转移堆存储，通常不逐元素移动。移动赋值还需考虑是否传播分配器、分配器是否相等；不相等且不传播的分配器可能要求逐元素处理。不能把所有 vector 移动一概称为“只搬三个指针”。
+
+实际 MSVC STL 的异常规格可见 [vector 的移动赋值](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector#L800-L802)：
 
 ```cpp
-// MSVC STL · stl/inc/vector (有删节)
 _CONSTEXPR20 vector& operator=(vector&& _Right)
-    noexcept(is_nothrow_move_assignable_v<value_type>) /* strengthened */ {
+    noexcept(_Choose_pocma_v<_Alty> != _Pocma_values::_No_propagate_allocators) {
+    // 函数体省略；该内部策略围绕分配器，不是 value_type
 ```
 
-注意那个 `noexcept(...)`: 它**不是无条件 noexcept**, 而是继承元素类型的属性。这说明标准库自己也在小心处理「移动是否可用」这个问题 —— 当元素类型不能 nothrow 移动赋值时, `vector` 的移动赋值也不会声称 `noexcept`
-
-### 为什么 vector 的移动不碰元素
-
-对比 `std::array`: `array` 的数据就嵌在对象里, 移动必须逐元素处理; 而 `vector` 的数据在堆上, 移动只需转移所有权。这个结构差异决定了复杂度, 与「有没有写移动构造函数」无关
+与之相比，array 的元素嵌在自身存储中，需要逐元素处理。复杂度、分配器条件和元素类型应分别分析。
 
 > 小结: 移动语义的收益取决于**数据结构**, 而不是语言特性本身. 判断一段代码能不能从移动中获益, 要看三件事: 类型有没有移动操作、移动是不是真的更廉价、以及调用上下文需不需要 `noexcept`
 
@@ -128,7 +128,7 @@ _CONSTEXPR20 vector& operator=(vector&& _Right)
 
 ### 给移动操作加 noexcept
 
-这是本章最实用的一条建议。移动操作几乎总是不该抛异常的(只是转移资源), 不加 `noexcept` 只会让容器放弃使用它
+这是本章最实用的一条建议。移动操作几乎总是不该抛异常的(只是转移资源), 是否使用还取决于拷贝可用性和具体容器操作，不能为此将可抛出的实现错误标为 noexcept
 
 ### std::move 不移动任何东西
 
@@ -159,24 +159,7 @@ auto x = std::move(cs);   // 变成 const string&&, 无法匹配 string&& → �
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker move-assumptions

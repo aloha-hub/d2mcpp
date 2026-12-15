@@ -8,6 +8,8 @@
 
 # 委托构造函数
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 委托构造是C++11中引入的语法糖, 通过简单的语法, 可以在不影响性能的情况下, 来避免过多重复代码的编写, 实现构造逻辑复用
 
 | Book | Video | Code | X |
@@ -44,11 +46,8 @@ public:
         coin = "0元";
     }
 
-    Account(string id_, string name_, int coin_) {
-        id = id_;
-        name = name_;
-        coin = std::to_string(coin_) + "元";
-    }
+    Account(string id_, string name_, int coin_)
+        : id(id_), name(name_), coin(std::to_string(coin_) + "元") {}
 };
 ```
 
@@ -65,11 +64,8 @@ public:
 
     Account(string id_, string name_) : Account(id_, name_, 0) { }
 
-    Account(string id_, string name_, int coin_) {
-        id = id_;
-        name = name_;
-        coin = std::to_string(coin_) + "元";
-    }
+    Account(string id_, string name_, int coin_)
+        : id(id_), name(name_), coin(std::to_string(coin_) + "元") {}
 };
 ```
 
@@ -102,7 +98,7 @@ class Account {
 class Account {
     // ...
 
-    init(string id_, string name_, int coin_) {
+    void init(string id_, string name_, int coin_) {
         id = id_;
         name = name_;
         coin = std::to_string(coin_) + "元";
@@ -120,7 +116,7 @@ public:
 };
 ```
 
-实际, 从性能角度考虑。大多数时候, 单独封装一个`init`函数的性能是低于**委托构造**的。因为成员的构造, 一般会经历两个阶段:
+实际, 从性能角度考虑。是否多做默认构造和赋值，取决于成员如何初始化；委托复用构造入口，成员初始化列表则负责直接初始化成员，这两个作用应分开。因为成员的构造, 一般会经历两个阶段:
 
 - 第一步: 执行 默认初始化 或 成员初始化列表
 - 第二步: 运行构造函数体中的构造逻辑
@@ -139,7 +135,7 @@ public:
 };
 ```
 
-这就导致使用init函数, 实际上成员被"初始化"了两次, 而**委托构造**可以通过**成员初始化列表**来避免这个问题
+这里对 string 是先默认构造再赋值，并非初始化两次。成员初始化列表能避免这组额外操作；若委托目标仍在函数体里赋值，成本仍在。const 和引用成员也不能等到 init 函数里才初始化。
 
 ```cpp
 class Account {

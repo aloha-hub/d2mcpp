@@ -8,11 +8,13 @@
 
 # 让 std::thread 在所有路径上可汇合
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `std::thread` 的析构函数是标准库里最「暴力」的一个: 如果对象仍是 **joinable** 状态, 它会直接调用 `std::terminate`. 这意味着一行忘记的 `join()`, 就能让整个程序无声地死掉
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/thread/thread/~thread) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/38-thread-raii.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/38-thread-raii/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/thread/thread/~thread) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/38-thread-raii.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/38-thread-raii/0.cpp) |  |
 
 **joinable 与 unjoinable**
 
@@ -62,7 +64,7 @@ void doWork() {
 
 ## 三、解法: RAII 包装
 
-标准库没有提供这样的类, 需要自己写一个:
+C++11/14/17 可按策略编写包装器；C++20 已提供自动请求停止并 join 的 std::jthread。下面演示旧标准下的 join/detach 策略:
 
 ```cpp
 class ThreadRAII {
@@ -86,17 +88,17 @@ public:
     ThreadRAII& operator=(const ThreadRAII&) = delete;
 
     ThreadRAII(ThreadRAII&&) = default;
-    ThreadRAII& operator=(ThreadRAII&&) = default;
+    ThreadRAII& operator=(ThreadRAII&&) = delete; // 避免向仍 joinable 的目标默认赋值
 
     std::thread& get() { return t_; }
 
 private:
     DtorAction action_;
-    std::thread t_;                           // 必须最后声明
+    std::thread t_;                           // 在 action_ 初始化之后构造，成员逆序销毁
 };
 ```
 
-用起来就安全了:
+在不自我 join、线程能正常结束且借用对象生命周期满足要求时，可让异常路径也完成等待:
 
 ```cpp
 {
@@ -109,7 +111,7 @@ private:
 
 1. **析构里必须先判 `joinable()`** —— 如果线程已经 join 过, 再 join 会抛异常
 2. **禁用拷贝** —— `std::thread` 本身不可拷贝, 包装类也不应可拷贝
-3. **`std::thread` 成员必须最后声明** —— 析构顺序与声明顺序相反, 最后声明的成员**最先销毁**。这样 `t_` 会在其他成员之后销毁, 保证析构时其他成员仍然有效
+3. **禁用默认移动赋值** —— std::thread 的目标仍 joinable 时，默认移动赋值会 terminate。这里保留移动构造，删除移动赋值；若要支持赋值，需先按策略处理已有线程。析构函数体先执行，再逆序销毁成员；不要把成员顺序当成裸 thread 会自动 join 的保证。
 
 ### 为什么没有直接继承 std::thread
 
@@ -117,7 +119,7 @@ private:
 
 ## 四、真实案例 - STL 中的 thread 与 joinable
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/thread`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/thread));`_THROW` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/thread`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/thread));`_THROW` 等为库内部宏, 阅读时可忽略
 
 ### joinable 的实现: 看原生句柄是否为空
 
@@ -134,9 +136,9 @@ _NODISCARD bool joinable() const noexcept {
 
 `join()` 做两件事: 等待线程结束 + 释放句柄; `detach()` 只做第二件。两者都会让 `joinable()` 变成 false, 因为它们都在清理句柄。这就是为什么 RAII 包装里必须先判断 `joinable()`
 
-### 为什么标准不提供 ThreadRAII
+### 新标准提供了什么
 
-标准库对「析构时该 join 还是 detach」无法给出通用答案 —— 这取决于具体用途。提供默认实现反而会掩盖这个决策, 所以留给使用者自己写(或自己定义策略)
+C++20 的 std::jthread 选择了析构时请求停止并 join 的策略，适合许多拥有线程的作用域。自定义 join/detach 策略仍可有用途，但不能宣称标准库始终不提供自动等待的类型。
 
 > 小结: `std::thread` 的析构 terminate 不是「设计缺陷」, 而是逼你在所有路径上明确表态(join 还是 detach). RAII 包装让这个表态自动覆盖异常路径, 是工程上的标准解法
 
@@ -149,7 +151,7 @@ C++20 的 `std::jthread` 在析构时自动 `join`, 且支持 `stop_token` 协�
 ```cpp
 {
     std::jthread t([]{ /* ... */ });
-}   // 自动 join, 不会 terminate
+}   // 析构请求停止并 join；仍需避免自我 join、死锁等错误
 ```
 
 ### detach 不是一个好选择
@@ -160,7 +162,7 @@ C++20 的 `std::jthread` 在析构时自动 `join`, 且支持 `stop_token` 协�
 - 程序退出时它可能仍在运行(访问已销毁的静态对象 → UB)
 - 通常意味着设计上出了问题
 
-**只有一种合理场景**: 守护线程。即便如此也要非常小心生命周期
+使用 detach 需要明确的独立所有权和退出协议，不能仅凭“守护线程”这个名字认定生命周期安全。
 
 ### 别在析构里 join 而线程在等这个对象
 
@@ -187,16 +189,16 @@ ThreadRAII guard(std::thread(work), ThreadRAII::DtorAction::join);
 // ... 安全 ...
 ```
 
-### 成员函数的顺序陷阱
+### 管理线程的成员与共享状态的顺序
 
 ```cpp
-class Foo {
-    std::thread t_;        // 错误: 先声明
-    std::string name_;
+class Worker {             // C++20 示意
+    std::string name_;     // 先构造，后销毁
+    std::jthread thread_;  // 后构造，先请求停止并等待
 };
 ```
 
-若 `t_` 先声明, 它最后销毁 —— 此时 `name_` 已经销毁, 而线程可能还在用 `name_`。所以 `std::thread` 成员应**最后声明**
+让管理线程的成员晚于所借用状态声明，可使它先等待再销毁状态。裸 std::thread 不会自动等待；采用裸线程时，需在析构函数体等位置明确完成停止/join，且避免依赖已销毁状态或持有线程需要的锁。
 
 ## 六、练习代码
 
@@ -206,24 +208,7 @@ class Foo {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker thread-raii

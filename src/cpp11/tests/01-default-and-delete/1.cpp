@@ -21,7 +21,7 @@ import d2x;
 
 // 实现std::unique_ptr不可以拷贝, 但可以移动的属性
 struct UniquePtr {
-    void *dataPtr;
+    std::unique_ptr<int> dataPtr;
     UniquePtr() = default;
     UniquePtr(const UniquePtr &) = delete;
     UniquePtr& operator=(const UniquePtr &) = delete;

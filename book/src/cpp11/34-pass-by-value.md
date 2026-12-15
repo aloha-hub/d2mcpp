@@ -8,6 +8,8 @@
 
 # 可拷贝且移动廉价的参数按值传递 - pass by value
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 「用户定义类型应该按 `const&` 传递」是 C++ 的第一条铁律, 但它有例外: **当函数一定会拷贝这个参数, 且移动很廉价时, 按值传递反而更好** —— 而且能让代码少一半
 
 | Book | Video | Code | X |
@@ -59,7 +61,8 @@ void add(std::string v) { items_.push_back(std::move(v)); }
 | 调用 | 开销 |
 | --- | --- |
 | 左值 | 1 次拷贝 + 1 次移动 |
-| 右值 | 0 次拷贝 + 1 次移动 |
+| prvalue（T{}，C++17 起） | 直接构造形参，再移动进容器：1 次移动 |
+| xvalue（std::move(x)） | 移动构造形参，再移动进容器：2 次移动 |
 
 看到那个「+1 次移动」了吗? 这就是按值的代价。但由于移动很廉价(对 `std::string`、容器等只是搬指针), 这个代价通常可以忽略
 
@@ -87,7 +90,7 @@ w.add(name);              // 左值 → 拷贝构造形参
 w.add(name + " Jenne");   // 右值 → 移动构造形参(没有拷贝!)
 ```
 
-这是 C++11 带来的变化: C++98 里按值传参永远拷贝, C++11 起「左值拷贝、右值移动」
+这是 C++11 带来的变化: C++98 也允许复制省略；C++11 加入移动语义，C++17 还保证若干 prvalue 直接构造场景。计数时应区分左值、xvalue 和 prvalue
 
 ## 三、适用条件
 
@@ -108,7 +111,7 @@ void add(std::string v);            // 一定会存起来 → 按值更好
 
 ## 四、真实案例 - STL 中的按值参数
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_CONSTEXPR20` / `_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_CONSTEXPR20` / `_STD` 等为库内部宏, 阅读时可忽略
 
 ### vector 的 push_back 为什么是重载而不是按值
 
@@ -147,13 +150,13 @@ void good(std::string v) { items_.push_back(std::move(v)); } // 1 拷贝 + 1 移
 
 这是使用按值传参最常见的失误
 
-### 只能移动的类型不适用
+### move-only 类型按所有权语义选择
 
 ```cpp
 void take(std::unique_ptr<T> p);    // 按值 = 转移所有权
 ```
 
-语义上这会「吃掉」调用方的指针。若意图不是接管所有权, 应该传 `const unique_ptr<T>&` 或裸指针/引用
+按值接收 unique_ptr 是接管所有权的正常接口，并非不可使用；若意图不是接管所有权, 应该传 `const unique_ptr<T>&` 或裸指针/引用
 
 ### 大对象先测再决定
 
@@ -189,24 +192,7 @@ void f(Base b);        // 传 Derived 会被切片!
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker pass-by-value

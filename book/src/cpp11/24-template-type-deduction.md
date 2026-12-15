@@ -8,6 +8,8 @@
 
 # 模板类型推导 - template type deduction
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 模板类型推导是整个现代 C++ 类型系统的地基: `auto`、`decltype`、完美转发、SFINAE 全都建立在同一套规则上. 本章把规则讲透 —— 不讲规则就写不好后面任何一个特性
 
 | Book | Video | Code | X |
@@ -149,13 +151,13 @@ auto&& u2 = 27;       // 情景二 → int&&  (右值)
 
 ### 唯一的例外: 花括号
 
-**用花括号初始化 `auto` 时, 会推导成 `std::initializer_list`** —— 模板推导不会这样:
+**auto 的复制列表初始化（= {...}）可推导成 std::initializer_list；单元素直接列表初始化则按修正后的规则推导元素类型** —— 模板推导不会这样:
 
 ```cpp
 auto x1 = 27;     // int
 auto x2(27);      // int
 auto x3 = {27};   // std::initializer_list<int>   ← 唯一分歧
-auto x4{27};      // std::initializer_list<int>
+auto x4{27};      // int，N3922 缺陷修正后的规则
 
 auto x5 = {1, 2, 3.0};   // 错误: 元素类型不一致, 无法推导
 ```
@@ -181,7 +183,7 @@ f({1, 2, 3});                          // 错误: 模板规则推导不出
 
 ## 三、真实案例 - STL 中的数组长度推导
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/array`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/array));`_EXPORT_STD` / `_Enforce_same` 为库内部宏
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/array`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/array));`_EXPORT_STD` / `_Enforce_same` 为库内部宏
 
 ### std::array 的推导指引: 靠参数包数出长度
 
@@ -216,13 +218,9 @@ array(_First, _Rest...) -> array<typename _Enforce_same<_First, _Rest...>::type,
 
 只有「`T&&` 且 T 被推导」才是通用引用。一旦是 `std::vector<T>&&`、`const T&&`、或非模板上下文, 就是纯右值引用, 规则完全不同
 
-### 花括号这条例外会影响设计
+### 花括号的现代规则与历史修正
 
-正因为 `auto x{...}` 会得到 `initializer_list`, 很多代码规范建议: 用 `auto` 时统一写 `=`, 别用花括号 —— 避免不小心得到 `initializer_list`
-
-### C++17 之后有变化
-
-C++17 里 `auto x{1}` 的推导被修正为 `int`(不再是 `initializer_list`), 但 `auto x = {1}` 仍然是 `initializer_list`。写代码时留意标准版本
+auto x{1} 按 N3922 修正后推导为 int；auto x = {1} 仍为 initializer_list<int>。现代编译器通常将这项缺陷修正追溯应用到 C++11/14 模式，不能保证切换成 C++14 就能复现旧 initializer_list 行为。历史原始文字与应用缺陷修正后的实现应分开说明。
 
 ## 五、练习代码
 
@@ -233,24 +231,7 @@ C++17 里 `auto x{1}` 的推导被修正为 `int`(不再是 `initializer_list`),
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker template-type-deduction
@@ -266,10 +247,10 @@ d2x checker template-type-deduction
 > **后续优化**:
 > - **C++11**:`auto`、`decltype` 复用这套规则, 见 [auto 和 decltype](./00-auto-and-decltype.md)
 > - **C++14**:`decltype(auto)` 与函数返回类型推导, 见 [decltype(auto)](../cpp14/01-decltype-auto.md)
-> - **C++17**:`auto x{1}` 推导修正为 `int`; 类模板实参推导(CTAD), 见 [CTAD](../cpp17/04-ctad.md)
+> - **缺陷修正 N3922**:`auto x{1}` 推导为 int，通常追溯适用于旧模式；**C++17** 加入类模板实参推导(CTAD), 见 [CTAD](../cpp17/04-ctad.md)
 > - **C++20**:约束简写(`Concept auto`)在推导阶段加入约束检查
 >
-> **教学提示**:本课练习以 c++23 编译, 因此 `auto x2{27}` 已是 `int`; 若要复现书中原文的旧行为, 需用 C++14 模式编译
+> **教学提示**:本课练习以 c++23 编译, 因此 `auto x2{27}` 已是 `int`; 现代 C++14 模式通常也应用 N3922，不能仅靠切换标准模式复现旧行为
 
 ## 六、其他
 

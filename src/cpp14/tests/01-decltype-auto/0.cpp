@@ -28,7 +28,7 @@ import d2x;
 // 返回容器的第一个元素.
 // 用 auto 做返回类型会按值返回(拷贝); 想返回引用必须用 decltype(auto).
 template<typename Container>
-D2X_YOUR_ANSWER first(Container& c) {
+decltype(auto) first(Container& c) {
     return c[0];
 }
 
@@ -42,7 +42,7 @@ int main() {
     d2x::check_eq(v[0], 1, "v[0] == 1");
 
     // 2. 换成能保留引用的写法: 让 b 成为 v[0] 的引用
-    D2X_YOUR_ANSWER b = v[0]; // 提示: 这里要用 decltype 的推导规则
+    decltype(auto) b = v[0]; // 提示: 这里要用 decltype 的推导规则
 
     b = 100;
     d2x::check_eq(v[0], 100, "v[0] == 100");
@@ -51,7 +51,6 @@ int main() {
     first(v) = 999;
     d2x::check_eq(v[0], 999, "v[0] == 999");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

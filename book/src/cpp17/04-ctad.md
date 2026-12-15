@@ -8,6 +8,8 @@
 
 # 类模板实参推导 - CTAD
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 CTAD(Class Template Argument Deduction)是 C++17 引入的规则: 用类模板构造对象时可以**省略模板实参列表**, 编译器从构造函数实参推导出模板参数. 函数模板一直有这个能力, 类模板直到 C++17 才有
 
 | Book | Video | Code | X |
@@ -18,7 +20,7 @@ CTAD(Class Template Argument Deduction)是 C++17 引入的规则: 用类模板�
 
 - `std::vector<int> v {1, 2, 3};` 里的 `<int>` 是纯冗余 —— 从 `1, 2, 3` 就能看出来
 - `std::pair<int, std::string> p {1, "a"};` 的类型信息在实参里已经完整存在
-- `std::make_pair` / `std::make_tuple` 这一整族工厂函数, 存在的唯一理由就是「类模板不能推导」—— CTAD 让它们失去必要性
+- `std::make_pair` / `std::make_tuple` 这一整族工厂函数, 可以借助函数模板推导类型；CTAD 提供另一种写法，但 make_pair/make_tuple 还有 reference_wrapper 解包等语义差异
 
 **和 make_xxx 函数的区别?**
 
@@ -46,17 +48,19 @@ std::pair   p2 { 1, 2.5 };       // pair<int, double>
 
 只要构造函数能让编译器推出模板参数, 就可以省略:
 
+<!-- cpp-check: std=c++17 expect=pass -->
 ```cpp
 template<typename T>
 struct Box {
     T value;
+    Box(T v) : value(v) {} // C++17：由这个构造函数生成推导指引
 };
 
 Box b1 { 42 };      // Box<int>
 Box b2 { 3.14 };    // Box<double>
 ```
 
-这里用的是**隐式生成的推导指引**: 编译器从 `Box(T)` 这个构造函数反推出 `T`
+这里使用由 Box(T) 隐式生成的推导指引。若删掉构造函数成为纯聚合，C++17 需要手写 template<class T> Box(T) -> Box<T>;；C++20 才加入自动聚合推导。
 
 ### 推导指引: 手写规则
 
@@ -100,7 +104,7 @@ std::stack s { v };              // 需要推导指引
 
 ## 二、真实案例 - STL 中的推导指引
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector) 与 [`stl/inc/array`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/array));`_EXPORT_STD` / `_Iter_value_t` 等为库内部宏与别名, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector) 与 [`stl/inc/array`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/array));`_EXPORT_STD` / `_Iter_value_t` 等为库内部宏与别名, 阅读时可忽略
 
 ### vector 从迭代器范围推导
 
@@ -172,24 +176,7 @@ void f(std::vector v);   // error: 函数参数不能用 CTAD
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker ctad

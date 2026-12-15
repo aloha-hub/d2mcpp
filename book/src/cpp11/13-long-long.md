@@ -6,9 +6,11 @@
 [中文]: ./13-long-long.html
 [English]: ../en/cpp11/13-long-long.html
 
-# long long - 64位整数类型
+# long long - 至少 64 位的整数类型
 
-`long long` 是C++11引入的**64位整数类型**，用于表示更大范围的整数值。它解决了传统整数类型在表示大整数时的范围限制问题。
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
+`long long` 是C++11引入的**至少 64 位的整数类型**，用于表示更大范围的整数值。它解决了传统整数类型在表示大整数时的范围限制问题。
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
@@ -17,11 +19,11 @@
 **为什么引入?**
 
 - 解决传统整数类型范围不足的问题
-- 提供统一的64位整数类型标准
+- 提供具有至少 64 位范围要求的整数类型
 
 **long long和传统整数类型有什么区别?**
 
-- `long long` 保证至少64位宽度，范围至少为 -2^63 到 2^63-1
+- `long long` 保证至少64位宽度，正上界至少为 2^63-1；C++20 前不能假定所有实现均采用二补码，实际负下界用 numeric_limits 查询
 - `int` 通常为32位，范围约为 -21亿到21亿
 - `long` 在32位系统上为32位，在64位系统上通常为64位（但标准只保证至少32位）
 
@@ -40,7 +42,7 @@ long long val2 = -1;
 unsigned long long uVal1 = 1;
 
 // 字面量标识 + 类型推导
-auto longlong = 1LL:
+auto longlong = 1LL;
 auto ulonglong = 1ULL;
 ```
 
@@ -67,7 +69,7 @@ auto minLL = std::numeric_limits<long long>::min();
 使用`LL`或`ll`后缀明确指定`long long`字面量，使用`ULL`或`ull`指定无符号版本
 
 ```cpp
-auto num1 = 10000000000;    // 类型可能是int或long，取决于编译器
+auto num1 = 10000000000;    // int、long、long long 中首个能容纳值的类型；LLP64 上通常为 long long
 auto num2 = 10000000000LL;  // 明确为long long辅助类型推导
 ```
 
@@ -77,12 +79,13 @@ auto num2 = 10000000000LL;  // 明确为long long辅助类型推导
 
 ```cpp
 long long bigValue = 3000000000LL;
-int smallValue = bigValue;  // 可能溢出
+// 业务中先检查范围再转换；下面演示超范围转换
+int smallValue = bigValue;  // C++20 前结果依实现；C++20 起按目标位宽的模规则确定
 
 std::cout << "bigValue: " << bigValue << std::endl;
 std::cout << "smallValue: " << smallValue << std::endl;  // 可能不正确
 
-// 安全转换检查
+// 实际使用时将这项范围检查放在转换之前
 if (bigValue > std::numeric_limits<int>::max() || bigValue < std::numeric_limits<int>::min()) {
     std::cout << "转换会导致溢出!" << std::endl;
 }

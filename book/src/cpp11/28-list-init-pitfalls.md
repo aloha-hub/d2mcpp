@@ -8,6 +8,8 @@
 
 # 列表初始化的陷阱 - () vs {}
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 列表初始化看起来只是「换了个括号」, 但它改变了**重载决议的优先级**: 只要类里有 `std::initializer_list` 构造函数, 大括号就会强力优先选它. 这条规则造成的 bug 极其隐蔽, 而且连标准库自己都踩过
 
 | Book | Video | Code | X |
@@ -62,11 +64,11 @@ std::vector<int> v2{10, 20};   // 2 个元素: 10 和 20
 ### 空花括号是个例外
 
 ```cpp
-Widget w4{};    // 走默认构造, count 未初始化(或按 NSDMI)
+Widget w4{};    // 本例没有默认构造，走空 initializer_list，count == 0
 std::vector<int> v{};   // 空 vector, 不是「一个元素 0」
 ```
 
-空花括号被视为「没有实参」, 因此调用默认构造函数, 而**不会**调用 `initializer_list` 版本。这一点与「有内容的花括号」行为不同, 值得记住
+非聚合类有默认构造函数时，空列表按相应规则使用默认构造；本例 Widget 没有默认构造，空 initializer_list 构造仍可被选中。这一点与「有内容的花括号」行为不同, 值得记住
 
 ## 二、窄化保护
 
@@ -80,14 +82,14 @@ int c = {3.14};  // 错误: 窄化
 int d{3.14};     // 错误: 窄化
 ```
 
-涉及的窄化包括: 浮点 → 整型、宽的整型 → 窄的整型、整型 → 浮点(若精度不够)、以及 `double` → `float` 且值不可精确表示
+涉及的窄化包括: 浮点 → 整型、宽的整型 → 窄的整型、整型 → 浮点(若精度不够)、以及不满足常量表达式范围例外的 double → float；浮点常量的该例外不要求完全精确表示
 
 ```cpp
 int  i{1000};
 char ch{i};      // 错误: 1000 放不进 char
 
 double dd{1.0};
-float  f{dd};    // 可能错误: 需要精确表示
+float  f{dd};    // 错误：dd 不是常量表达式，即使值为 1.0 也属于列表窄化
 ```
 
 这条规则是花括号最大的**优点** —— 它把「悄悄丢精度」变成了编译错误
@@ -117,7 +119,7 @@ Object obj3{};    // 明确: 定义对象, 调用默认构造
 
 ## 四、真实案例 - STL 中的 initializer_list 优先
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_CONSTEXPR20` / `_STD` 等为库内部宏
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_CONSTEXPR20` / `_STD` 等为库内部宏
 
 ### vector 的 initializer_list 构造
 
@@ -133,7 +135,7 @@ _CONSTEXPR20 vector(initializer_list<_Ty> _Ilist, const _Alloc& _Al = _Alloc())
 
 ### 为什么标准库不「修好」它
 
-它是被标准写死的重载决议结果。委员会后来在 C++17 对 `auto` 的推导做了修正(`auto x{1}` 变为 `int`), 但**容器花括号的语义没有改** —— 因为改了会破坏现有代码
+它是被标准写死的重载决议结果。N3922 对 auto 的推导作了缺陷修正，现代实现通常也追溯应用到旧模式(`auto x{1}` 变为 `int`), 但**容器花括号的语义没有改** —— 因为改了会破坏现有代码
 
 > 小结: 记住一句话就够 —— **构造「一组值」用花括号, 构造「一个带数量的容器」用圆括号**。如果拿不准, 就显式写出类型或加注释
 
@@ -155,7 +157,7 @@ auto x = {1};   // std::initializer_list<int>
 auto y{1};      // C++14: initializer_list<int>; C++17 起: int
 ```
 
-C++17 修正了 `auto y{1}`, 但 `auto x = {1}` 不变。因此写 `auto` 时建议统一用 `=`
+N3922 修正了 auto y{1}，现代实现通常追溯应用到旧模式, 但 `auto x = {1}` 不变。因此写 `auto` 时建议统一用 `=`
 
 ### 花括号里不能有不同类型的元素
 
@@ -179,11 +181,11 @@ Widget(std::initializer_list<int>);  // 但实际走这个
 ### 空 initializer_list 会被优先选
 
 ```cpp
-Widget w{};        // 默认构造(特例)
+Widget w{};        // 对本章 Widget：空 initializer_list；若另有默认构造，需按空列表规则分析
 Widget w({});      // 明确传一个空的 initializer_list
 ```
 
-两者不同。后者会调用 `initializer_list` 版本, 只是列表为空
+本章 Widget 没有默认构造，两者都可调用空 initializer_list 构造；不要省略默认构造是否存在这个前提
 
 ## 六、练习代码
 
@@ -193,24 +195,7 @@ Widget w({});      // 明确传一个空的 initializer_list
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker list-init-pitfalls
@@ -225,7 +210,7 @@ d2x checker list-init-pitfalls
 > **引入标准**:列表初始化与 `std::initializer_list` 为 C++11
 > **后续优化**:
 > - **C++14**:聚合初始化放宽, 带 NSDMI 的类型仍是聚合
-> - **C++17**:`auto x{1}` 的推导修正为 `int`; 扩展了聚合初始化
+> - **N3922 缺陷修正**：auto x{1} 推导为 int，通常追溯旧模式；**C++17** 扩展了聚合初始化
 > - **C++20**:指定初始化器 `{ .x = 1 }`, 可以跳过中间成员, 见 [聚合与 NSDMI](../cpp17/07-nsdmi-aggregate.md)
 >
 > **教学提示**:本课与 [列表初始化](./09-list-initialization.md) 互补 —— 那章讲「怎么用」, 这章讲「什么时候会坑你」

@@ -8,6 +8,8 @@
 
 # 范围 for 与 noexcept
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 两个 C++11 特性放在一章, 因为它们都属于「写起来更省事、读起来更清楚」的语言改进: **范围 for**把遍历容器从迭代器三件套变成一个循环, **noexcept** 让「这个函数不抛异常」成为可声明、可查询的类型信息
 
 | Book | Video | Code | X |
@@ -125,7 +127,7 @@ void wrapper(T&& x) noexcept(noexcept(process(std::forward<T>(x)))) {
 
 ### 为什么移动语义需要它
 
-`std::vector` 扩容时要决定「用移动还是拷贝」搬元素。只有在移动构造函数是 `noexcept` 时, 才能安全地用移动 —— 否则搬到一半抛异常会留下半残的容器:
+`std::vector` 扩容时要决定「用移动还是拷贝」搬元素。当移动不抛时可维持相应强异常保证；若类型不可拷贝，也可能使用可抛出的移动，并适用不同异常保证 —— 否则搬到一半抛异常会留下半残的容器:
 
 ```cpp
 struct Good {
@@ -137,15 +139,15 @@ struct Bad {
 };
 ```
 
-`std::move_if_noexcept` 就是做这个判断的工具。**写移动构造函数时加 noexcept 是良好习惯**, 否则容器不会真的用你的移动
+`std::move_if_noexcept` 就是做这个判断的工具。**写移动构造函数时加 noexcept 是良好习惯**, 实际会抛时不要强行标注；容器是否选择移动还取决于拷贝是否可用及具体操作
 
 ### 析构函数
 
-析构函数默认就是 `noexcept` 的(除非显式声明 `noexcept(false)`)。析构中抛异常几乎总是错误 —— 如果正在栈展开(已有异常在传播), 再抛一个就是双重异常, 直接 `terminate`
+未显式指定异常规格的析构通常不抛，但也取决于成员/基类析构的异常规格；成员可抛时它可能是 noexcept(false)。析构中抛异常几乎总是错误 —— 如果正在栈展开(已有异常在传播), 再抛一个就是双重异常, 直接 `terminate`
 
 ## 三、真实案例 - STL 中的范围 for 与 noexcept
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_CONSTEXPR20` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_CONSTEXPR20` 等为库内部宏, 阅读时可忽略
 
 ### 循环里只写真正要做的事
 
@@ -166,7 +168,7 @@ _CONSTEXPR20 void flip() noexcept { // toggle all elements
 
 ### noexcept 作为容器的类型契约
 
-`vector` 的默认构造声明了条件 noexcept: 只在元素类型能 nothrow 默认构造时, 它才 noexcept:
+`vector` 的默认构造声明了条件 noexcept: 其条件依赖分配器类型 _Alty 是否可不抛地默认构造；空 vector 不会默认构造元素:
 
 ```cpp
 // MSVC STL · stl/inc/vector (有删节)
@@ -179,7 +181,7 @@ _CONSTEXPR20 vector() noexcept(is_nothrow_default_constructible_v<_Alty>) : _Myp
 
 ```cpp
 // MSVC STL · stl/inc/vector (有删节)
-noexcept(is_nothrow_move_assignable_v<value_type>) /* strengthened */ {
+noexcept(_Choose_pocma_v<_Alty> != _Pocma_values::_No_propagate_allocators) {
 ```
 
 `/* strengthened */` 是标准库的注释, 表示「标准只要求最弱保证, 这里给出了更强的承诺」—— 这正体现了 noexcept 是**接口契约**的一部分
@@ -237,24 +239,7 @@ C++17 之前 `noexcept` 不属于函数类型, 两个只差 noexcept 的函数�
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker range-for-and-noexcept

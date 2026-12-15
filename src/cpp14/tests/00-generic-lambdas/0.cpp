@@ -25,17 +25,17 @@ import d2x;
 int main() {
 
     // 0. 简单泛型 lambda — identity
-    auto identity = [](D2X_YOUR_ANSWER x) {
+    auto identity = [](auto x) {
         return x;
     };
 
     d2x::check_eq(identity(42), 42, "identity(42) == 42");
     d2x::check(identity(std::string("hello")) == "hello", "identity(std::string(\"hello\")) == \"hello\"");
-    d2x::check_eq(identity(3.14), D2X_YOUR_ANSWER, "identity(3.14) == D2X_YOUR_ANSWER");
+    d2x::check_eq(identity(3.14), double(3.14), "identity(3.14) == D2X_YOUR_ANSWER");
 
     // 1. 泛型 lambda 做比较
     auto greater = [](auto a, auto b) {
-        return D2X_YOUR_ANSWER;
+        return a>b;
     };
 
     d2x::check(greater(5, 3), "greater(5, 3)");
@@ -44,12 +44,12 @@ int main() {
 
     // 2. 推导类型确认
     auto get_type_size = [](auto x) {
-        return sizeof(D2X_YOUR_ANSWER);
+        return sizeof(x);
     };
 
     d2x::check_eq(get_type_size(42), sizeof(int), "get_type_size(42) == sizeof(int)");
     d2x::check_eq(get_type_size('c'), sizeof(char), "get_type_size('c') == sizeof(char)");
 
-    d2x::wait();
+
     return 0;
 }

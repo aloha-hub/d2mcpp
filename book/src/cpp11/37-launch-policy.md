@@ -8,11 +8,13 @@
 
 # 异步为必须时指定 std::launch::async
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `std::async` 的**默认启动策略**是 `async | deferred` —— 既可以异步执行, 也可以推迟执行. 这个灵活性带来了几个隐蔽的陷阱, 其中最容易踩的是**等待循环永远不结束**
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/thread/async) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/37-launch-policy.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/37-launch-policy/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/thread/async) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/37-launch-policy.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/37-launch-policy/0.cpp) |  |
 
 **两种策略**
 
@@ -123,7 +125,7 @@ really_async(F&& f, Ts&&... params) {
 
 ## 五、真实案例 - STL 中的 async 实现
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/future))
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/future))
 
 ### std::async 的返回类型说明了「共享状态」的存在
 
@@ -186,24 +188,7 @@ auto fut = std::async([&] {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker launch-policy

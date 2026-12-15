@@ -18,7 +18,7 @@
 **Why were they introduced?**
 
 - Before C++11, as soon as a class declared any user-defined constructor, the compiler stopped synthesizing the default constructor — and there was no explicit way to "ask for it back"
-- There was no standard way to express "I deliberately don't want this special member — calling it should be a compile error". The old workaround was "declare the copy constructor private and don't define it", which produced cryptic errors that surfaced only at link time
+- There was no standard way to express "I deliberately don't want this special member — calling it should be a compile error". The old workaround was "declare the copy constructor private and don't define it", which fails access checking for external callers; an accessible but undefined function may instead fail at link time
 - Different compilers' implicit rules for "when a special member is auto-generated or auto-deleted" are easy to misremember; explicit markers let intent live directly in the code
 
 **What do = default and = delete mean?**
@@ -67,11 +67,11 @@ C c2(1);   // calls C(int)
 
 ### Explicit delete - Build a Non-Copyable Type
 
-`std::unique_ptr`'s key semantics are "exclusive ownership -> non-copyable but movable". A simplified hand-written version is just: `= delete` the two copy operations and `= default` the two move operations.
+`std::unique_ptr`'s key semantics are "exclusive ownership -> non-copyable but movable". A wrapper can store std::unique_ptr, delete copying and default moving. Default-moving a raw pointer only copies its address; it does not implement ownership transfer.
 
 ```cpp
 struct UniquePtr {
-    void *dataPtr;
+    std::unique_ptr<int> dataPtr;
     UniquePtr() = default;
 
     UniquePtr(const UniquePtr&) = delete;             // forbid copy construction
@@ -112,7 +112,7 @@ func(1);       // ok: int overload
 func(1.1f);    // error: call of deleted function
 ```
 
-Without that deleted overload, `func(1.1f)` would silently undergo a narrowing `float -> int` conversion and lose `0.1`. With it removed from the overload set, the diagnostic is unambiguous: "use of deleted function 'void func(float)'".
+Without that deleted overload, `func(1.1f)` would silently undergo a narrowing `float -> int` conversion and lose `0.1`. The deleted overload remains in the overload set; if selected, the diagnostic is unambiguous: "use of deleted function 'void func(float)'".
 
 ### Where default / delete Apply
 
@@ -130,7 +130,7 @@ Without that deleted overload, `func(1.1f)` would silently undergo a narrowing `
 
 ### = default Does Not Imply "Trivial"
 
-Writing `= default` just means "let the compiler generate it"; whether the generated version is trivial or noexcept depends on the bases and members. If a base's copy constructor is non-trivial, the derived class's `= default` copy constructor is also non-trivial.
+Writing `= default` just means "let the compiler generate it"; whether the generated version is trivial or noexcept depends on the bases, members and where defaulting occurs. Defaulting after the first declaration makes the function user-provided and may change triviality. If a base's copy constructor is non-trivial, the derived class's `= default` copy constructor is also non-trivial.
 
 ```cpp
 struct HasString {
@@ -164,7 +164,7 @@ only_int(1.0);     // error: call of deleted function
 
 The pre-C++11 idiom for non-copyable types declared the copy ctor / copy assign as private and left them undefined. That style is obsolete — switch to `= delete` (in the public section), because:
 
-- `= delete` reports the error during overload resolution with a clear diagnostic; private + undefined surfaces only as a link-time error
+- `= delete` reports the error during overload resolution with a clear diagnostic; private calls fail access checking for external callers; accessible undefined calls may fail at link time
 - Putting it in public guarantees every caller sees the same diagnostic; otherwise friends or in-class members would still resolve the call and run into a different error shape
 
 ### Rule of 0 / 3 / 5 - Designing Classes With default and delete

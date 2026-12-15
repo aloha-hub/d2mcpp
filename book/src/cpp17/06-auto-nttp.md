@@ -8,6 +8,8 @@
 
 # auto 非类型模板参数 - auto non-type template parameter
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++17 允许把非类型模板参数写成 `template<auto N>`, 让参数的类型也由实参推导. 在 C++14 里非类型参数必须写死类型(`template<int N>`), 想同时支持 `int` 和 `char` 只能写两份模板
 
 | Book | Video | Code | X |
@@ -94,7 +96,7 @@ describe<42>();    // "an integer"
 
 ## 二、真实案例 - STL 中的 auto 非类型模板参数
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ranges`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/ranges));`_STD_BEGIN` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ranges`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/ranges));`_STD_BEGIN` 等为库内部宏, 阅读时可忽略
 
 ### 用无效模板参数做编译期检查
 
@@ -127,19 +129,20 @@ C++17 的 `auto` NTTP 支持整型、枚举、指针、引用、`nullptr_t`, **�
 
 ### 类类型需要 C++20
 
-C++17 也**不支持**类类型作为非类型模板参数(哪怕有 `constexpr` 构造函数)。C++20 引入「结构化类型」概念后才允许, 但要求所有成员都是 public 且可结构化绑定
+C++17 也**不支持**类类型作为非类型模板参数(哪怕有 `constexpr` 构造函数)。C++20 引入「结构化类型」概念后才允许, 类类型需满足结构化类型规则：是字面值类，基类及非静态数据成员 public、非 mutable，相关类型递归满足 structural 条件等；“能结构化绑定”不能替代这个定义
 
 ### 指针参数必须指向具有静态存储期的对象
 
+<!-- cpp-check: std=c++17 expect=pass -->
 ```cpp
-int local = 1;
-
 template<auto* P> struct S {};
-
-S<&local> s;   // 错误: local 是自动存储期
-
 static int global = 1;
-S<&global> ok;  // ok
+S<&global> ok;
+int main() {
+    int local = 1; // 函数体内才是自动存储期
+    // S<&local> bad; // 错误：自动存储期对象不能作为这里的指针模板实参
+    (void)local;
+}
 ```
 
 模板参数是程序实体的一部分, 必须保证在所有实例化点都有效, 所以只接受静态存储期对象
@@ -165,24 +168,7 @@ Fixed<n> f;      // ok
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker auto-nttp

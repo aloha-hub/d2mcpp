@@ -8,6 +8,8 @@
 
 # lambda 表达式
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 lambda 表达式是 C++11 引入的一种**就地定义匿名函数**的语法: `[捕获](参数) -> 返回类型 { 函数体 }`. 它把「写一个只在一个地方用一次的小函数」从「必须起名字、放到命名空间层级或类里」变成了一个**表达式**
 
 | Book | Video | Code | X |
@@ -161,7 +163,7 @@ C++11 里推荐写 `[this]` 而不是 `[=]`, 因为后者在成员函数中会�
 
 ## 三、真实案例 - STL 中的 lambda
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ostream `](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/ostream));`_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ostream `](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/ostream));`_STD` 等为库内部宏, 阅读时可忽略
 
 ### 用 lambda 表达「临时的小策略」
 
@@ -236,24 +238,7 @@ C++11 **不支持**初始化捕获(`[x = expr]`)、也不支持移动捕获。�
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker lambda

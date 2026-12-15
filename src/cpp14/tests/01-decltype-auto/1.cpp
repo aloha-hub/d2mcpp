@@ -27,7 +27,7 @@ import d2x;
 
 // 完美转发: 把参数原样交给调用方, 不拷贝、不丢失引用性
 template<typename T>
-D2X_YOUR_ANSWER forward_to(T&& x) {
+decltype(auto) forward_to(T&& x) {
     return std::forward<T>(x);
 }
 
@@ -58,7 +58,7 @@ int main() {
 
     d2x::check(true, "括号规则");
 
-    d2x::wait();
+
 
     return 0;
 }

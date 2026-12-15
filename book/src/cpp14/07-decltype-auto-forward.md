@@ -8,6 +8,8 @@
 
 # 对 auto&& 形参使用 decltype - decltype with auto&&
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 写转发函数时我们写 `std::forward<T>(x)` —— `T` 是模板参数。但**泛型 lambda 里没有可写的 `T`**, 于是完美转发似乎无从下手。答案是 `decltype(x)`: 它已经编码了「实参是左值还是右值」这个信息
 
 | Book | Video | Code | X |
@@ -33,7 +35,7 @@ struct Closure {
 
 两个问题:
 
-1. `T x` 是**按值**, 右值实参在这里就被拷贝了
+1. `T x` 是按值参数对象：左值通常拷贝，xvalue 可以移动，prvalue 在 C++17 起可直接构造形参；原对象的引用关系没有保留
 2. 即使改成 `T&&`, `x` 是具名变量, 在函数体内**永远是左值**
 
 ## 一、从 auto x 到 auto&& + decltype
@@ -88,7 +90,7 @@ auto bad = [](auto x) {
 };
 ```
 
-`bad(1)` 确实会命中右值重载, 但那是**副本**被当成右值 —— 真正的实参已经被拷贝过了。而且 `bad(n)` 传左值时, 也会因为 `std::move` 而命中右值重载, **行为完全错误**
+`bad(1)` 确实会命中右值重载, 但被转成右值的是独立形参对象，原实参不一定发生过拷贝。而且 `bad(n)` 传左值时, 也会因为 `std::move` 而命中右值重载, **行为完全错误**
 
 ## 二、为什么 decltype 能工作
 
@@ -112,24 +114,20 @@ auto&& r2 = 1;    // 绑右值 → r2 的类型是 int&&
 
 ## 三、真实案例 - STL 中的同类模式
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xpolymorphic_allocator.h`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xpolymorphic_allocator.h));`_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xpolymorphic_allocator.h`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xpolymorphic_allocator.h));`_STD` 等为库内部宏, 阅读时可忽略
 
 ### 用 decltype 转发参数包
 
-标准库在需要「在 lambda 里转发任意参数」时, 用的正是 `decltype` 而不是模板参数名:
+下段摘自 [`xpolymorphic_allocator.h`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xpolymorphic_allocator.h#L288-L297)，保留实际捕获、返回与构造表达式；外围的 apply 调用和其他构造分支省略：
 
 ```cpp
-// MSVC STL · stl/inc/xpolymorphic_allocator.h (有删节)
-auto _Construct_fn = [this](auto&&... _Construct_args) {
-    _STD _Construct_in_place(*_Ptr, _STD forward<decltype(_Construct_args)>(_Construct_args)...);
-};
+[_Ptr](auto&&... _Construct_args) {
+    return ::new (const_cast<void*>(static_cast<const volatile void*>(_Ptr)))
+        _Uty(_STD forward<decltype(_Construct_args)>(_Construct_args)...);
+}
 ```
 
-注意这里是 `decltype(_Construct_args)` 而**不是**某个 `T`。原因与本章完全相同: lambda 的 `operator()` 虽然是模板, 但 lambda **表达式本身**无法写出模板参数名, 所以只能用 `decltype` 从形参反推
-
-这个模式在标准库里反复出现(`make_shared`、`any`、`function` 的内部实现中都有), 说明它不是技巧, 而是**泛型 lambda 里做完美转发的标准写法**
-
-> 小结: `std::forward<decltype(x)>(x)` 是泛型 lambda 里完美转发的固定套路. 记住它与 `std::forward<T>(x)` 的对应关系: **lambda 里没有 T, 就用 decltype(x)**
+`_Ptr` 是构造目标指针，按值捕获；形参包通过 std::forward<decltype(...)> 传递给目标类型。不能改成只捕获 this 却继续使用未捕获的局部 _Ptr。
 
 ## 四、注意事项
 
@@ -157,7 +155,7 @@ auto no_forward = [](auto&& x) {
 
 ### decltype(auto) 是另一件事
 
-`decltype(auto)` 用于**推导返回类型**; 本章讲的是把 `decltype(x)` 作为 `std::forward` 的**模板实参**。两者名字相近, 用途完全不同 —— 后者见 [decltype(auto)](./01-decltype-auto.md)
+`decltype(auto)` 用于**推导返回类型**; 本章讲的是把 `decltype(x)` 作为 `std::forward` 的**模板实参**。两者名字相近, 用途完全不同 —— 前者见 [decltype(auto)](./01-decltype-auto.md)
 
 ### 与 C++20 模板 lambda 的对比
 
@@ -191,24 +189,7 @@ auto f = [](auto&&... args) {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker decltype-auto-forward

@@ -9,7 +9,7 @@
 // Tips/提示:
 // - `template<typename T> constexpr T pi = ...;` 定义一个「按类型参数化」的变量
 // - 使用时要写 `pi<double>`, 变量模板不是函数, 不能靠实参推导
-// - C++14 的 `_v` 后缀常量就是这样实现的: `is_same_v<T, U>` 是变量模板
+// - 标准库类型萃取的 _v 便捷变量模板自 C++17 引入；变量模板语法始于 C++14: `is_same_v<T, U>` 是变量模板
 //
 // Docs/文档:
 //   - https://en.cppreference.com/w/cpp/language/variable_template

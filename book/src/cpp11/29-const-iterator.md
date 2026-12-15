@@ -8,6 +8,8 @@
 
 # 优先使用 const_iterator - prefer const_iterator
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `const_iterator` 是指向常量的迭代器: 它能遍历容器, 但不能修改元素. 「能加 `const` 就加」这条原则对迭代器同样适用 —— 只是这件事在 C++98 里很难做, 到了 C++11 才真正变得实用
 
 | Book | Video | Code | X |
@@ -43,7 +45,7 @@ auto it = std::find(values.cbegin(), values.cend(), 2003);
 // *it = 9999;   // 错误: const_iterator 不能修改元素
 ```
 
-注意 `values` 是**非 const** 的, 但我们依然可以直接拿到 `const_iterator` —— 这是 C++11 之前做不到的
+注意 `values` 是**非 const** 的, 但我们依然可以直接拿到 `const_iterator` —— C++98 也可用 vector<int>::const_iterator it = values.begin();，C++11 的成员 cbegin 让表达只读意图更直接
 
 ### 类型层面确认
 
@@ -86,7 +88,7 @@ void findAndInsert(C& container, int target, int insertVal) {
 }
 ```
 
-`using std::cbegin;` 的作用是让 `cbegin(container)` 在「容器有成员 cbegin」和「用 std 的非成员版」之间自动二选一
+`using std::cbegin;` 的作用是让 `cbegin(container)` 通过普通非限定查找引入 std 候选，同时允许 ADL 找到关联命名空间的自由函数；不会自动把成员 cbegin 加进候选集。std::cbegin 自身基于 const 视图上的 begin
 
 ### 原生数组也能用
 
@@ -112,7 +114,7 @@ auto cbegin(const C& container) -> decltype(std::begin(container)) {
 
 ## 三、真实案例 - STL 中的 const 迭代器支持
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xutility`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xutility));`_NODISCARD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xutility`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xutility));`_NODISCARD` 等为库内部宏, 阅读时可忽略
 
 ### 非成员 begin 如何同时服务容器与数组
 
@@ -179,24 +181,7 @@ auto it = cv.begin();      // 已经是 const_iterator
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker const-iterator

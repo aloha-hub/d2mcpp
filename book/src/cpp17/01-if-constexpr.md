@@ -8,6 +8,8 @@
 
 # if constexpr - 编译期分支
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `if constexpr` 是 C++17 引入的编译期条件语句. 它的条件和普通 `if` 一样写, 但**未被选中的分支在模板实例化时被完全丢弃**, 不参与编译. 这一条差别让「按类型选择实现」的泛型代码从「必须用标签分发或特化」变成了一个普通的 if 语句
 
 | Book | Video | Code | X |
@@ -23,7 +25,7 @@
 **和普通 if 的区别?**
 
 - 普通 `if` —— 两支都会被编译, 只是运行时可能不执行其中一支
-- `if constexpr` —— 条件在编译期求值, **只有被选中那一支会被实例化**, 另一支连语法检查之外的一切都不做
+- `if constexpr` —— 条件在编译期求值, **只有被选中那一支会被实例化**, 丢弃依赖模板参数的分支实例化；解析、非依赖名字检查等仍会进行
 - 条件必须是常量表达式(通常依赖模板参数), 用运行时变量做条件会报错
 
 ## 一、基础用法和场景
@@ -71,7 +73,7 @@ std::string kind() {
 ```cpp
 template<typename T>
 void process(T& x) {
-    if constexpr (std::is_copy_assignable_v<T>) {
+    if constexpr (std::is_copy_constructible_v<T>) {
         T copy = x;            // 只有可拷贝时才写这段
         (void)copy;
     } else {
@@ -100,7 +102,7 @@ void dump(const T& x) {
 
 ## 二、真实案例 - STL 中的 if constexpr
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/type_traits));`_Strat` / `_Invoker1` 等为库内部名字, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/type_traits));`_Strat` / `_Invoker1` 等为库内部名字, 阅读时可忽略
 
 ### std::invoke 的策略分发
 
@@ -160,7 +162,7 @@ void f() {
 
 ### 函数模板之外用处有限
 
-`if constexpr` 在非模板函数里也能写, 但条件必须是编译期常量, 于是它只是「一个更啰嗦的 `#if`」—— 通常没有意义。它的价值集中在**模板内部**
+`if constexpr` 在非模板函数里也能写, 但条件必须是编译期常量, 于是未选中分支仍需通过相应语义检查，不能代替预处理的 #if 来屏蔽非法代码；也可用于选择返回类型等语义。它的价值集中在**模板内部**
 
 ### 不要在丢弃分支里做副作用假设
 
@@ -181,24 +183,7 @@ C++20 的 `requires` 约束可以在**签名层面**做类似的分发, 有时�
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker if-constexpr

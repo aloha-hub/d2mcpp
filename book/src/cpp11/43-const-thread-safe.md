@@ -8,11 +8,13 @@
 
 # 让 const 成员函数线程安全 - const member functions and thread safety
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `const` 成员函数常被当作「只读操作」, 于是大家默认它可以被多线程安全地并发调用。但 **`const` 只表达逻辑常量性, 完全不保证线程安全** —— 一旦函数内部有 `mutable` 缓存, 它就是普通的数据竞争
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/language/member_functions) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/43-const-thread-safe.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/43-const-thread-safe/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/language/member_functions) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/43-const-thread-safe.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/43-const-thread-safe/0.cpp) |  |
 
 **`const` 与线程安全是两件事**
 
@@ -66,6 +68,7 @@ auto r2 = p.roots();
 ```cpp
 class Polynomial {
 public:
+    using RootsType = std::vector<double>;
     RootsType roots() const {
         std::lock_guard<std::mutex> g(m);   // 加锁
         if (!rootsAreValid) {
@@ -86,9 +89,9 @@ private:
 
 `lock_guard` 会对 mutex 调用 `lock()` / `unlock()`, 而这两个都是**非 const** 操作。但在 `const` 成员函数里, 所有成员都被视为 const —— 所以 mutex 必须声明为 `mutable`
 
-### 副作用: 类变成只可移动
+### 副作用: 隐式拷贝与移动都可能不可用
 
-`std::mutex` 是 **move-only** 的(可移动, 不可拷贝)。因此加了这个成员后, `Polynomial` 也就**不可拷贝**了(仍可移动)
+std::mutex 不可拷贝，也不可移动。包含它的 Polynomial 通常也没有可用的隐式拷贝/移动；若确需这些语义，应自行设计同步、状态复制和新 mutex 的构造。
 
 这是有意的: 拷贝一个带 mutex 的对象, 语义上很模糊(锁的状态怎么拷?)。若要可控, 应自己写拷贝构造, 并在其中构造一个新 mutex
 
@@ -106,11 +109,11 @@ public:
 
 private:
     mutable std::atomic<unsigned> callCount{0};
-    double x, y;
+    double x = 0, y = 0;
 };
 ```
 
-`std::atomic` 通常比 mutex 的加解锁开销小。同样地, 它也是 move-only 的, 所以 `Point` 变成只可移动
+`std::atomic` 通常比 mutex 的加解锁开销小。atomic<unsigned> 同样不可拷贝、不可移动，Point 的隐式拷贝/移动通常也不可用；需要时应明确定义业务语义
 
 ## 四、关键陷阱: 两个变量的缓存不能用 atomic 解决
 
@@ -134,7 +137,7 @@ private:
 };
 ```
 
-**问题**: 线程 A 刚执行完第一步、还没执行第二步; 线程 B 进来看到 `cacheValid == false`, 于是又算了一遍昂贵的计算。缓存完全失效
+**问题**: 线程 A 刚执行完第一步、还没执行第二步; 线程 B 进来看到 `cacheValid == false`, 于是又算了一遍昂贵的计算。可能出现重复计算；是否允许取决于计算副作用、缓存失效协议和业务要求
 
 ### 交换顺序会更糟
 
@@ -143,11 +146,11 @@ cacheValid  = true;                  // 第一步
 return cachedValue = val1 + val2;    // 第二步
 ```
 
-现在可能出现: 线程 A 设了 `cacheValid = true` 但还没写 `cachedValue`; 线程 B 看到有效, 直接返回 `cachedValue` —— 一个**未初始化的值**。这比「重复计算」严重得多
+现在可能出现: 线程 A 设了 `cacheValid = true` 但还没写 `cachedValue`; 线程 B 看到有效, 直接返回 `cachedValue` —— 尚未更新的初值 0 或旧值（cachedValue 已经初始化）。这比「重复计算」严重得多
 
 ### 结论
 
-**需要把两个及以上变量作为一个整体同步时, 必须用 mutex**:
+需要整体互斥时，mutex 是容易证明正确的入门方案。特定问题也可用 call_once、合适的原子发布协议等解决；不能仅凭变量个数断言必须 mutex:
 
 ```cpp
 class Widget {
@@ -173,7 +176,7 @@ private:
 
 ## 五、真实案例 - STL 中的 const 与 mutable
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_CONSTEXPR20` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_CONSTEXPR20` 等为库内部宏, 阅读时可忽略
 
 ### const 成员函数: 只是「不改变可观察状态」
 
@@ -188,17 +191,11 @@ _CONSTEXPR20 void clear() noexcept {
 
 `clear()` 是**非 const** —— 因为它确实改变了容器。而 `size()` / `empty()` 这类是 `const`, 因为它们不改变任何状态
 
-标准库的策略是: **完全不承诺 const 成员函数线程安全**。原因很简单 —— 标准库容器没有内置同步, 这是有意的设计选择(同步策略应由使用者决定, 因为不同场景需要不同粒度的锁)
+语言层面的 const 不自动提供同步，但标准库另有数据竞争契约：同一容器上的 const 操作及若干视为 const 的操作可并发使用；实现不必靠每次加锁实现这些保证。
 
-### 标准库把同步交给使用者
+不同元素的并发修改也有相应支持（vector<bool> 除外），但必须遵守具体操作的迭代器失效和数据竞争规则。改变容器结构、冲突访问同一元素，以及用户提供的比较器/元素操作，仍要单独分析。不能概括为“只要有人写，同一容器的任何读都非法”。
 
-这也是为什么 `std::vector` 的 `const` 成员函数并不加锁: 如果每个 `size()` 调用都要加锁, 单线程程序会被无谓拖慢。所以标准明确规定:
-
-> 多个线程可以同时读同一个容器的不同元素, 但**不能在有人写的时候读**
-
-这条规则要由使用者自己保证 —— 正是本章的核心
-
-> 小结: `const` 是给**接口约定**用的, 不是给并发用的. 如果你的 const 成员函数内部会写 `mutable` 成员, 就必须自己加同步; 判断规则是: 单个变量用 `atomic`, 多个变量作为整体用 `mutex`
+> 小结: `const` 是给**接口约定**用的, 不是给并发用的. 如果你的 const 成员函数内部会写 `mutable` 成员, 就必须自己加同步; 同步方案按所需的原子性、发布关系和互斥协议选择；多个变量需要整体互斥时 mutex 通常是简单的起点
 
 ## 六、注意事项
 
@@ -254,24 +251,7 @@ const std::vector<double>& roots() const {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker const-thread-safe

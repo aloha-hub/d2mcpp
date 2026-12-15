@@ -51,6 +51,9 @@ jobs:
       - name: Validate course and documentation links
         run: python3 ../scripts/ci/check-project.py
 
+      - name: Compile marked documentation examples
+        run: python3 ../scripts/ci/doc-examples.py
+
       - name: Install the shared xlings baseline
         run: bash ../scripts/install-xlings.sh
 

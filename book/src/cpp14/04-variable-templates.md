@@ -8,7 +8,9 @@
 
 # 变量模板 - variable templates
 
-变量模板是 C++14 引入的语法: `template<typename T> constexpr T name = ...;`, 让**一个变量**按类型参数化, 每种类型实参对应一个独立的常量. 它补上了「函数模板和类模板都有了, 变量却没有模板」这个空缺
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
+变量模板是 C++14 引入的语法: `template<typename T> constexpr T name = ...;`, 让**一个变量**按类型参数化, 每组模板实参对应一个特化；变量模板也可以声明可修改的变量. 它补上了「函数模板和类模板都有了, 变量却没有模板」这个空缺
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
@@ -68,7 +70,7 @@ static_assert(area > 12.5);
 
 ### std::xxx_v: 标准库的广泛应用
 
-C++14 起, 标准库为几乎所有类型萃取都加了 `_v` 后缀的变量模板:
+变量模板语法始于 C++14；下列标准库类型萃取的 `_v` 便捷变量模板始于 **C++17**:
 
 ```cpp
 std::is_integral_v<int>        // true
@@ -77,11 +79,11 @@ std::is_same_v<int, int>       // true
 std::is_pointer_v<int*>        // true
 ```
 
-C++17 的 `std::xxx_v` 更进一步被声明为 `inline constexpr`, 保证跨翻译单元只有一份定义. C++14 里它们还是普通 `constexpr` 变量模板, 但用法完全一样
+这些标准库 `_v` 从引入时就使用 inline constexpr。C++14 可自行定义变量模板，或继续使用 std::is_integral<T>::value。
 
 ### 配合模板参数包
 
-变量模板也可以带参数包:
+变量模板也可以带参数包。以下简写同时使用 C++17 的 `_v` 和折叠表达式，最低版本是 C++17:
 
 ```cpp
 template<typename... Ts>
@@ -95,7 +97,7 @@ all_integral<int, double>       // false
 
 ## 二、真实案例 - STL 中的变量模板
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/type_traits));`_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/type_traits));`_STD` 等为库内部宏, 阅读时可忽略
 
 ### 用变量模板实现「是否某个模板的特化」
 
@@ -118,7 +120,7 @@ struct _Is_specialization : bool_constant<_Is_specialization_v<_Type, _Template>
 
 ## 三、注意事项
 
-### 变量模板不是「全局变量」
+### 不同模板实参可以产生不同对象
 
 每个类型实参对应一个**独立的实例**, 它们不共享存储:
 
@@ -132,19 +134,11 @@ value<double> = 2.5;
 
 `value<int>` 和 `value<double>` 是两个不同对象. 如果模板参数是引用或指针, 它们仍然各自独立
 
-### 链接性: C++14 与 C++17 的差别
+### 头文件定义与 inline
 
-C++14 中, 非 `inline` 的变量模板在多翻译单元下可能出现重复定义问题。**C++17 引入 `inline` 变量**后, 标准库把 `_v` 全部改成 `inline constexpr`, 才彻底解决
+C++14 已允许满足 ODR 条件的变量模板主模板/偏特化定义出现在多个翻译单元中，不能把普通变量的重复定义规则直接套到模板隐式实例化上。显式特化需要单独分析；const 变量模板的链接性还涉及 CWG 2387 等缺陷修正和实现支持。
 
-```cpp
-// C++14: 多个 TU 各自实例化, 一般能工作但严格来说有 ODR 隐患
-template<typename T> constexpr T pi = T(3.14);
-
-// C++17 起的标准写法
-template<typename T> inline constexpr T pi = T(3.14);
-```
-
-自己写头文件里的变量模板时, 用 C++17 编译就直接加 `inline`
+C++17 可写 `template<class T> inline constexpr T pi = T(3.14);`，明确共享实体的意图。判断是否需要 inline，应区分普通变量、模板、显式特化、内部链接及是否要求跨翻译单元地址一致，见[规则与版本速查](../base/language-rules.md)。
 
 ### 不能用作模板模板参数
 
@@ -166,24 +160,7 @@ template<typename T> inline constexpr T pi = T(3.14);
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker variable-templates
@@ -197,7 +174,7 @@ d2x checker variable-templates
 
 > **引入标准**:C++14
 > **后续优化**:
-> - **C++17**:`inline` 变量, 标准库把 `_v` 系列全部改为 `inline constexpr`, 解决多 TU 的 ODR 问题(详见 [内联变量](../cpp17/02-inline-variables.md))
+> - **C++17**:引入 inline 变量，并将类型萃取 `_v` 便捷变量模板加入标准库(详见 [内联变量](../cpp17/02-inline-variables.md))
 >
 > **教学提示**:本课练习以 c++23 编译, `_v` 系列已是 `inline constexpr`; 但语法形态与 C++14 完全一致
 

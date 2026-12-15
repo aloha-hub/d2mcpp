@@ -14,12 +14,25 @@ import std;
 import d2x;
 
 
+// 计数实际调用的构造操作，不依赖标准容器移动后的具体状态。
+struct MoveProbe {
+    static inline int copies = 0;
+    static inline int moves = 0;
+    MoveProbe() = default;
+    MoveProbe(const MoveProbe&) { ++copies; }
+    MoveProbe(MoveProbe&&) noexcept { ++moves; }
+    MoveProbe& operator=(const MoveProbe&) = default;
+    MoveProbe& operator=(MoveProbe&&) = default;
+};
+
 struct Plain {
     std::string s;
+    MoveProbe probe;
 };
 
 struct WithDtor {
     std::string s;
+    MoveProbe probe;
     ~WithDtor() {}
 };
 
@@ -38,23 +51,25 @@ int main() {
     d2x::check(!std::is_copy_constructible_v<MoveOnly>,
                "MoveOnly 的拷贝构造被 delete 了");
 
+    MoveProbe::copies = MoveProbe::moves = 0;
     WithDtor a;
     a.s = std::string("hello");
 
     WithDtor b = std::move(a);
     (void)b;
 
-    d2x::check(a.s == "hello",
-               "WithDtor 被 std::move 后源对象仍完好 —— 说明走的是拷贝");
+    d2x::check(MoveProbe::copies == 1 && MoveProbe::moves == 0,
+               "WithDtor 调用了成员的拷贝构造");
 
+    MoveProbe::copies = MoveProbe::moves = 0;
     Plain p;
     p.s = std::string("hello");
 
     Plain q = std::move(p);
     (void)q;
 
-    d2x::check(p.s.empty(),
-               "Plain 被 std::move 后源对象被掏空 —— 这才是真正的移动");
+    d2x::check(MoveProbe::moves == 1 && MoveProbe::copies == 0,
+               "Plain 默认移动调用了成员的移动构造");
 
     return 0;
 }

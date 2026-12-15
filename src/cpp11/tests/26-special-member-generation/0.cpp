@@ -8,8 +8,7 @@
 // - 移动操作只在「没有用户声明的拷贝操作、移动操作、析构」时才自动生成
 // - 一旦用户声明了移动操作, 拷贝操作会被**隐式删除**(delete, 而非不生成)
 // - 一旦用户声明了析构, 移动操作不再生成 —— 但 `is_move_constructible` 仍为 true,
-//   因为「移动」会静默退化成拷贝。判断是否真的能移动, 要用 `is_nothrow_move_constructible`
-//   或直接观察被移动后的源对象是否还完好
+//   因为「移动」会静默退化成拷贝。trait 判断表达式能力/异常规格；实际调用哪种构造用计数器确认
 //
 // Docs/文档:
 //   - https://en.cppreference.com/w/cpp/language/move_constructor#Implicitly-declared_move_constructor
@@ -28,13 +27,26 @@ import d2x;
 
 
 // 0. 什么都没声明: 拷贝与移动都自动生成
+// 计数实际调用的构造操作，不依赖标准容器移动后的具体状态。
+struct MoveProbe {
+    static inline int copies = 0;
+    static inline int moves = 0;
+    MoveProbe() = default;
+    MoveProbe(const MoveProbe&) { ++copies; }
+    MoveProbe(MoveProbe&&) noexcept { ++moves; }
+    MoveProbe& operator=(const MoveProbe&) = default;
+    MoveProbe& operator=(MoveProbe&&) = default;
+};
+
 struct Plain {
     std::string s;
+    MoveProbe probe;
 };
 
 // 1. 只声明析构: 移动操作被抑制, 拷贝仍在
 struct WithDtor {
     std::string s;
+    MoveProbe probe;
     ~WithDtor() {}
 };
 
@@ -57,7 +69,8 @@ int main() {
                "MoveOnly 的拷贝构造被删除了吗? 用 is_copy_constructible 判断");
 
     // 3. 关键陷阱: 声明了析构之后, is_move_constructible 仍然是 true
-    //    (因为退化成拷贝), 所以要看「被移动后的源对象是否还完好」。
+    //    (因为退化成拷贝), 应通过成员构造计数确认，不能靠源容器是否为空推断。
+    MoveProbe::copies = MoveProbe::moves = 0;
     WithDtor a;
     a.s = std::string("hello");
 
@@ -65,17 +78,18 @@ int main() {
     (void)b;
 
     d2x::check(D2X_YOUR_ANSWER,
-               "WithDtor 被 std::move 后, 源对象 a.s 是否仍然完好? 这说明走的是拷贝还是移动?");
+               "WithDtor 被 std::move 后, MoveProbe 的 copies/moves 表明走的是拷贝还是移动?");
 
-    // 4. 对照: Plain 没有声明析构, 移动是真正的移动, 源对象被掏空
+    // 4. 对照: Plain 没有声明析构, 默认移动调用了成员的移动构造
+    MoveProbe::copies = MoveProbe::moves = 0;
     Plain p;
     p.s = std::string("hello");
 
     Plain q = std::move(p);
     (void)q;
 
-    d2x::check(p.s.empty(),
-               "Plain 被 std::move 后源对象被掏空 —— 这才是真正的移动");
+    d2x::check(MoveProbe::moves == 1 && MoveProbe::copies == 0,
+               "Plain 默认移动调用了成员的移动构造");
 
     // 5. 结论: 想做「既有日志/资源管理、又可移动」的类型,
     //    就要把移动操作显式 =default 出来 (见 1.cpp)

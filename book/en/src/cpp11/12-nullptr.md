@@ -158,9 +158,9 @@ int main() {
 }
 ```
 
-### Implicit Conversion to Boolean Type
+### Distinguish nullptr_t From Pointer-to-bool Conversion
 
-`nullptr` can be implicitly converted to `bool` type, which is very convenient in conditional checks:
+bool b = nullptr; is ill-formed, while direct initialization bool b(nullptr); is valid. The following if(ptr) demonstrates conversion from a pointer type, not an unrestricted implicit conversion from nullptr_t:
 
 ```cpp
 int* ptr = nullptr;

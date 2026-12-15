@@ -9,7 +9,7 @@
 //   1. joinable 的 thread 析构会 terminate, 所以必须 join 或 detach。
 //   2. move 之后源对象变成 unjoinable。
 //   3. RAII 包装让「所有路径」都被覆盖, 包括异常路径。
-//   4. std::thread 成员应最后声明, 保证它最后被销毁。
+//   4. 等待必须由析构函数体完成；成员后构造、先销毁，默认移动赋值被禁用。
 //
 // Exercise/练习: cpp11 | 38 - thread raii | 让 std::thread 在所有路径上可汇合
 //
@@ -56,16 +56,18 @@ public:
     ThreadRAII& operator=(const ThreadRAII&) = delete;
 
     ThreadRAII(ThreadRAII&&) = default;
-    ThreadRAII& operator=(ThreadRAII&&) = default;
+    ThreadRAII& operator=(ThreadRAII&&) = delete; // 默认赋值到 joinable 目标会 terminate
 
     std::thread& get() { return t_; }
 
 private:
     DtorAction action_;
-    std::thread t_;          // 最后一个成员: 保证它先于其它成员构造、后于被销毁
+    std::thread t_;          // 后构造、先销毁；析构函数体中先完成 join/detach
 };
 
 int main() {
+    static_assert(std::is_move_constructible_v<ThreadRAII>);
+    static_assert(!std::is_move_assignable_v<ThreadRAII>);
 
     // 1. joinable 状态的判断
     {

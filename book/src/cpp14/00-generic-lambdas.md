@@ -1,19 +1,18 @@
-<div align=right>
 
-  🌎 [中文] | [English]
-</div>
 
-[中文]: ./00-generic-lambdas.html
-[English]: ../en/cpp14/00-generic-lambdas.html
+  🌎 [中文](./00-generic-lambdas.html) | [English](../en/cpp14/00-generic-lambdas.html)
+
+
 
 # 泛型 lambda - generic lambdas
+
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
 
 泛型 lambda 是 C++14 在 lambda 表达式上引入的一项重要增强, 允许 lambda 的参数使用 `auto` 类型推导, 使得一个 lambda 表达式可以像函数模板一样处理不同类型的参数
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
 | [cppreference-lambda](https://en.cppreference.com/w/cpp/language/lambda) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp14/00-generic-lambdas.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp14/tests/00-generic-lambdas/0.cpp) |  |
-
 
 **为什么引入?**
 
@@ -23,7 +22,7 @@
 
 **泛型 lambda 是如何实现的?**
 
-编译器将泛型 lambda 展开为一个带有**模板化 `operator()`** 的仿函数类。例如 `[](auto a, auto b) { return a + b; }` 在内部等价于:
+编译器将泛型 lambda 展开为一个带有**模板化** `operator()` 的仿函数类。例如 `[](auto a, auto b) { return a + b; }` 在内部等价于:
 
 ```cpp
 struct __lambda {
@@ -119,11 +118,11 @@ add5(3.14); // 8.14
 
 ## 二、真实案例 - STL 中的透明比较器与泛型 lambda
 
-> C++14 同步引入了**透明运算符仿函数** (transparent operator functors, 如 `std::less<>` / `std::greater<>`), 它们和泛型 lambda 是同一动机的两个出口: 都消除了"必须写死类型"的限制。下面以仓库内置的 [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) 为例 (源码: [`msvc-stl/stl/inc/xutility`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xutility#L902-L912)), `_NODISCARD` / `constexpr` 是库内部标注, 阅读时可忽略
+> C++14 同步引入了**透明运算符仿函数** (transparent operator functors, 如 `std::less<>` / `std::greater<>`), 它们和泛型 lambda 是同一动机的两个出口: 都消除了"必须写死类型"的限制。下面以仓库内置的 [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) 为例 (源码: [`msvc-stl/stl/inc/xutility`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xutility#L902-L912)), `_NODISCARD` 是库内部宏，`constexpr` 是标准关键字, 阅读时可忽略
 
 ### std::greater 的透明特化 — 让比较器"看懂"任意类型
 
-C++11 的 `std::greater<T>` 绑死了模板参数 `T`, 比如 `std::greater<int>` 只能比较 `int`。C++14 新增了 `std::greater<>` (等价于 `std::greater<void>`), 它的 `operator()` 本身是一个模板, 可以接受任意可比较的类型:
+C++11 的 `std::greater<T>` 绑死了模板参数 `T`, 比如 `std::greater<int>` 以 int 参数进行比较，其他类型可能先转换为 int。C++14 新增了 `std::greater<>` (等价于 `std::greater<void>`), 它的 `operator()` 本身是一个模板, 可以接受任意可比较的类型:
 
 ```cpp
 // MSVC STL · msvc-stl/stl/inc/xutility (有删节)
@@ -139,11 +138,11 @@ struct greater<void> {
 };
 ```
 
-`operator()` 是一个模板成员函数 — 这和泛型 lambda 的底层实现完全一致。`is_transparent` 标签向 `std::set` / `std::map` 等关联容器声明此比较器支持异构查找, 可以直接用 `std::string` 查找 `std::set<std::string>` 而不需要构造临时对象
+`operator()` 是一个模板成员函数 — 这和泛型 lambda 的底层实现完全一致。`is_transparent` 标签向 `std::set` / `std::map` 等关联容器声明此比较器支持异构查找, 例如 `std::set<std::string, std::less<>>` 可用 `const char*` 查询，避免先构造临时 string
 
 ### 透明比较器 + 泛型 lambda — 同一场景的两种写法
 
-泛型 lambda 和透明比较器可以互换:
+在下面的排序场景中，两种比较器都可使用:
 
 ```cpp
 std::vector<int> v = {5, 1, 4, 2, 8};
@@ -157,7 +156,7 @@ std::sort(v.begin(), v.end(), [](auto a, auto b) { return a > b; });
 
 两者都能避免 C++11 中为 `int` / `double` / `string` 分别写比较器的冗余
 
-> 小结: C++14 的透明比较器和泛型 lambda 都是 "参数类型参数化" 思路的产物 — 一个作用在仿函数上, 一个作用在 lambda 上。理解了两者共用 `is_transparent` 标签和 STL 算法的配合方式, 就能明白标准库为什么要同时引入这两个特性
+泛型 lambda 不会自动获得 `is_transparent` 成员别名，因此不能因为它可比较多种类型，就推断它能直接替代关联容器的透明比较器。算法调用能力和容器异构查找的参与条件应分别检查。
 
 ## 三、注意事项
 
@@ -196,24 +195,9 @@ C++14 的泛型 lambda 支持参数包 — `[](auto... xs)` 可以接受任意�
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
 
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
 
 ```
 d2x checker generic-lambdas

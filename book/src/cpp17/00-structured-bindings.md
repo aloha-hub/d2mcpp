@@ -8,6 +8,8 @@
 
 # 结构化绑定 - structured bindings
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 结构化绑定是 C++17 引入的语法 `auto [a, b, ...] = expr;`, 用一个声明把表达式拆成若干个有名字的部分. 它解决的是「访问复合类型的数据总要写 `.first` / `.second` / `it->first` / `std::get<1>(t)`」这种纯粹的样板代码问题
 
 | Book | Video | Code | X |
@@ -30,7 +32,7 @@
 
 ### 基本语法
 
-被绑定的对象有三种形态: `pair` / `tuple` 这类 **tuple-like** 类型、**聚合结构体**、以及**数组**. 三者的绑定规则一致: **有几个部分, 就写几个名字**
+被绑定的对象有三种形态: `pair` / `tuple` 这类 **tuple-like** 类型、**满足成员分解规则的类**、以及**数组**. 三者的绑定规则一致: **有几个部分, 就写几个名字**
 
 ```cpp
 std::pair<int, std::string> user { 42, "momo" };
@@ -67,7 +69,7 @@ auto [px, py] = p;      // ok
 
 ### 引用绑定: auto 与 auto& 的区别
 
-`auto [a, b] = expr;` 会**拷贝**右侧对象, 绑定名指向的是那份拷贝, 改它不影响原对象. 想通过绑定名修改原对象, 必须用引用
+`auto [a, b] = expr;` 创建隐藏对象；左值源通常拷贝，xvalue 源可移动，prvalue 可直接构造隐藏对象, 绑定名指向的是那份拷贝, 改它不影响原对象. 想通过绑定名修改原对象, 必须用引用
 
 ```cpp
 std::pair<int, int> coord { 1, 2 };
@@ -127,7 +129,7 @@ for (const auto& [item_name, price] : items) {
 
 ## 二、真实案例 - STL 中的结构化绑定
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ranges`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/ranges));`_RANGES` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ranges`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/ranges));`_RANGES` 等为库内部宏, 阅读时可忽略
 
 ### 一次拿到子区间的首尾
 
@@ -144,14 +146,9 @@ auto [_Begin, _End] = _RANGES search(subrange{_Current, _Last}, _Parent->_Patter
 
 ## 三、注意事项
 
-### 绑定名不是新变量
+### 绑定名对应隐藏对象或引用对象的各部分
 
-`auto [x, y] = coord;` 里的 `x` / `y` 不是两个独立的 `int`, 而是 `coord` 各部分的名字. 它们不能重新绑定到别的对象, 也不支持取地址后当作独立对象长期持有
-
-```cpp
-auto [x, y] = coord;
-// auto [x, y] = other;   // error: 绑定名的类型是隐藏的匿名类型, 不能重复声明
-```
+`auto [x, y] = coord;` 的 x/y 对应隐藏对象的部分，通常不修改原 coord；`auto& [x, y] = coord;` 则可修改原对象。绑定名有各自的类型规则，不是同一个“隐藏匿名类型”。普通成员可以通过绑定名取地址，地址有效期取决于实际对象；位域则不能取地址。与其他局部名字一样，同一作用域不能重复声明 x/y。
 
 ### 结构化绑定不能省略任何一个名字
 
@@ -164,11 +161,20 @@ auto [n, ratio, tag] = rec;   // 三个都得写
 (void)n; (void)tag;           // 用不到的名字显式抑制未使用告警
 ```
 
-C++26 才引入 `_` 这类占位符写法; 在 C++17/20 里只能这样处理
+C++17 没有省略绑定位置的语法。C++26 的无名变量/结构化绑定包属于后续扩展，不能把单个 `_` 当成可变长度的通用跳过符。
 
-### 不能用于位域和非静态数据成员为引用的情况
+### 位域和引用成员可以分解
 
-结构化绑定要求右侧对象的各部分都能作为绑定目标. 位域、以及部分成员本身是引用类型的聚合, 都不能直接结构化绑定 —— 这类情况下退回 `std::tie` 或逐字段访问
+```cpp
+struct S { unsigned bits : 3; int& ref; };
+int n = 1;
+S s{1, n};
+auto& [bits, ref] = s;
+bits = 3; // 修改位域；仍不能取 &bits
+ref = 4;  // 修改 n
+```
+
+有用户提供构造函数的非聚合类，也可能满足成员分解要求；应检查成员可访问性、成员分布以及 tuple-like 协议等具体规则。
 
 ### 结构化绑定与移动语义
 
@@ -183,24 +189,7 @@ C++26 才引入 `_` 这类占位符写法; 在 C++17/20 里只能这样处理
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker structured-bindings

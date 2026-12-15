@@ -8,11 +8,13 @@
 
 # 用 void future 做一次性事件通信
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 一个任务需要通知另一个异步任务「某件事已经发生了」, 是很常见的需求。四种方案各有代价, **`std::promise<void>` + `std::future<void>`** 在「单次事件」这个场景下是最干净的选择
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/thread/promise) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/40-promise-future.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/40-promise-future/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/thread/promise) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/40-promise-future.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/40-promise-future/0.cpp) |  |
 
 **四种方案对比**
 
@@ -53,7 +55,7 @@ cv.notify_one();          // 通知
 cv.wait(lk, [] { return event_occurred(); });
 ```
 
-但第 2 点解决不了 —— 它需要反应任务「先等上」, 而这正是一个时序约束
+正确的谓词协议也能处理先通知后等待：在同一把 mutex 下更新和检查持久状态；若状态已成立，wait(lock, predicate) 不会进入等待。单独加一个不受同步保护的判据并不够，后面的 flag + mutex 示例给出完整做法。
 
 ### 方案二: 轮询 flag
 
@@ -145,7 +147,7 @@ for (auto& t : workers) { t.join(); }
 
 ## 三、真实案例 - STL 中的 promise 与 future
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/future));`_Associated_state` 等为库内部类型, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/future));`_Associated_state` 等为库内部类型, 阅读时可忽略
 
 ### promise 的核心: 往共享状态里写值
 
@@ -184,7 +186,7 @@ p.set_value(1);
 
 ### 销毁未设置的 promise 会传递异常
 
-若 `promise` 在未 `set_value` 的情况下被销毁, 关联的 `future` 会得到一个 `std::future_error`(broken promise)。这可以作为一种「任务失败」的信号
+若 `promise` 在未 `set_value` 的情况下被销毁, 共享状态会就绪并保存 future_error（broken_promise）。wait() 只等待就绪，不重新抛异常；需要用 get() 才能区分成功与失败并处理异常
 
 ### 用 set_exception 传递错误
 
@@ -196,18 +198,11 @@ try {
 }
 ```
 
-### 异常路径导致死锁的经典场景
+### 异常路径也需要完成通信
 
-```cpp
-std::thread t([&p] {
-    p.get_future().wait();
-    react();
-});
-// ... 这里若抛异常, p.set_value() 永远不会执行 ...
-t.join();      // 永远等不到
-```
+若线程等待 future，而生产者抛异常后既不满足 promise 也不让其销毁，自动 join 包装可能一直等下去；若是裸 thread 直接在异常路径析构，则可能 terminate。仅添加 RAII 等待并没有完成通信协议。
 
-这需要额外的保护(照看所有路径都 `set_value`, 或用 `ThreadRAII` + `set_exception`)。这也是本章方案唯一的工程复杂度来源
+先在启动消费者前取得 future；生产者成功时 set_value，失败时 set_exception；消费者调用 get() 并捕获异常，最后在所有路径完成 join。注意 promise 析构的时机，不能在等待消费者退出之后才指望它发布 broken_promise。
 
 ### 一次性的限制
 
@@ -221,24 +216,7 @@ t.join();      // 永远等不到
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker promise-future

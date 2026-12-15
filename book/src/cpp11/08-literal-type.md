@@ -8,6 +8,8 @@
 
 # 字面值类型 - literal type
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 字面值类型 (LiteralType) 是 C++11 引入的一类 "可以参与编译期计算" 的类型. 它和 ch07 的 constexpr 是一对搭档 - constexpr 决定 "函数 / 变量能否在编译期被求值", 而字面值类型决定 "什么样的值能进入这套编译期世界". 同时, C++11 还顺势放开了 **用户自定义字面值** (`42_km`, `"abc"_s`), 让自定义类型也能写出像内置字面量一样的语法
 
 | Book | Video | Code | X |
@@ -25,7 +27,7 @@
 
 - 内置标量类型 (int / double / pointer / nullptr_t / 枚举 等) 自动满足
 - 数组: 元素是字面值类型的数组本身也是字面值类型
-- 用户类型: 至少一个 constexpr 构造函数 (而且不是拷贝 / 移动构造) + 平凡或 constexpr 的析构 + 所有非静态数据成员都是字面值类型 + 所有基类都是字面值类型
+- 类类型需按对应标准版本检查：析构、非 volatile 成员和基类等满足要求，并满足聚合、特定 union 或非拷贝/移动 constexpr 构造等资格分支。C++11 的简单聚合 struct Point { int x, y; }; 也能作为字面值类型，不要求手写构造函数；C++20 放宽析构要求为 constexpr。
 
 ## 一、基础用法和场景
 
@@ -80,7 +82,7 @@ constexpr std::array<int, 3> to_array(const char *str) {
 }
 
 constexpr auto arr = to_array("123");
-constexpr int sum  = arr[0] + arr[1] + arr[2]; // 编译期就是 6
+constexpr int sum  = arr[0] + arr[1] + arr[2]; // C++14 起：array 的 const operator[] 可 constexpr
 ```
 
 ### 用户自定义字面值 - operator"" _suffix
@@ -153,7 +155,7 @@ std::cin >> x;        // x 的值是运行时确定的
 // cooked: 收到 long double
 constexpr long double operator"" _km(long double v) { return v * 1000.0L; }
 
-// raw: 收到 "1500" 这串字符
+// raw: 收到 "1500" 这串字符；下面带局部变量/循环的 constexpr 实现需要 C++14
 constexpr long long operator"" _bigint(const char* str) {
     long long n = 0;
     for (auto p = str; *p; ++p) n = n * 10 + (*p - '0');
@@ -170,9 +172,9 @@ C++11 的字面值类型要求析构函数必须是 **平凡的** (trivial). 这
 constexpr std::string s = "abc"; // C++17 下报错
 ```
 
-### constexpr 构造函数不能是拷贝 / 移动构造
+### constexpr 拷贝/移动构造本身合法
 
-LiteralType 要求至少有一个 **不是拷贝 / 移动** 的 constexpr 构造函数. 也就是说光给拷贝构造加 constexpr 是不够的, 必须有一个 "能从原始数据构造出对象" 的 constexpr 构造
+可以声明 constexpr 拷贝/移动构造。LiteralType 的一个资格分支要求存在非拷贝/移动的 constexpr 构造，但这不是禁止其它 constexpr 构造，也不是所有聚合都必须提供这种构造。应按完整的类型类别和对应标准版本检查。
 
 ## 三、练习代码
 

@@ -19,7 +19,7 @@ Scoped enums (`enum class` / `enum struct`) are strongly-typed enumerations intr
 
 - Traditional enum values leak into the enclosing scope, easily clashing with other names
 - Traditional enums implicitly convert to int, leading to unsafe arithmetic and comparisons
-- Traditional enums cannot specify an explicit underlying type, leaving the size unpredictable across platforms and compilers
+- C++11 allows an explicit underlying type for both scoped and unscoped enums; scoped enums default to int when omitted.
 
 **How does it differ from a traditional enum?**
 
@@ -137,7 +137,7 @@ enum class Status : uint8_t {
 };
 ```
 
-A traditional enum can't be forward-declared this way because its underlying type is inferred from the range of its enumerators (unless you also pin the underlying type explicitly, which is itself a C++11 extension).
+Unscoped enums also support opaque declarations when an underlying type is specified; this is standard C++11 functionality.
 
 ## II. Important Notes
 
@@ -156,7 +156,7 @@ int idx = static_cast<int>(c);        // ok
 std::cout << static_cast<int>(c);     // ok: otherwise << has no matching overload
 ```
 
-Going the other way — building an enum value from an integer — also requires a cast: `Color c = static_cast<Color>(1);`. This deliberate friction nudges you to confirm the conversion is intentional and safe.
+Integer conversion can use an explicit cast. C++17 also permits non-narrowing single-element direct-list initialization for fixed-underlying enums, such as Color c{1};. A valid underlying value need not name a declared enumerator.
 
 ### Scoped Enums Don't Work as Bitmasks Out of the Box - Cast or Overload operator|
 

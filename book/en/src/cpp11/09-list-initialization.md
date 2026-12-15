@@ -65,7 +65,7 @@ int arr[] { 1, 2, 3.3, 4 }; // error: 3.3 causes narrowing
 int arr[] = { 1, 2, b, 4 }; // error: b causes narrowing
 ```
 
-> Note: If b is a runtime variable, the compiler might only trigger narrowing warnings instead of errors.
+> Runtime variables do not bypass list-narrowing rules. An ill-formed program requires a diagnostic; an implementation may warn and continue as an extension, which does not make the program standard-conforming.
 
 ### Improve Container Initialization Conciseness
 

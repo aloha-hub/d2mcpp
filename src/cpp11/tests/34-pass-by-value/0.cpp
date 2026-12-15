@@ -87,5 +87,11 @@ int main() {
 
     d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
+    ByValue bv_xvalue;
+    CopyMoveCounter source("xvalue");
+    CopyMoveCounter::copies = CopyMoveCounter::moves = 0;
+    bv_xvalue.add(std::move(source));
+    d2x::check_eq(CopyMoveCounter::copies, 0, "xvalue 不拷贝");
+    d2x::check_eq(CopyMoveCounter::moves, 2, "xvalue 移动构造形参，再移动进容器");
     return 0;
 }

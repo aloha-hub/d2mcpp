@@ -8,6 +8,8 @@
 
 # 避免使用默认捕获模式 - avoid default capture
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `[=]` 和 `[&]` 省事, 但它们把「闭包依赖什么」这件事藏了起来。`[&]` 直接带来悬垂引用风险; `[=`]` 看起来安全, 却在你捕获指针(包括 `this`)时给出虚假的安全感
 
 | Book | Video | Code | X |
@@ -115,7 +117,7 @@ C++17 的 `[*this]` 按值捕获对象本身, 是「只想拿一份当前状态�
 
 ### C++20 禁止隐式捕获 this
 
-C++20 起, `[=]` **不再隐式捕获 `this`**, 会直接编译错误。这是一个明确的改进 —— 但也意味着旧代码需要调整
+C++20 起通过 [=] 隐式捕获 this 被弃用，通常仍能编译，编译器可能给出警告；不是该功能已被删除。这是一个明确的改进 —— 但也意味着旧代码需要调整
 
 ## 三、推荐做法
 
@@ -145,7 +147,7 @@ C++20 起, `[=]` **不再隐式捕获 `this`**, 会直接编译错误。这是�
 
 ## 四、真实案例 - STL 中的捕获使用
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ostream`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/ostream) 与 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/future));`_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ostream`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/ostream) 与 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/future));`_STD` 等为库内部宏, 阅读时可忽略
 
 ### 短暂使用的闭包用 [&] 是合理的
 
@@ -194,7 +196,7 @@ auto f = [] { return g; };    // ok: 全局变量不需要捕获
 
 ### C++20 之后 [=] 语义有变
 
-`[=]` 不再隐式捕获 `this`, 所以 `[=] { return value_; }` 需要改成 `[=, this]` 或 `[this]`。迁移老代码时会遇到
+通过 [=] 隐式捕获 this 被弃用，推荐 `[=] { return value_; }` 需要改成 `[=, this]` 或 `[this]`。迁移老代码时会遇到
 
 ## 六、练习代码
 
@@ -204,24 +206,7 @@ auto f = [] { return g; };    // ok: 全局变量不需要捕获
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker default-capture
@@ -237,7 +222,7 @@ d2x checker default-capture
 > **后续优化**:
 > - **C++14**:初始化捕获 `[x = expr]`, 可移动、可改名, 见 [初始化捕获](../cpp14/03-lambda-init-capture.md)
 > - **C++17**:`[*this]` 按值捕获整个对象
-> - **C++20**:`[=]` 不再隐式捕获 `this`(需显式写 `this` 或 `*this`)
+> - **C++20**:通过 [=] 隐式捕获 this 被弃用，推荐显式写 this 或 *this
 >
 > **教学提示**:本课练习以 c++23 编译; C++20 起的 `[=]` 语义变化在练习中已避开
 

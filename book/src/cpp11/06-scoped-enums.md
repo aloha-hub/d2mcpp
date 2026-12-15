@@ -8,6 +8,8 @@
 
 # 强类型枚举 - scoped enums
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 scoped enum (`enum class` / `enum struct`) 是 C++11 引入的强类型枚举, 用于解决传统 `enum` 名字泄漏到外层作用域、隐式转换为 int、底层类型不可控等问题, 让枚举值真正成为一个独立的、类型安全的离散集合
 
 | Book | Video | Code | X |
@@ -19,7 +21,7 @@ scoped enum (`enum class` / `enum struct`) 是 C++11 引入的强类型枚举, �
 
 - 传统 enum 的枚举值会泄漏到外层作用域, 容易和其他名字冲突
 - 传统 enum 会隐式转换成 int, 容易出现不安全的算术 / 比较
-- 无法显式指定底层类型, 跨平台 / 跨编译器尺寸不确定
+- C++98 的枚举无法标准地指定底层类型；C++11 起 scoped 和 unscoped 枚举都可以显式指定，scoped 枚举未指定时默认为 int
 
 **和传统 enum 的区别?**
 
@@ -52,7 +54,7 @@ enum class Fruit {
 
 ### 显式作用域 - 通过 EnumName::Value 访问
 
-scoped enum 的枚举值不会暴露到外层, 访问时必须带上枚举名作为前缀
+scoped enum 的枚举值不会暴露到外层, 通常通过枚举名访问；C++20 的 using enum 可显式引入枚举项，属于后续扩展
 
 ```cpp
 Color color = Color::ORANGE; // ok
@@ -137,7 +139,7 @@ enum class Status : uint8_t {
 };
 ```
 
-传统 enum 因为底层类型要靠枚举值范围推断, 所以不能这样前向声明 (除非也显式指定底层类型, 但那已经是 C++11 之后的扩展用法)
+传统 enum 因为底层类型要靠枚举值范围推断, 所以不能这样前向声明 (除非也显式指定底层类型, 这是 C++11 标准能力，并非编译器扩展)
 
 ## 二、注意事项
 
@@ -156,7 +158,7 @@ int idx = static_cast<int>(c);        // ok
 std::cout << static_cast<int>(c);     // ok: 否则 << 也找不到匹配的重载
 ```
 
-反过来, 从整型构造枚举值同样要显式 cast: `Color c = static_cast<Color>(1);`. 这一步是有意为之的 "摩擦力", 提醒你确认这次转换是必要且安全的
+从整型构造枚举可显式 cast。C++17 起固定底层类型枚举还允许满足不窄化条件的单元素直接列表初始化，例如 Color c{1};。这些形式不等于允许一般的隐式整数转换；数值合法也不保证对应已命名的枚举项，业务状态仍可能需要检查。
 
 ### scoped enum 不能直接用作位掩码 - 要么 cast 要么定义 operator|
 

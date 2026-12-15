@@ -8,6 +8,8 @@
 
 # 折叠表达式 - fold expressions
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 折叠表达式是 C++17 引入的语法, 用一个运算符把参数包「折」成一个值: `(xs + ...)` 得到「所有 xs 之和」. 在 C++17 之前, 展开参数包必须写递归基函数, 或者用 `std::initializer_list` 的花招 —— 折叠表达式把这些全部变成一行
 
 | Book | Video | Code | X |
@@ -60,7 +62,7 @@ bool all_true(Ts... bs) {
 }
 ```
 
-一元折叠处理空包时使用运算符的**恒等元**: `&&` 得 `true`, `||` 得 `false`, `+` 不适用(没有恒等元), 这是它和二元折叠的关键差别
+一元折叠处理空包时使用运算符的**恒等元**: `&&` 得 `true`, `||` 得 `false`, 标准未为一元 `+` 折叠的空包规定结果, 这是它和二元折叠的关键差别
 
 ```cpp
 all_true(true, true);    // true
@@ -78,7 +80,7 @@ void print_all(Ts... xs) {
 }
 ```
 
-注意必须用 `(expr, ...)` 而不是 `(expr + ...)` —— 逗号折叠的结果类型是 `void`, 这正是我们想要的
+注意必须用 `(expr, ...)` 而不是 `(expr + ...)` —— 非空的内建逗号折叠结果来自最后一个操作数；本例为 ostream 左值。若需要 void 结果且避免重载逗号，可将各操作显式转成 void
 
 ### 把参数包塞进容器
 
@@ -104,7 +106,7 @@ bool any_negative(Ts... xs) {
 
 ## 二、真实案例 - STL 中的折叠表达式
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/mutex `](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/mutex));`_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/mutex `](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/mutex));`_STD` 等为库内部宏, 阅读时可忽略
 
 ### scoped_lock 的析构: 对每个互斥量依次解锁
 
@@ -119,8 +121,8 @@ bool any_negative(Ts... xs) {
 
 两个细节值得注意:
 
-- `(..., (void) _Mtxes.unlock())` —— 逗号形式的**二元左折叠**, 效果就是「对参数包中每个元素调用一次 `unlock()`」
-- 那个 `(void)` 强制转换 —— 让每个子表达式类型统一为 `void`, 因为折叠表达式要求所有操作数可运算
+- `(..., (void) _Mtxes.unlock())` —— 逗号形式的**一元左折叠**, 效果就是「对参数包中每个元素调用一次 `unlock()`」
+- 那个 `(void)` 强制转换 —— 丢弃每次调用的结果，并避免用户重载的逗号运算符参与；折叠并不普遍要求各操作数同类型
 
 在 C++17 之前, 同样的逻辑得写成递归模板函数, 或者借助 `std::initializer_list` 的展开技巧. 折叠表达式让「对所有元素做同一件事」变成了直接可读的一行
 
@@ -137,7 +139,7 @@ bool any_negative(Ts... xs) {
 | `&&` | `true` |
 | `\|\|` | `false` |
 | `,` | `void()` |
-| `+` / `*` 等 | **编译错误**(没有恒等元) |
+| `+` / `*` 等 | **编译错误**（标准未规定空包结果） |
 
 所以 `(xs + ...)` 对空包不成立, 必须写成 `(xs + ... + 0)`
 
@@ -171,7 +173,7 @@ constexpr auto sum(Ts... xs) {
 static_assert(sum(1, 2, 3) == 6);
 ```
 
-注意 `static_assert` 里不能直接写折叠表达式(它必须作用在参数包上), 要经由一个 `constexpr` 函数或变量模板中转
+只要参数包在作用域内，static_assert 可以直接包含折叠表达式，例如 template<class... Ts> struct All { static_assert((std::is_integral_v<Ts> && ...)); };，不需要函数中转。
 
 ### 不要在折叠里塞复杂表达式
 
@@ -185,24 +187,7 @@ static_assert(sum(1, 2, 3) == 6);
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker fold-expressions

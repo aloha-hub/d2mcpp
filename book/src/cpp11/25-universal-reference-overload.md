@@ -8,6 +8,8 @@
 
 # 通用引用的重载陷阱 - universal reference overload
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `T&&` 是通用引用时, 它对**几乎任何实参都是精确匹配**. 于是当同一个函数名下既有通用引用模板又有普通重载时, 模板会抢走本该给别人的调用 —— 这是现代 C++ 里最隐蔽的一类 bug
 
 | Book | Video | Code | X |
@@ -135,7 +137,7 @@ void logAndAddImpl(int idx, std::true_type) {     // 整型
 
 ## 三、真实案例 - STL 中的约束范式
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/type_traits));`_EXPORT_STD` / `_CONSTEXPR20` 等为库内部宏
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/type_traits));`_EXPORT_STD` / `_CONSTEXPR20` 等为库内部宏
 
 ### std::swap 的重载约束
 
@@ -166,7 +168,7 @@ _CONSTEXPR20 void swap(_Ty&, _Ty&) noexcept(...);
 
 标准库为 C++17 前后的不同重载环境准备了两套签名 —— 说明「用约束精确控制候选集」这件事在库设计里是刚需, 而不是可选技巧
 
-> 小结: 通用引用本身没问题, 问题在于它和重载共存. 标准库的做法是**始终给通用引用加约束**, 让它只覆盖它该覆盖的类型。C++20 之后, `requires` 子句把这层约束写得更清楚
+> 小结: 通用引用本身没问题, 问题在于它和重载共存. 需要精确限制候选集时，库通常给相应模板加约束；并非所有转发引用都必须有约束, 让它只覆盖它该覆盖的类型。C++20 之后, `requires` 子句把这层约束写得更清楚
 
 ## 四、注意事项
 
@@ -235,24 +237,7 @@ static_assert(std::is_constructible_v<std::string, T>,
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker universal-reference-overload

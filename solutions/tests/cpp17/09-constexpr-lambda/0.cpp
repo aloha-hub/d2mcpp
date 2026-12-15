@@ -7,7 +7,7 @@
 //
 // 教学要点:
 //   1. C++17 起 lambda 的 operator() 隐含 constexpr。
-//   2. 要让「lambda 对象」本身可用于常量表达式, 变量得声明为 constexpr。
+//   2. 无捕获 lambda 的调用不要求变量必须为 constexpr；带捕获需检查状态及生命周期。
 //   3. 捕获也要求是常量, 才能保持 constexpr 可用。
 
 import std;
@@ -33,5 +33,9 @@ int main() {
     constexpr auto add_base = [base](int x) { return x + base; };
     static_assert(add_base(5) == 15, "add_base(5) 在编译期");
 
+    auto stateless = [](int x) { return x * 2; };
+    static_assert(stateless(3) == 6, "普通 auto 的无捕获 lambda 也可常量调用");
+    constexpr int changed = [i = 1]() mutable { return ++i; }();
+    static_assert(changed == 2, "mutable 不禁止合法的常量求值");
     return 0;
 }

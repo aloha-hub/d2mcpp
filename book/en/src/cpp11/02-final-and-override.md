@@ -51,7 +51,7 @@ struct Derived : Base {
 };
 ```
 
-Only a base virtual function whose signature (return type + parameter list + cv-qualifiers + ref-qualifiers) matches exactly will satisfy override.
+An override must satisfy the parameter and cv/ref matching rules. Its return type may match or be covariant when the covariance requirements are met, such as Base* to Derived*.
 
 ```cpp
 struct Base {
@@ -87,9 +87,9 @@ struct B final { };
 struct C : B { }; // error: B is final and cannot be inherited from
 ```
 
-### final + Pure Virtual - Non-Overridable Template Method (NVI)
+### final + Pure Virtual - Non-Overridable Template Method
 
-Lock the outer interface with `virtual ... final`, and expose the customizable steps as pure virtual functions. The result is a stable interface where **the execution order cannot be changed but each step is customizable**. This is a concise expression of the **Non-Virtual Interface** idiom.
+Lock the outer interface with `virtual ... final`, and expose the customizable steps as pure virtual functions. The result is a stable interface where **the execution order cannot be changed but each step is customizable**. This is a template-method design. In the classic Non-Virtual Interface idiom, the public outer interface is non-virtual; virtual final should not be equated with NVI.
 
 ```cpp
 struct AudioPlayer {

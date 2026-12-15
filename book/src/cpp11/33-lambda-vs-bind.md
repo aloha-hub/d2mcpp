@@ -8,6 +8,8 @@
 
 # 优先 lambda 而非 std::bind - lambda over bind
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `std::bind` 在 C++11 之前是标准库的一部分(来自 TR1), 很多程序员有多年使用经验。但 C++11 的 lambda **几乎在所有方面都更好**: 更容易读、更灵活、更不容易出错
 
 | Book | Video | Code | X |
@@ -19,7 +21,7 @@
 1. **更易读**: lambda 里就是普通函数调用, 实参流向一目了然; `bind` 要读者在脑内映射 `_1` / `_2`
 2. **延迟求值**: lambda 体内的一切都在调用时才执行; `bind` 会**立即**求值非占位符表达式
 3. **能表达更多**: lambda 可以写任意语句; `bind` 只能做「调用某个可调用对象」
-4. **类型可写**: lambda 可以存进 `auto`; `bind` 的返回类型无法写出
+4. **就地表达逻辑**：lambda 可直接包含语句；lambda 与 bind 返回对象都能用 auto/decltype 保存或描述
 
 ## 一、可读性对比
 
@@ -110,7 +112,7 @@ auto f = [](int v) { return processVal(v); };   // ok
 
 ### 无法写出返回类型
 
-`std::bind` 的返回类型是未规定的实现定义类型, 无法命名。只能靠 `auto`, 也就无法在头文件里声明一个返回绑定对象的函数
+`std::bind` 的返回类型是未规定的实现定义类型, 无法命名。可通过 auto/decltype 描述，必要时也可类型擦除；不能以“无法直接命名实现类型”为由断言不能在头文件声明接口
 
 ### 传参方式难以控制
 
@@ -132,7 +134,7 @@ lambda 的捕获列表则把这一点写在明面上:
 
 ## 四、真实案例 - STL 中 lambda 的广泛应用
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/chrono));`_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/chrono));`_STD` 等为库内部宏, 阅读时可忽略
 
 ### 现代标准库里 lambda 无处不在, bind 几乎绝迹
 
@@ -144,7 +146,7 @@ static constexpr unsigned int fractional_width = [] {
     // Returns the number of fractional digits of _Num / _Den in the range [0, 18].
 ```
 
-这是一个立即调用的 constexpr lambda, 用于在编译期算出一个静态成员。同样的逻辑用 `std::bind` 完全无法表达 —— 因为 `bind` 只能包装调用, 不能承载计算逻辑
+这是一个立即调用的 constexpr lambda, 用于在编译期算出一个静态成员。lambda 直接承载这段局部计算，表达更直观。bind 可以包装执行计算的可调用对象，且从 C++20 起支持 constexpr；不应声称它原则上无法参与这种计算。
 
 ### chrono 里的延迟求值
 
@@ -168,9 +170,9 @@ _EXPORT_STD using namespace literals::chrono_literals;
 
 即便如此, C++14 的泛型 lambda 加上参数包也能覆盖大多数这类场景
 
-### std::bind_front / bind_back(C++20)
+### std::bind_front（C++20）/ bind_back（C++23）
 
-C++20 引入了 `std::bind_front` 和 `std::bind_back`, 它们只绑定前缀/后缀参数, **不做占位符重排**。这消除了 `bind` 最令人困惑的部分, 在需要「部分应用」时比 lambda 略简洁:
+C++20 引入 std::bind_front，C++23 引入 std::bind_back, 它们只绑定前缀/后缀参数, **不做占位符重排**。这消除了 `bind` 最令人困惑的部分, 在需要「部分应用」时比 lambda 略简洁:
 
 ```cpp
 auto f = std::bind_front(set_alarm, 7);   // C++20
@@ -186,9 +188,9 @@ using namespace std::placeholders;
 
 漏掉这行会得到莫名其妙的编译错误。lambda 没有这个问题
 
-### bind 对象不能存进 constexpr 上下文
+### constexpr 支持取决于版本
 
-`std::bind` 的返回类型没有保证是字面值类型, 因此很难用于编译期计算。lambda 从 C++17 起可以 `constexpr`, 见 [constexpr lambda](../cpp17/09-constexpr-lambda.md)
+std::bind 自 C++20 起支持 constexpr，满足相关条件时可以参与常量求值。lambda 的相应能力始于 C++17， 见 [constexpr lambda](../cpp17/09-constexpr-lambda.md)
 
 ### 迁移建议
 
@@ -205,24 +207,7 @@ using namespace std::placeholders;
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker lambda-vs-bind
@@ -237,7 +222,7 @@ d2x checker lambda-vs-bind
 > **引入标准**:`std::bind` 来自 TR1(C++11 正式纳入); lambda 为 C++11
 > **后续优化**:
 > - **C++14**:泛型 lambda, 可以 `[](auto&& x)` 转发, 进一步取代 bind
-> - **C++20**:`std::bind_front` / `std::bind_back`, 去掉占位符重排
+> - **C++20**:std::bind_front 和 constexpr std::bind；**C++23**:std::bind_back
 > - **C++23**:`std::bind_back` 完善, 静态 `operator()` 让无捕获 lambda 更轻
 >
 > **教学提示**:本课练习演示了 `std::bind` 的立即求值陷阱 —— 这是从 bind 迁移到 lambda 时最容易踩的坑

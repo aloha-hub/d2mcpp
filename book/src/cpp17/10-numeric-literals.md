@@ -8,6 +8,8 @@
 
 # 数字字面量 - binary literals and digit separators
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++14 引入了二进制字面量 `0b1010` 和数字分隔符 `1'000'000`. 两者都不改变任何语义 —— 它们只让**数字在源码里长得更像它想表达的东西**
 
 | Book | Video | Code | X |
@@ -78,7 +80,7 @@ float f = 1'000.5f;
 
 ## 二、真实案例 - STL 中的数字字面量
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xcharconv.h`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xcharconv.h) 与 [`stl/inc/xcharconv_ryu.h`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xcharconv_ryu.h))
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xcharconv.h`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xcharconv.h) 与 [`stl/inc/xcharconv_ryu.h`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xcharconv_ryu.h))
 
 ### 用二进制写格式标志
 
@@ -144,7 +146,7 @@ int good  = 1'000;        // ok
 
 ### 二进制字面量的类型
 
-`0b101` 的类型推导规则与十进制一致: 能放进 `int` 就是 `int`, 否则取更宽的类型。需要特定位宽时, 显式加后缀或转换:
+无后缀二进制字面量使用非十进制候选序列：int、unsigned int、long、unsigned long、long long、unsigned long long，选择首个能容纳值的类型；十进制无后缀字面量则从有符号候选中选择。需要特定位宽时, 显式加后缀或转换:
 
 ```cpp
 auto x = 0b1111'1111'1111'1111'1111'1111'1111'1111;   // 类型可能是 unsigned int
@@ -163,24 +165,7 @@ std::uint32_t mask = 0b1111'1111;                     // 明确要 32 位
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker numeric-literals

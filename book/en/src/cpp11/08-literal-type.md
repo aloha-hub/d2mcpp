@@ -25,7 +25,7 @@ A *literal type* (LiteralType) is the C++11 named requirement for types that are
 
 - Built-in scalar types (int / double / pointer / nullptr_t / enum, ...) are literal types automatically
 - Arrays: an array of literal types is itself a literal type
-- User-defined types: at least one constexpr constructor (other than copy/move) + a trivial or constexpr destructor + every non-static data member is a literal type + every base class is a literal type
+- Class eligibility is version-dependent and includes aggregate/union and constexpr-constructor alternatives, plus destructor, non-volatile member and base requirements. A simple C++11 aggregate struct Point { int x, y; }; can be literal without a user-provided constructor. The destructor requirement changes in C++20.
 
 ## I. Basic Usage and Scenarios
 
@@ -80,7 +80,7 @@ constexpr std::array<int, 3> to_array(const char *str) {
 }
 
 constexpr auto arr = to_array("123");
-constexpr int sum  = arr[0] + arr[1] + arr[2]; // 6 at compile time
+constexpr int sum  = arr[0] + arr[1] + arr[2]; // C++14+: const std::array::operator[] supports constexpr
 ```
 
 ### User-Defined Literals - operator"" _suffix
@@ -154,6 +154,7 @@ User-defined literals come in two flavors.
 constexpr long double operator"" _km(long double v) { return v * 1000.0L; }
 
 // raw: receives the literal "1500" as a string of characters
+// C++14: this constexpr implementation uses a local variable and a loop
 constexpr long long operator"" _bigint(const char* str) {
     long long n = 0;
     for (auto p = str; *p; ++p) n = n * 10 + (*p - '0');
@@ -170,9 +171,9 @@ C++11 requires a literal type's destructor to be **trivial**. That's why `std::s
 constexpr std::string s = "abc"; // error in C++17
 ```
 
-### A constexpr Constructor Cannot Be Just a Copy/Move Constructor
+### constexpr Copy/Move Constructors Are Allowed
 
-LiteralType requires at least one constexpr constructor that is **not** a copy or move constructor. In other words, putting constexpr only on the copy constructor is not enough - there must be a constexpr constructor that can build the object from raw data.
+Copy/move constructors may be constexpr. One literal-class eligibility alternative requires a non-copy/move constexpr constructor; this neither forbids constexpr copying nor replaces the aggregate and union alternatives in the complete definition.
 
 ## III. Practice Code
 

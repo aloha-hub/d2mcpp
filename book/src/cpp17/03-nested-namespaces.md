@@ -8,6 +8,8 @@
 
 # 嵌套命名空间定义 - nested namespaces
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++17 允许把多层命名空间压缩成一行: `namespace a::b::c { ... }`. 它等价于三层嵌套的 `namespace`, 只是少了两层缩进和大括号. 这条改动很小, 但深层命名空间的代码可读性改善很明显
 
 | Book | Video | Code | X |
@@ -82,8 +84,8 @@ math::square(5);      // 25
 版本化命名空间常用 `inline namespace v1 { ... }`. 嵌套写法同样适用:
 
 ```cpp
-namespace mcpp::v1 {
-    inline namespace detail {
+namespace mcpp {
+    inline namespace v1 {
         int f() { return 1; }
     }
 }
@@ -111,11 +113,12 @@ namespace a::c { }    // 打开 a::c
 
 这不会「在 a::b 下面创建 c」—— 每一级都是独立的名字, 路径必须写全
 
-### 定义必须从最外层开始
+### 路径相对于当前作用域
 
+<!-- cpp-check: std=c++17 expect=pass -->
 ```cpp
 namespace mcpp::detail::math { }   // ok, 从 mcpp 开始
-// namespace detail::math { }      // 会失败: 没有外层 mcpp 上下文
+namespace detail::math { }        // 合法：定义的是 ::detail::math，并非 mcpp 下的命名空间
 ```
 
 如果当前已经在一个命名空间内部, 嵌套写法是**相对的**:
@@ -148,24 +151,7 @@ namespace { int internal = 0; }   // 匿名命名空间仍用传统写法
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker nested-namespaces

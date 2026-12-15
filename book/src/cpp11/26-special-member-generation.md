@@ -8,6 +8,8 @@
 
 # 特殊成员函数的生成规则 - special member generation
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++11 给「特殊成员函数」的自动生成规则改了一大圈: 新增了移动构造与移动赋值, 同时让析构、拷贝、移动三者互相**抑制**. 这些规则平时看不见, 但一旦踩到, 症状往往是「性能莫名其妙掉了几个数量级」而不是编译错误
 
 | Book | Video | Code | X |
@@ -25,9 +27,9 @@ C++11 给「特殊成员函数」的自动生成规则改了一大圈: 新增了
 | 成员 | 何时自动生成 |
 | --- | --- |
 | 默认构造 | 类没有用户声明的**任何**构造函数 |
-| 析构 | 几乎总是(默认 `noexcept`) |
-| 拷贝构造 | 没有用户声明的拷贝构造; 且**未声明移动操作** |
-| 拷贝赋值 | 没有用户声明的拷贝赋值; 且**未声明移动操作** |
+| 析构 | 没有用户声明时隐式声明；异常规格还取决于成员/基类 |
+| 拷贝构造 | 无用户声明拷贝构造时隐式声明；声明移动会使隐式版本被删除 |
+| 拷贝赋值 | 无用户声明拷贝赋值时隐式声明；声明移动会使隐式版本被删除 |
 | 移动构造 | 没有用户声明的**拷贝操作、移动操作、析构** |
 | 移动赋值 | 同上 |
 
@@ -68,20 +70,7 @@ std::is_move_constructible_v<WithDtor>;   // 仍然是 true!
 
 因为「能用 `T&&` 构造」这件事在拷贝构造存在时也成立(拷贝构造能接受右值)。所以这个 trait 判断的是「能不能从右值构造」, 不是「有没有移动构造」
 
-**可靠的判断方式**: 看被移动后的源对象是否完好:
-
-```cpp
-WithDtor a;
-a.s = "hello";
-WithDtor b = std::move(a);   // 实际调用拷贝构造
-
-a.s == "hello";    // true  —— 源对象完好, 说明走的是拷贝
-
-Plain p;
-p.s = "hello";
-Plain q = std::move(p);
-p.s.empty();       // true  —— 源对象被掏空, 这才是真正的移动
-```
+**如何确认实际调用了哪种操作？** 使用构造/赋值日志或计数器，并审查特殊成员的声明。源对象保持原值不能证明未发生移动；默认移动标量成员就可能保留原值。string 移动后 empty() 也不保证为 true。is_move_constructible 判断的是能否从 T&& 构造，并不承诺存在某个特定签名的移动构造函数。
 
 ### 综合: 一个真实的性能事故
 
@@ -119,7 +108,7 @@ public:
 
 ### 多态基类的标准写法
 
-多态基类几乎一定有虚析构, 于是它默认**不可移动**。若需要可移动(比如在容器里搬来搬去), 标准写法是:
+多态基类几乎一定有虚析构, 于是隐式移动被抑制，但拷贝仍可能接受右值。若需要可移动(比如在容器里搬来搬去), 标准写法是:
 
 ```cpp
 class Base {
@@ -149,7 +138,7 @@ public:
 
 ## 三、真实案例 - STL 中的特殊成员约定
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_CONSTEXPR20` / `_STD` 等为库内部宏
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_CONSTEXPR20` / `_STD` 等为库内部宏
 
 ### vector 的移动赋值: 声明得清清楚楚
 
@@ -158,10 +147,10 @@ public:
 ```cpp
 // MSVC STL · stl/inc/vector (有删节)
 _CONSTEXPR20 vector& operator=(vector&& _Right)
-    noexcept(is_nothrow_move_assignable_v<value_type>) /* strengthened */ {
+    noexcept(_Choose_pocma_v<_Alty> != _Pocma_values::_No_propagate_allocators) {
 ```
 
-注意 `noexcept` 的条件: 只有当元素类型可 nothrow 移动赋值时, `vector` 的移动赋值才 noexcept。这让容器把自身的异常规格**精确传播**给使用者
+注意 `noexcept` 的条件: 这里检查的是分配器传播/相等性相关策略，不是元素的移动赋值属性。默认 allocator 下，vector 可直接转移存储，即使元素移动赋值可能抛出也可具有 noexcept 保证。这让容器把自身的异常规格**精确传播**给使用者
 
 ### swap: 同时需要移动构造与移动赋值
 
@@ -171,7 +160,7 @@ _EXPORT_STD template <class _Ty, enable_if_t<is_move_constructible_v<_Ty> && is_
 _CONSTEXPR20 void swap(_Ty&, _Ty&) noexcept(is_nothrow_move_constructible_v<_Ty> && is_nothrow_move_assignable_v<_Ty>);
 ```
 
-`swap` 的标准实现就是「移动构造一个临时 + 两次移动赋值」。因此它要求这两个操作**都真的存在** —— 而 `enable_if` 里的 `is_move_constructible` 与 `is_move_assignable` 正是在做这个检查
+`swap` 的标准实现就是「移动构造一个临时 + 两次移动赋值」。因此需要能完成相应的构造和赋值表达式；这些 traits 可能因拷贝可接受右值而为真，不能据此判断一定存在移动特殊成员
 
 > 小结: 标准库对特殊成员的显式声明几乎是「一个不漏」的。这不是啰嗦, 而是为了让「移动能力」稳定存在 —— 一旦某个类依赖自动生成, 后续任何改动(哪怕只是加个析构)都可能悄悄破坏它
 
@@ -179,7 +168,7 @@ _CONSTEXPR20 void swap(_Ty&, _Ty&) noexcept(is_nothrow_move_constructible_v<_Ty>
 
 ### 析构默认是 noexcept
 
-C++11 起析构函数默认 `noexcept`。若你的析构可能抛异常(强烈不建议), 要显式写 `noexcept(false)`, 且要清楚: 栈展开过程中抛出的第二个异常会直接 `terminate`
+析构函数未显式指定的异常规格会结合成员/基类析构决定，通常为 noexcept，但不是无条件如此。若你的析构可能抛异常(强烈不建议), 要显式写 `noexcept(false)`, 且要清楚: 栈展开过程中抛出的第二个异常会直接 `terminate`
 
 ### 移动操作不是「一定发生」
 
@@ -208,7 +197,7 @@ class Widget {
 
 ### C++20 的变化
 
-C++20 加了「用户声明的运算符 == 也会影响」以及默认比较的规则, 但移动/拷贝的抑制关系没有变。另外聚合类型的判定也放宽了
+C++20 引入默认比较规则，但用户声明 operator== 不会像析构函数那样抑制隐式移动。聚合判定对构造函数反而收紧：禁止 user-declared 构造，首次声明为 = default 也计入。
 
 ## 五、练习代码
 
@@ -219,24 +208,7 @@ C++20 加了「用户声明的运算符 == 也会影响」以及默认比较的�
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker special-member-generation

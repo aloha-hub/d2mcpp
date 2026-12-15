@@ -8,6 +8,8 @@
 
 # final 和 override - 虚函数重写控制
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 final 和 override 是 C++11 引入的两个 **上下文相关标识符**, 用于在虚函数继承中显式表达 **重写** 和 **封口** 的意图, 让编译器在编译期就暴露原本只能在运行期才能发现的多态错位问题
 
 | Book | Video | Code | X |
@@ -50,7 +52,7 @@ struct Derived : Base {
 };
 ```
 
-只有签名 (返回类型 + 参数列表 + cv 限定 + 引用限定) 完全匹配的基类虚函数, 才会让 override 通过
+重写需满足参数、cv/ref 限定等匹配规则，返回类型可以相同，也可在满足条件时协变（如 Base* → Derived*）；不能要求返回类型一律完全一致
 
 ```cpp
 struct Base {
@@ -86,9 +88,9 @@ struct B final { };
 struct C : B { }; // 错误: B 已被 final, 不能被继承
 ```
 
-### final + 纯虚 - 不可改写的模板方法 (NVI)
+### final + 纯虚 - 不可改写的模板方法
 
-把外层接口用 `virtual ... final` 锁住, 把可定制的步骤暴露成纯虚函数, 就得到一个 "执行顺序不可改、但每一步可定制" 的稳定接口. 这是 **非虚接口惯用法 (Non-Virtual Interface)** 的一种简洁写法
+把外层接口用 `virtual ... final` 锁住, 把可定制的步骤暴露成纯虚函数, 就得到一个 "执行顺序不可改、但每一步可定制" 的稳定接口. 这是固定外层流程、定制内部钩子的模板方法设计。经典 NVI 的外层接口是非虚函数；这里使用 virtual final，不应直接等同于 NVI
 
 ```cpp
 struct AudioPlayer {

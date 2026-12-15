@@ -51,7 +51,7 @@ The compiled output of these two forms is identical. For an ordinary function, t
 
 The real power of trailing return types shows up in templates. Suppose we want a generic add that supports int, double, Point, and any addable types. The return value should be the type of `a + b`, but the concrete type depends on T1 and T2.
 
-The traditional form **cannot be written** here, because at the point where the return type appears, a and b are not yet in scope.
+A leading return type cannot refer to parameter names that are not yet in scope, but can express the type using decltype and std::declval<T>(). The trailing form avoids this extra machinery.
 
 ```cpp
 // Cannot be written - a and b are not declared yet here

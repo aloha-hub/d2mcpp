@@ -8,6 +8,8 @@
 
 # SFINAE - 替换失败不是错误
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 SFINAE 是 **S**ubstitution **F**ailure **I**s **N**ot **A**n **E**rror 的缩写: 当模板参数替换导致某个表达式非法时, 编译器**不会报错**, 只是把这个候选从重载决议里剔除. 这是 C++11 时代实现「按条件启用/禁用某个模板」的核心机制
 
 | Book | Video | Code | X |
@@ -47,7 +49,7 @@ using enable_if_t = typename enable_if<Test, T>::type;
 
 关键在 `enable_if_t<false, int>`: 它要访问一个不存在的 `type`, 于是**替换失败**。在函数签名里, 这个失败只让该候选出局
 
-### 按条件开关重载
+### 按条件开关重载（下例使用 C++17 简写）
 
 ```cpp
 template<typename T>
@@ -80,7 +82,7 @@ void g(T x);
 
 方式二的优势是**不影响返回类型**, 构造函数、运算符等没有返回类型的地方必须用这种方式
 
-### void_t: 探测某个表达式是否合法
+### void_t: 探测某个表达式是否合法（标准别名自 C++17）
 
 `std::void_t<Ts...>` 把所有参数变成 `void`。配合偏特化, 可以探测「某个表达式能不能编译」:
 
@@ -98,7 +100,7 @@ has_size<std::vector<int>>::value;   // true
 has_size<int>::value;                 // false
 ```
 
-这是 C++11/C++14 里写类型萃取的**标准手法**, 也是 C++17 `std::is_detected` 的基础
+这是 detection idiom 的常见手法；C++11 可自定义 template<class...> using void_t = void，并使用 enable_if<...>::type 和 ::value；enable_if_t 自 C++14，标准 void_t 和这里的 _v 自 C++17, 也是 实验性 std::experimental::is_detected（Library Fundamentals TS，并非 C++17 正式 std 接口） 的基础
 
 ### 探测成员类型
 
@@ -116,7 +118,7 @@ has_value_type<int>::value;                 // false
 
 ## 二、真实案例 - STL 中的 SFINAE
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xtr1common`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xtr1common))
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xtr1common`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xtr1common))
 
 ### enable_if 的定义本体
 
@@ -222,24 +224,7 @@ void f(T);
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker sfinae

@@ -21,7 +21,7 @@ import d2x;
 
 // Implement std::unique_ptr property: not copyable but movable
 struct UniquePtr {
-    void *dataPtr;
+    std::unique_ptr<int> dataPtr;
     UniquePtr() = default;
 };
 

@@ -212,7 +212,7 @@ This is also why `auto a = obj.a;` in "Class/Struct Member Type Deduction" yield
 ```cpp
 int a = 1;
 decltype(a) b; // Deduction result is a's declared type int
-decltype( (a) ) c; // Deduction result is the type of (a) lvalue expression int &
+decltype((a)) c = a; // Deduction result is the type of (a) lvalue expression int &
 ```
 
 ### Difference between decltype(obj.b) and decltype( (obj.b) )
@@ -261,24 +261,7 @@ decltype( (b) ) // Deduction result is int &
 
 ### Auto-Checker Commands
 
-<details>
-<summary>Don't have d2x yet? Click to expand setup</summary>
-
-```bash
-# 1. Install xlings (Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. Install d2x and fetch this tutorial
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. Enter the project directory & run the checker
-cd d2mcpp
-```
-
-</details>
+[Prepare the environment](../base/chapter_1.md): install the versions declared by the project, then run the checker below.
 
 ```
 d2x checker auto-and-decltype

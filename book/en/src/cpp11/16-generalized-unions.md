@@ -4,7 +4,7 @@
 </div>
 
 [中文]: ./16-generalized-unions.md
-[English]: ../en/cpp11/16-generalized-unions.md
+[English]: ../en/cpp11/16-generalized-unions.html
 
 # Generalized Unions
 
@@ -39,98 +39,50 @@ union S {
 
 ## I. Basic Usage and Scenarios
 
-**Usage of Ordinary Unions**
-> Only one value is valid at a time.
-```cpp
-union M {
-  int a;
-  double b;
-  char *str;
-}
-```
+A union's sizeof is fixed and includes any required padding/alignment. It does not vary with the active member or the number of dynamically allocated vector elements.
 
-**Usage of Generalized Unions**
-> The size of the union is the maximum space occupied by its data members, which changes dynamically based on the active member.
+Switching between non-trivial members requires ending the old lifetime and constructing the new member. Assigning to an unconstructed vector is undefined behavior. The following C++11 teaching example tracks the active member, disables copying and performs explicit cleanup:
+
 ```cpp
-#include <iostream>
+#include <new>
 #include <string>
+#include <utility>
 #include <vector>
 
-union M {
-  int a;
-  int b;
-  std::string str;
-  std::vector<int> arr;
-  M(int a) : b(a) { }
-  M(const std::string &s) : str(s) { }
-  M(const std::vector<int> &a) : arr(a) { }
-  ~M() { } // Needs to know which data member is active to destruct correctly.
+class Value {
+    union Storage {
+        std::string text;
+        std::vector<int> numbers;
+        Storage() : text("123456") {}
+        ~Storage() {} // 外层根据标记调用正确成员的析构
+    } storage_;
+    bool has_numbers_ = false;
+public:
+    Value() = default;
+    Value(const Value&) = delete;
+    Value& operator=(const Value&) = delete;
+    void set_numbers(std::vector<int> values) {
+        if (has_numbers_) {
+            storage_.numbers = std::move(values);
+        } else {
+            storage_.text.~basic_string();
+            ::new (static_cast<void*>(&storage_.numbers)) std::vector<int>(std::move(values));
+            has_numbers_ = true;
+        }
+    }
+    ~Value() {
+        if (has_numbers_) storage_.numbers.~vector();
+        else storage_.text.~basic_string();
+    }
 };
-
-int main() {
-  M m("123456");
-  std::cout << "m.str = " << m.str<< std::endl;
-  m.arr = { 1, 2, 3, 4, 5, 6 };
-  std::cout << "m.arr = ";
-  for(int v: m.arr) {
-    std::cout << v << " ";
-  }
-  std::cout << std::endl;
-  return 0;
-}
 ```
 
-**Lifetime**
-> A member's lifetime begins when it becomes active and ends when it becomes inactive.
-
-```cpp
-#include <iostream>
-
-struct Life {
-  Life() { std::cout << "----Life(" << this << ") Start----" << std::endl; }
-  ~Life() { std::cout << "----Life(" << this << ") End----" << std::endl; }
-};
-
-union M {
-  int a;
-  Life l;
-  M(int n) : a(n) { }
-  M(const Life &life) : l(life) { }
-  ~M() { } // Needs to know which data member is active to destruct.
-};
-
-int main() {
-  M m = 1;
-  std::cout << "Life 1 time one Start" << std::endl;
-  m = Life();
-  // The Life object's lifetime ends before it becomes inactive here.
-  std::cout << "Life 1 time one End" << std::endl;
-  m = 2;
-  std::cout << "Life 2 time one Start" << std::endl;
-  m = Life();
-  std::cout << "Life 2 time one Start" << std::endl;
-  m = 3;
-  return 0;
-}
-```
-
-**Anonymous Unions**
-
-```cpp
-int main() {
-  union {
-    int a;
-    const char *b;
-  };
-  a = 1;
-  b = "Jerry";
-}
-```
+The union destructor does not automatically select or destroy its active non-trivial member. The outer tag supplies that information. Prefer std::variant (C++17) for ordinary application code when its ownership model fits.
 
 ## II. Real-World Case — Generalized Unions in the STL
 
 **std::variant Internal Storage — Recursive Generalized Union**
-> Using the `std::variant` implementation from the vendored [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) as an example (source: [`msvc-stl/stl/inc/variant`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/variant#L343-L399)), `_CONSTEXPR20` / `_STD` are internal macros and can be ignored while reading
+> Using the `std::variant` implementation from the vendored [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) as an example (source: [`msvc-stl/stl/inc/variant`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/variant#L343-L399)), `_CONSTEXPR20` / `_STD` are internal macros and can be ignored while reading
 
 ```cpp
 // MSVC STL · msvc-stl/stl/inc/variant (abridged)
@@ -153,7 +105,7 @@ public:
 `std::variant` uses a recursive union to hold multiple types in a single block of memory. The non-trivial destructor variant must explicitly define the destructor — this is exactly the key capability of C++11 generalized unions: unions can contain members with non-trivial special member functions, but their lifecycle must be managed manually
 
 **std::any Small-Object Optimization — Union as Type-Erased Storage**
-> `std::any` uses a union to combine small-object storage, heap pointers, and raw byte buffers into the same memory (source: [`msvc-stl/stl/inc/any`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/any#L362-L376))
+> `std::any` uses a union to combine small-object storage, heap pointers, and raw byte buffers into the same memory (source: [`msvc-stl/stl/inc/any`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/any#L362-L376))
 
 ```cpp
 // MSVC STL · msvc-stl/stl/inc/any (abridged)

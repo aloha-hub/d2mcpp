@@ -8,11 +8,13 @@
 
 # 优先基于任务而非基于线程 - prefer task-based programming
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++11 把并发整合进了语言与标准库, 这是 C++ 历史上第一次可以用标准库写跨平台多线程程序. 但有了 `std::thread` 不等于应该直接用它 —— **基于任务**的 `std::async` 在绝大多数场景下是更好的选择
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/thread/async) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/36-task-based.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/36-task-based/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/thread/async) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/36-task-based.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/36-task-based/0.cpp) |  |
 
 **两种写法**
 
@@ -34,7 +36,7 @@ auto fut = std::async(doAsyncWork);
 | **软件线程** | 操作系统调度的线程, 数量可多于硬件线程 |
 | **`std::thread`** | C++ 中的**句柄对象**, 可能对应也可能不对应一个软件线程 |
 
-第三点的细节: `std::thread` 有四种状态 —— 默认构造(空句柄)、已 move 出去、已 join、已 detach
+第三点列出的是四种常见 unjoinable 来源：默认构造、已 move 出去、已 join、已 detach。绑定到线程且未 join/detach 的对象则为 joinable，即使线程函数已经结束。
 
 ## 一、基于任务的两个决定性优势
 
@@ -101,13 +103,13 @@ std::thread t(doAsyncWork);      // 仍可能抛 std::system_error(线程资源�
 auto fut = std::async(doAsyncWork);
 ```
 
-`std::async` **不保证**开启新线程, 它只承诺「函数会被执行」。具体是否开线程、在哪个线程执行, 由库的调度器决定 —— 而调度器能看到全局所有任务, 比应用层更有条件做出好决策
+`std::async` **不保证**开启新线程, 默认策略可能选择 deferred；若没有相应的 get/wait 触发，任务甚至可能不执行。指定 launch::async 时则有相应异步执行语义。不能从 async 接口推断库具有全局任务调度器
 
-现代实现通常用线程池 + 工作窃取(work-stealing)来避免超额订阅与负载不均。标准并不要求这些技术, 但主流实现都采用了
+标准不要求线程池或工作窃取。实现因平台和库而异，常见实现可能为每个 async 调用创建线程；需要有界并发时，应选择并明确配置相应执行设施，不能把 std::async 当成通用线程池。
 
 ## 三、真实案例 - STL 中的并发基础设施
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/thread`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/thread))
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/thread`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/thread))
 
 ### std::thread 只是原生线程的薄封装
 
@@ -170,24 +172,7 @@ auto fut = std::async([&local] { return local; });   // 危险: local 可能先�
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker task-based

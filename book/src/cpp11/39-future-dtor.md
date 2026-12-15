@@ -8,11 +8,13 @@
 
 # 关注不同线程句柄的析构行为 - future 的析构
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `std::thread` 和 `std::future` 都是「线程句柄」的某种形式, 但它们的析构行为**完全不同**: `thread` 会 terminate, 而 `future` **永远不会** terminate —— 有时它会静默地 block
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/thread/future/~future) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/39-future-dtor.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/39-future-dtor/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/thread/future/~future) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/39-future-dtor.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/39-future-dtor/0.cpp) |  |
 
 **先理解共享状态**
 
@@ -69,7 +71,7 @@ void consume(std::future<int> f) {
 }
 ```
 
-这意味着**容器里放 future 是危险的**:
+这意味着容器销毁也可能成为任务等待点，应明确其生命周期和锁依赖:
 
 ```cpp
 std::vector<std::future<int>> futures;
@@ -104,18 +106,19 @@ fut.get();                        // 取结果
 
 ## 三、真实案例 - STL 中的共享状态
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/future));`_Associated_state` 等为库内部类型, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/future`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/future));`_Associated_state` 等为库内部类型, 阅读时可忽略
 
-### future 内部持有一个指向共享状态的指针
+### async 共享状态的析构等待
+
+以下取自仓库内置 [future](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/future#L664-L666)：
 
 ```cpp
-// MSVC STL · stl/inc/future (有删节)
-void reset() { // reset to newly constructed state
-    _MyStateManagerType& _State_mgr = _MyPromise._Get_state_for_set();
-    _MyStateType& _MyState          = *static_cast<_MyStateType*>(_State_mgr._Ptr());
+~_Task_async_state() noexcept override {
+    _Wait();
+}
 ```
 
-这段代码展示了共享状态的实现方式: 它通过一个**指针**访问(`_State_mgr._Ptr()`), 说明共享状态是独立于 future 对象存在的堆对象. 这正是「future 析构只销毁自身成员、共享状态靠引用计数」的实现基础
+等待发生在异步共享状态最终释放时，可能由 future 或最后一个 shared_future 句柄触发；句柄是否有“shared”字样不能决定其析构是否等待。
 
 ### share() 转移的是共享状态的所有权
 
@@ -123,11 +126,11 @@ void reset() { // reset to newly constructed state
 
 - 原 `future` 变为 invalid
 - `shared_future` 可以被复制多份, 每份都引用同一个共享状态
-- 因为存在多份, 析构时不再是「最后一个引用」, 所以不会 block
+- 非最后一个副本的释放通常不等待任务；来自 launch::async 的共享状态在最后一次释放且任务未完成时仍可能等待
 
 这也解释了为什么 `shared_future::get()` 可以被多次调用 —— 它不消耗共享状态, 只是读取
 
-> 小结: `future` 的析构默认是「无害的」, 唯一例外来自 `std::async` + `launch::async` + 最后一个引用. 由于无法查询这些条件, 结论是: **不要把 async 的 future 长期存放在容器里**, 或者干脆在存之前先 `wait`/`get`
+> 小结: `future` 的析构默认是「无害的」, 唯一例外来自 `std::async` + `launch::async` + 最后一个引用. 由于无法查询这些条件, 可以把多个 future 存入容器管理并发任务，但需选择明确的等待位置；不要在持有任务所需的锁时释放最后一个句柄。share() 不是消除隐式等待的手段
 
 ## 四、注意事项
 
@@ -141,7 +144,7 @@ fut.valid();      // false —— 共享状态已被取走
 
 ### get() 只能调用一次
 
-对 `std::future` 重复调 `get()` 会抛 `std::future_error`。需要多次取结果就用 `shared_future`
+对已失效的 std::future 再调 get() 违反有效状态要求，不能依赖它一定抛出 future_error；实现可能提供额外诊断。需要多次取结果就用 `shared_future`
 
 ### 显式 wait 可以避免隐式 block
 
@@ -176,24 +179,7 @@ C++20 的 `std::jthread` 让线程管理更简单, 但 `std::async` 的 future �
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker future-dtor

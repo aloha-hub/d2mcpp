@@ -8,6 +8,8 @@
 
 # 模板基础与特化 - templates and specialization
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 模板是 C++ 泛型编程的基础: 用 `template<...>` 把**类型**变成参数, 让一份代码对多种类型生效. 本章讲清三件事: 函数模板与类模板怎么写、全特化与偏特化怎么用、编译器如何挑选最特殊的实现
 
 | Book | Video | Code | X |
@@ -151,7 +153,7 @@ struct TypeName<T[N]> {
 };
 ```
 
-**偏特化只属于类模板** —— 函数模板不能偏特化(可以重载)
+C++11 的类模板支持偏特化；C++14 的变量模板也支持。函数模板不能偏特化，可以重载或全特化。
 
 ### 匹配优先级
 
@@ -182,7 +184,7 @@ void print(const std::string& s) { std::cout << s; }
 
 ## 三、真实案例 - STL 中的模板特化
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/type_traits));`_EXPORT_STD` / `_NODISCARD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/type_traits));`_EXPORT_STD` / `_NODISCARD` 等为库内部宏, 阅读时可忽略
 
 ### 浮点类型萃取的全特化
 
@@ -196,9 +198,9 @@ struct _Floating_type_traits<long double> : _Floating_type_traits<double> {};
 
 这里特别有意思:`long double` 的全特化**没有重新定义一遍所有常量**, 而是继承自 `double` 的版本 —— 因为在这个平台上两者布局相同。这种「全特化 + 继承」的写法在 traits 里非常常见, 既表达了「它是特例」, 又复用了已有实现
 
-### 偏特化: 区分指针与非指针
+### 对照：数组 swap 是函数模板重载
 
-`std::swap` 对数组有专门实现, 靠的就是偏特化 —— 参数写成 `_Ty (&)[_Size]` 这个模式, 只有数组才会匹配:
+`std::swap` 对数组有专门实现, 靠的是专门的函数模板重载 —— 参数写成 `_Ty (&)[_Size]` 这个模式, 只有数组才会匹配:
 
 ```cpp
 // MSVC STL · stl/inc/type_traits (有删节)
@@ -206,7 +208,7 @@ _EXPORT_STD template <class _Ty, size_t _Size, enable_if_t<_Is_swappable<_Ty>::v
 _CONSTEXPR20 void swap(_Ty (&)[_Size], _Ty (&)[_Size]) noexcept(_Is_nothrow_swappable<_Ty>::value);
 ```
 
-如果只有通用的 `swap(_Ty&, _Ty&)`, 数组会被退化成指针然后逐元素交换 —— 那是错的(数组不能赋值)。偏特化让「数组交换」有了正确且高效(逐元素)的实现
+引用参数推导保留数组类型，不会退化成指针。通用 swap 所需的移动构造/赋值条件不适合数组，专门重载负责逐元素交换。它不是函数模板偏特化。
 
 > 小结: 模板特化是「在泛型框架里为特例开洞」的机制. 标准库的类型萃取、`swap`、`hash`、各种 traits 全靠它 —— 没有特化, 泛型代码只能一刀切, 无法针对具体类型优化
 
@@ -269,24 +271,7 @@ template<typename T> void f(T);
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker template-basics

@@ -8,6 +8,8 @@
 
 # static_assert - 编译期断言
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `static_assert` 是 C++11 引入的编译期断言: 条件不满足时**直接编译失败**, 并打印你给的消息. 它不产生任何运行时代码, 是把「这个假设必须成立」写进代码的方式
 
 | Book | Video | Code | X |
@@ -103,7 +105,7 @@ static_assert(sizeof(int) == 4, "需要 4 字节");   // C++11 起
 
 ## 二、真实案例 - STL 中的 static_assert
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_NODISCARD` / `_ENFORCE_MATCHING_ALLOCATORS` 为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_NODISCARD` / `_ENFORCE_MATCHING_ALLOCATORS` 为库内部宏, 阅读时可忽略
 
 ### 容器的类型契约
 
@@ -111,10 +113,9 @@ static_assert(sizeof(int) == 4, "需要 4 字节");   // C++11 起
 
 ```cpp
 // MSVC STL · stl/inc/vector (有删节)
-static_assert(!_ENFORCE_MATCHING_ALLOCATORS || is_same_v<_Ty, typename _Alloc::value_type>,
-    "The C++ Standard forbids containers of non-object types "
-    "because of [container.requirements]."
-    );
+static_assert(is_object_v<_Ty>, "The C++ Standard forbids containers of non-object types "
+                                "because of [container.requirements].");
+
 ```
 
 这段的价值在于**消息本身就是文档**: 它告诉使用者「这是标准禁止的」, 而不是「模板在某个深处无法实例化」。当有人写 `vector<void>` 或 `vector<int&>` 时, 得到的就是这条明确信息, 而不是几十行内部报错
@@ -129,7 +130,7 @@ static_assert(assignable_from<_Ty&, _RANGES range_reference_t<_Rng>>,
     "ranges::to requires the range to be assignable to the container's value type");
 ```
 
-同样, 消息直接说明「哪条约束不满足」. 这是标准库在 concepts(C++20)之前能做到的最好的错误诊断方式
+同样, 消息直接说明「哪条约束不满足」. 这里的 assignable_from 和 ranges 示例来自 C++20/23 设施；static_assert 仍可在约束之外提供更具体的内部诊断
 
 > 小结: `static_assert` 的价值不只是「检查」, 更是**把契约写在接口上**。标准库用它把「这个类型不能这样用」变成一条可读的消息, 而不是让使用者去猜编译器的内部报错
 
@@ -199,24 +200,7 @@ void never_called() {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker static-assert

@@ -4,9 +4,11 @@
 </div>
 
 [中文]: ./16-generalized-unions.md
-[English]: ../en/cpp11/16-generalized-unions.md
+[English]: ../en/cpp11/16-generalized-unions.html
 
 # 广义联合体
+
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
 在C++11之后引入了`generalized (non-trivial) unions`，广义非平凡联合体。
 
 联合体的数据成员共享内存。
@@ -38,98 +40,64 @@ union S {
 
 ## 一、基础的用法和场景
 
-**普通联合体的使用**
-> 只有一个值是有效的
-```cpp
-union M {
-  int a;
-  double b;
-  char *str;
-}
-```
+联合体的 sizeof 是固定的，至少容纳最大成员并满足对齐要求；不会随当前活跃成员或 vector 长度变化。动态分配的资源不算进 vector/string 对象自身的 sizeof。
 
-**广义联合体的使用**
-> 联合体的大小就是数据成员所占用的最大空间，其是随着数据成员的变化而动态变化的。
+### 切换非平凡成员必须管理生命周期
+
+下面是 C++11 教学实现，外层标记记录当前活跃成员。先构造待用 vector，再销毁字符串并原位构造 vector；不能在尚未构造的 vector 上直接调用赋值。
+
+<!-- cpp-check: std=c++11 expect=pass -->
 ```cpp
-#include <iostream>
+#include <new>
 #include <string>
+#include <utility>
 #include <vector>
 
-union M {
-  int a;
-  int b;
-  std::string str;
-  std::vector<int> arr;
-  M(int a) : b(a) { }
-  M(const std::string &s) : str(s) { }
-  M(const std::vector<int> &a) : arr(a) { }
-  ~M() { } // 需要知道哪个数据成员是有效的才能正确析构
+class Value {
+    union Storage {
+        std::string text;
+        std::vector<int> numbers;
+        Storage() : text("123456") {}
+        ~Storage() {} // 外层根据标记调用正确成员的析构
+    } storage_;
+    bool has_numbers_ = false;
+public:
+    Value() = default;
+    Value(const Value&) = delete;
+    Value& operator=(const Value&) = delete;
+    void set_numbers(std::vector<int> values) {
+        if (has_numbers_) {
+            storage_.numbers = std::move(values);
+        } else {
+            storage_.text.~basic_string();
+            ::new (static_cast<void*>(&storage_.numbers)) std::vector<int>(std::move(values));
+            has_numbers_ = true;
+        }
+    }
+    ~Value() {
+        if (has_numbers_) storage_.numbers.~vector();
+        else storage_.text.~basic_string();
+    }
 };
-
-int main() {
-  M m("123456");
-  std::cout << "m.str = " << m.str<< std::endl;
-  m.arr = { 1, 2, 3, 4, 5, 6 };
-  std::cout << "m.arr = ";
-  for(int v: m.arr) {
-    std::cout << v << " ";
-  }
-  std::cout << std::endl;
-  return 0;
-}
 ```
 
-**生命周期**
-> 成员的生命周期从有效时开始，无效时结束。
+联合体不会自动替你调用旧活跃非平凡成员的析构，空的 union 析构也不会释放字符串或 vector 资源。这里的拷贝被禁用；若要支持拷贝/移动，还需按活跃标记分别实现。一般业务代码可优先用 C++17 的 std::variant 来封装这些职责。
+
+### 匿名联合体
 
 ```cpp
-#include <iostream>
-
-struct Life {
-  Life() { std::cout << "----Life(" << this << ") Start----" << std::endl; }
-  ~Life() { std::cout << "----Life(" << this << ") End----" << std::endl; }
+struct Number {
+    enum class Kind { integer, real } kind;
+    union { int integer; double real; };
 };
-
-union M {
-  int a;
-  Life l;
-  M(int n) : a(n) { }
-  M(const Life &life) : l(life) { }
-  ~M() { } // 需要知道哪个数据成员是有效的才能析构
-};
-
-int main() {
-  M m = 1;
-  std::cout << "Life 1 time one Start" << std::endl;
-  m = Life();
-  // 该Life的生命周期会在失效前结束
-  std::cout << "Life 1 time one End" << std::endl;
-  m = 2;
-  std::cout << "Life 2 time one Start" << std::endl;
-  m = Life();
-  std::cout << "Life 2 time one Start" << std::endl;
-  m = 3;
-  return 0;
-}
 ```
 
-**匿名联合体**
-
-```cpp
-int main() {
-  union {
-    int a;
-    const char *b;
-  };
-  a = 1;
-  b = "Jerry";
-}
-```
+匿名联合体的成员进入外层作用域，但仍须遵守活跃成员和生命周期规则。
 
 ## 二、真实案例 - STL 中的广义联合体
 
 **std::variant 的内部存储 - 递归广义联合体**
-> 以仓库内置的 [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) 中的 `std::variant` 实现为例 (源码: [`msvc-stl/stl/inc/variant`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/variant#L343-L399)), `_CONSTEXPR20` / `_STD` 是库内部宏, 阅读时可忽略
+> 以仓库内置的 [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) 中的 `std::variant` 实现为例 (源码: [`msvc-stl/stl/inc/variant`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/variant#L343-L399)), `_CONSTEXPR20` / `_STD` 是库内部宏, 阅读时可忽略
 
 ```cpp
 // MSVC STL · msvc-stl/stl/inc/variant (有删节)
@@ -151,7 +119,7 @@ public:
 `std::variant` 通过递归联合体在一块内存里容纳多个不同类型, 非平凡析构版本必须显式定义析构函数 — 这正是 C++11 广义联合体的核心能力: 联合体可以包含有非平凡特殊成员函数的成员, 但需要手动管理生命周期
 
 **std::any 的小对象优化 - 联合体做类型擦除存储**
-> `std::any` 使用联合体将小对象、大对象指针和原始缓冲区合并到同一块内存 (源码: [`msvc-stl/stl/inc/any`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/any#L362-L376))
+> `std::any` 使用联合体将小对象、大对象指针和原始缓冲区合并到同一块内存 (源码: [`msvc-stl/stl/inc/any`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/any#L362-L376))
 
 ```cpp
 // MSVC STL · msvc-stl/stl/inc/any (有删节)
@@ -181,7 +149,7 @@ class any {
 `union`和`struct`一样，默认的数据成员都是`public`。
 
 **联合体的析构**
-> 联合体的析构一般不指定，因为联合体本身是没办法得知自身的有效数据是哪个的。
+> 有非平凡成员时，通常由外层标签记录活跃成员，并显式析构它；union 析构函数本身不会自动选择成员。
 
 ```cpp
 union M {

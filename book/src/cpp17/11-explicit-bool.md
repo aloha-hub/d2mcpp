@@ -8,6 +8,8 @@
 
 # 显式布尔转换 - explicit operator bool
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `explicit operator bool()` 是 C++11 引入的转换运算符形式, 它允许一个类型**只在布尔语境里**被当作条件使用, 而不会隐式转成 `int` 或参与算术运算
 
 | Book | Video | Code | X |
@@ -23,7 +25,7 @@
 **和普通 operator bool 的区别?**
 
 - `operator bool()` —— 隐式转换, 可以变成任何接受 `bool`/`int` 的上下文, 危险
-- `explicit operator bool()` —— 只在**布尔语境**生效, 其它场合必须显式 `static_cast<bool>`
+- `explicit operator bool()` —— 只在**布尔语境**生效, 也支持显式转换及 bool 的直接初始化，例如 bool b(obj) 或 bool b{obj}；不允许一般的隐式数值转换
 - 布尔语境包括: `if` / `while` / `for` 的条件, `&&` `||` `!`, 三元运算符的条件, `static_assert`
 
 ## 一、基础用法和场景
@@ -92,32 +94,23 @@ if (!bad) { }         // ok
 
 `!=` 会把两边都当操作数, 不做「转换成 bool」这一步 —— 所以想支持比较, 还得自己定义 `operator==`
 
-## 二、真实案例 - STL 中的 explicit operator bool
+## 二、真实案例 - STL 内部的对象存在状态
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/ranges`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/ranges));`_CONSTEXPR17` 等为库内部宏, 阅读时可忽略
-
-### ranges 的哨兵是可判定的
-
-`ranges` 的边界哨兵需要在算法内部被当作「是否已到末尾」的布尔值使用。它用的正是 `explicit operator bool`:
+仓库内置 [ranges 的 _Defaultabox](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/ranges#L332-L334) 使用下面的转换报告内部对象是否存在：
 
 ```cpp
-// MSVC STL · stl/inc/ranges (有删节)
 constexpr explicit operator bool() const noexcept {
-    return !_Mysize;
+    return _Engaged;
 }
 ```
 
-`noexcept` 是这里另一个细节 —— 转换运算符只做一次整数比较, 不可能抛异常, 标注 `noexcept` 让它在更多上下文中(比如 `noexcept(...)` 表达式里)可被安全使用
-
-如果这里是普通的 `operator bool`, 那么「哨兵」就会隐式变成 `int`, 可以参与算术、可以和任意整型比较, 这在泛型算法里是灾难性的 —— 因为算法内部到处是模板, 杂散的隐式转换会悄悄选中错误的重载
-
-> 小结: `explicit operator bool` 是「让类型可判定, 但不让类型变成数字」这个需求的标准答案. 标准库里所有「可判空/可判定」的类型都这样写
+它是 ranges 内部存储包装器的状态检查，不是“所有边界哨兵都可转换到 bool”的规则。explicit 限制转换使用语境，const 允许在只读对象上查询；具体类型是否提供这种接口应以其声明为准。
 
 ## 三、注意事项
 
 ### C++11 才有时, 语法是 explicit operator bool
 
-`explicit operator bool` 在 C++11 就已经可用, 不是 C++17 新增. 本章放在这里, 是因为它与 C++17 的 `std::optional` / `std::variant` / `std::filesystem` 等大量「可判定」类型集中出现
+`explicit operator bool` 在 C++11 就已经可用, 不是 C++17 新增. 本章放在这里, 是因为这里与 C++17 的 std::optional 等具体可判定类型一起展示；std::variant 和 std::filesystem 不能整体概括为有 operator bool 的类型
 
 C++11 之前的经典场景是 `safe bool` 惯用法(把转换运算符指向成员函数指针), 那个写法在 `explicit operator bool` 之后已经没有必要
 
@@ -166,9 +159,15 @@ C++20 之前要手写 `operator==`
 
 判空/判定通常不改变对象状态, 所以应该是 `const` 成员函数。少了 `const` 会导致 `const Token&` 无法在 `if` 里使用
 
-### 不要在同一个类型上同时提供 && operator bool
+### explicit 可以与引用限定符组合
 
-某些古老代码会写 `operator bool() &&`(仅右值可转换)来限制用法。C++11 起这种写法已经被 `explicit operator bool` 取代, 不必再用
+```cpp
+struct TokenOnce {
+    explicit operator bool() && { return true; }
+};
+```
+
+这里的 && 限制对右值对象调用，explicit 限制隐式转换语境，两者解决不同问题，不互相替代。是否需要这种限定由类型的接口语义决定。
 
 ## 四、练习代码
 
@@ -178,24 +177,7 @@ C++20 之前要手写 `operator==`
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker explicit-bool

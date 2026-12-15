@@ -8,11 +8,13 @@
 
 # 代理类与显式类型初始化 - auto deducing proxy types
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `auto` 几乎总是对的, 但有一类情况它会推导出**你根本没见过的类型** —— 代理类(proxy class). 而有些代理类的设计寿命只有**一条语句**, 一旦被 `auto` 保存下来, 就立刻变成悬垂引用
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/container/vector_bool/reference) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/42-auto-proxy-types.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/42-auto-proxy-types/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/container/vector_bool/reference) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/42-auto-proxy-types.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/42-auto-proxy-types/0.cpp) |  |
 
 **什么代理类**
 
@@ -134,7 +136,7 @@ auto index = static_cast<int>(ratio * c.size());   // 明确表达「我要 int�
 
 ## 五、真实案例 - STL 中的代理类声明
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_EXPORT_STD` / `_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector));`_EXPORT_STD` / `_STD` 等为库内部宏, 阅读时可忽略
 
 ### `vector<bool>` 的特化里嵌套定义了 reference
 
@@ -206,24 +208,7 @@ bool highPriority = features(w)[5];    // 直接写目标类型
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker auto-proxy-types
@@ -238,7 +223,7 @@ d2x checker auto-proxy-types
 > **引入标准**:`auto` 为 C++11; 代理类与 `static_cast` 一直是既有手段
 > **后续优化**:
 > - **C++11**:`auto` 让代理类问题变得普遍(之前必须手写类型, 反而不会踩坑)
-> - **C++17**:`auto x{1}` 推导修正, 但代理类问题与此无关, 依然存在
+> - **N3922 缺陷修正**：auto x{1} 推导修正，现代实现通常追溯旧模式, 但代理类问题与此无关, 依然存在
 > - **C++23**:`std::ranges` 的视图(view)也是代理, 同样不适合直接 `auto` 接住
 >
 > **教学提示**:本课与 [模板类型推导](./24-template-type-deduction.md) 互为补充 —— 那章讲推导规则, 这章讲规则推导出「不该要的类型」时怎么办

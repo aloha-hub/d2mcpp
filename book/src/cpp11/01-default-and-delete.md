@@ -8,7 +8,9 @@
 
 # default 和 delete - 显式控制特殊成员函数
 
-`= default` 和 `= delete` 是 C++11 引入的两种 **函数定义语法**, 用于在源码层面显式指定特殊成员函数采用编译器生成的默认实现, 或显式禁止某一函数参与调用与重载决议. 二者将特殊成员函数的生成控制权从编译器的隐式规则交还给类的设计者
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
+`= default` 和 `= delete` 是 C++11 引入的两种 **函数定义语法**, 用于在源码层面显式指定特殊成员函数采用编译器生成的默认实现, 或显式禁止使用某一函数；deleted 函数仍参与重载决议. 二者将特殊成员函数的生成控制权从编译器的隐式规则交还给类的设计者
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
@@ -18,12 +20,12 @@
 **为什么引入?**
 
 - 在 C++11 之前, 只要类中定义了任意一个用户声明的构造函数, 编译器即停止合成默认构造函数, 且缺乏单独控制某一构造函数是否生成的手段
-- 缺乏表达 "禁用某一特殊成员" 的标准语法. 传统做法是将拷贝构造声明为 private 且不提供定义, 其错误信息晦涩, 且需延迟至链接期才能暴露
+- 缺乏表达 "禁用某一特殊成员" 的标准语法. 传统做法是将拷贝构造声明为 private 且不提供定义, 外部调用通常因不可访问而编译失败；成员/friend 能访问但缺少定义时则可能到链接期才失败
 - 各编译器关于 "特殊成员何时自动生成或自动删除" 的隐式规则存在差异, 易产生记忆偏差; 显式标记可将设计意图直接表达于代码中
 
 **= default 和 = delete 的语义?**
 
-- `= default`: 指示编译器按语言规则合成该特殊成员的默认实现 (默认构造 / 析构 / 拷贝 / 移动 / [C++20] 比较运算符 等), 用于在已声明其他成员的情况下显式保留该成员, 避免其被隐式删除
+- `= default`: 指示编译器按语言规则合成该特殊成员的默认实现 (默认构造 / 析构 / 拷贝 / 移动 / [C++20] 比较运算符 等), 用于显式请求该成员的默认实现；若基类/成员等不满足条件，它仍可能被定义为 deleted
 - `= delete`: 显式禁用某一函数. 任何对其的调用, 或重载决议选中该函数的情形, 均在 **编译期** 报错, 错误信息明确指向 "use of deleted function"
 
 ## 一、基础用法和场景
@@ -67,11 +69,11 @@ C c2(1);   // 调用 C(int)
 
 ### 显式 delete - 实现不可拷贝对象
 
-`std::unique_ptr` 的核心语义为 "独占所有权 -> 不可拷贝, 但可移动". 实现一个简化版本时, 只需将两个拷贝相关的特殊成员声明为 `= delete`, 并将两个移动相关的特殊成员声明为 `= default`
+`std::unique_ptr` 的核心语义为 "独占所有权 -> 不可拷贝, 但可移动". 实现一个简化版本时, 可以让成员 std::unique_ptr 管理资源，再删除拷贝、默认化移动。裸指针的默认移动只复制地址，不会转移所有权或清空源指针
 
 ```cpp
 struct UniquePtr {
-    void *dataPtr;
+    std::unique_ptr<int> dataPtr;
     UniquePtr() = default;
 
     UniquePtr(const UniquePtr&) = delete;             // 禁止拷贝构造
@@ -82,7 +84,7 @@ struct UniquePtr {
 };
 
 UniquePtr a;
-UniquePtr b = a;             // 错误: copy ctor 已被 delete
+// UniquePtr b = a;          // 错误: copy ctor 已被 delete
 UniquePtr c = std::move(a);  // ok: move ctor
 ```
 
@@ -111,7 +113,7 @@ func(1);       // ok: 走 int 重载
 func(1.1f);    // 错误: 调用了 deleted function
 ```
 
-若不声明该 deleted 重载, `func(1.1f)` 将隐式发生 `float -> int` 的窄化转换并截断 `0.1`. 通过 `= delete` 将其从重载集中移除后, 错误信息更为明确: "use of deleted function 'void func(float)'"
+若不声明该 deleted 重载, `func(1.1f)` 将隐式发生 `float -> int` 的窄化转换并截断 `0.1`. 该 deleted 重载仍参加决议，被选中后, 错误信息更为明确: "use of deleted function 'void func(float)'"
 
 ### default / delete 适用的成员清单
 
@@ -168,7 +170,7 @@ protected:
 
 ### = default 不一定意味着 "trivial"
 
-`= default` 仅表示 "由编译器生成", 而生成版本是否为 trivial、是否为 noexcept, 取决于该类的基类与成员. 例如, 当基类的拷贝构造非 trivial 时, 派生类即使声明 `= default`, 其拷贝构造仍为 non-trivial
+`= default` 请求默认实现。是否 trivial、是否 noexcept 还取决于基类、成员以及 default 的位置：首次声明后才在类外 default 的函数是 user-provided，可能失去平凡性。 例如, 当基类的拷贝构造非 trivial 时, 派生类即使声明 `= default`, 其拷贝构造仍为 non-trivial
 
 ```cpp
 struct HasString {
@@ -202,7 +204,7 @@ only_int(1.0);     // 错误: 调用 deleted function
 
 传统的 "禁止拷贝" 写法是将 copy ctor / copy assign 声明为 private 且不提供定义. 该写法在 C++11 之后已不推荐, 应统一改用 `= delete` (置于 public 区), 原因如下:
 
-- `= delete` 在重载决议阶段即报错, 错误信息更为明确; private + 未定义的方式需延迟至链接期才暴露
+- `= delete` 在重载决议阶段即报错, 错误信息更为明确; private 方式的外部调用会因访问控制在编译期失败；成员/friend 内能访问但没有定义时才可能到链接期失败
 - 置于 public 可使所有访问者获得一致的错误信息, 不会因 friend / 同类成员中的调用而产生不同的错误形态
 
 ### Rule of 0 / 3 / 5 - 设计类时的指导
@@ -223,24 +225,7 @@ only_int(1.0);     // 错误: 调用 deleted function
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker default-and-delete

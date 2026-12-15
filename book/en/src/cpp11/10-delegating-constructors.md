@@ -102,7 +102,7 @@ Some might think: if we write the constructor logic as an `init` function, would
 class Account {
     // ...
 
-    init(string id_, string name_, int coin_) {
+    void init(string id_, string name_, int coin_) {
         id = id_;
         name = name_;
         coin = std::to_string(coin_) + "元";
@@ -139,7 +139,7 @@ public:
 };
 ```
 
-This causes members to be "initialized" twice when using an init function, while **delegating constructors** can avoid this problem through the **member initialization list**:
+For string members this is default construction followed by assignment, not two initializations. Member initializers avoid that extra combination; delegation reuses a constructor entry point but does not itself remove assignments inside the target constructor. const/reference members also cannot wait for init() to initialize them:
 
 ```cpp
 class Account {

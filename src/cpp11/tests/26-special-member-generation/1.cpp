@@ -7,7 +7,7 @@
 // Tips/提示:
 // - 需要析构(打日志/释放资源)又要保持可移动, 就把移动操作显式 `= default`
 // - 声明移动会抑制拷贝, 所以若还需要拷贝, 也要显式 `= default`
-// - 多态基类几乎总有虚析构, 于是它默认不可移动 —— 这是标准库容器里挪动基类对象会悄悄拷贝的原因
+// - 多态基类几乎总有虚析构, 于是隐式移动被抑制，但拷贝仍可能接受右值 —— 这是标准库容器里挪动基类对象会悄悄拷贝的原因
 //
 // Docs/文档:
 //   - https://en.cppreference.com/w/cpp/language/move_constructor#Implicitly-declared_move_constructor
@@ -26,8 +26,20 @@ import d2x;
 
 
 // 1. 只声明了析构 —— 移动被抑制, std::move 会退化成拷贝
+// 计数实际调用的构造操作，不依赖标准容器移动后的具体状态。
+struct MoveProbe {
+    static inline int copies = 0;
+    static inline int moves = 0;
+    MoveProbe() = default;
+    MoveProbe(const MoveProbe&) { ++copies; }
+    MoveProbe(MoveProbe&&) noexcept { ++moves; }
+    MoveProbe& operator=(const MoveProbe&) = default;
+    MoveProbe& operator=(MoveProbe&&) = default;
+};
+
 struct Table {
     std::map<int, std::string> values;
+    MoveProbe probe;
 
     ~Table() {}          // 析构里有「打日志」之类的事
 };
@@ -35,6 +47,7 @@ struct Table {
 // 2. 补齐 =default, 让移动与拷贝都真正可用
 struct TableFixed {
     std::map<int, std::string> values;
+    MoveProbe probe;
 
     ~TableFixed() {}                            // 析构仍需保留
     TableFixed() = default;
@@ -47,24 +60,26 @@ struct TableFixed {
 int main() {
 
     // 1. 未修复版: 移动请求实际走拷贝, 源对象完好
+    MoveProbe::copies = MoveProbe::moves = 0;
     Table t1;
     t1.values[1] = std::string("a");
 
     Table t2 = std::move(t1);
     (void)t2;
 
-    d2x::check(!t1.values.empty(),
-               "Table 被 move 后源对象仍非空 —— 退化成拷贝了");
+    d2x::check(MoveProbe::copies == 1 && MoveProbe::moves == 0,
+               "Table 的成员构造计数表明发生拷贝");
 
-    // 2. 修复版: 真正的移动, 源对象被掏空
+    // 2. 修复版: 通过成员计数确认移动
+    MoveProbe::copies = MoveProbe::moves = 0;
     TableFixed f1;
     f1.values[1] = std::string("a");
 
     TableFixed f2 = std::move(f1);
     (void)f2;
 
-    d2x::check(f1.values.empty(),
-               "TableFixed 被 move 后源对象被掏空 —— 这次是真的移动");
+    d2x::check(MoveProbe::moves == 1 && MoveProbe::copies == 0,
+               "TableFixed 的成员构造计数表明发生移动");
 
     // 3. 确认修复版仍然可拷贝
     static_assert(std::is_copy_constructible_v<TableFixed>,

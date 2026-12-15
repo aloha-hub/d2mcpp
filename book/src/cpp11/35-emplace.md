@@ -8,6 +8,8 @@
 
 # 优先使用 emplace 而非 insert - prefer emplacement
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `push_back(value)` 接受一个**已经构造好的对象**; `emplace_back(args...)` 接受**构造这个对象所需的参数**。这个差别听起来很小, 但它意味着 `emplace` 可以在容器内部直接构造元素, 省掉一次临时对象的创建与销毁
 
 | Book | Video | Code | X |
@@ -101,14 +103,14 @@ vs.emplace_back(queen);          // std::string == std::string → 无区别
 ```cpp
 std::set<std::string> s;
 s.emplace("xyzzy");    // 若已存在, 构造 + 销毁白做
-s.insert("xyzzy");     // 可以先查重再构造, 反而更省
+s.insert("xyzzy");     // 先转换构造临时 string，再调用 insert，不能据此说省掉 string 构造
 ```
 
-**所以对关联容器, 需要实测**(或直接倾向于 `insert`)
+对关联容器应比较同一类输入的实际成本。map 的 try_emplace（C++17）可在键已存在时避免构造 mapped value，但函数实参表达式仍先求值。
 
 ## 三、真实案例 - STL 中的 emplace 实现
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector) 与 [`stl/inc/memory`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/memory));`_CONSTEXPR20` / `_STD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/vector) 与 [`stl/inc/memory`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/memory));`_CONSTEXPR20` / `_STD` 等为库内部宏, 阅读时可忽略
 
 ### emplace_back 如何避免临时对象
 
@@ -143,6 +145,10 @@ auto _Construct_fn = [this](auto&&... _Args_) {
 > 小结: `emplace` 不是「新的一定更好」, 而是「在特定条件下省一次构造」. 判断条件很明确: 靠构造函数添加、参数类型与元素类型不同、容器不检查重复. 三条都满足时换用 `emplace`, 否则两者差别不大
 
 ## 四、注意事项
+
+### 先建立资源所有权，再插入容器
+
+v.emplace_back(new T) 若在构造拥有资源的元素前发生分配异常，裸资源可能未被接管。应先构造 RAII 对象，例如 C++14 的 v.push_back(std::make_unique<T>())；已有资源所有者的那个临时对象保障了异常清理，不能为省一次移动而丢掉所有权保护。
 
 ### emplace 会接受不该接受的参数
 
@@ -187,24 +193,7 @@ v.emplace_back(nullptr); // 编译通过! 但运行期抛异常(或 UB)
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker emplace

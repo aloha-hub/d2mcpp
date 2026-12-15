@@ -49,16 +49,18 @@ public:
     ThreadRAII& operator=(const ThreadRAII&) = delete;
 
     ThreadRAII(ThreadRAII&&) = default;
-    ThreadRAII& operator=(ThreadRAII&&) = default;
+    ThreadRAII& operator=(ThreadRAII&&) = delete; // 默认赋值到 joinable 目标会 terminate
 
     std::thread& get() { return t_; }
 
 private:
     DtorAction action_;
-    std::thread t_;          // 最后一个成员: 保证它先于其它成员构造、后于被销毁
+    std::thread t_;          // 后构造、先销毁；析构函数体中先完成 join/detach
 };
 
 int main() {
+    static_assert(std::is_move_constructible_v<ThreadRAII>);
+    static_assert(!std::is_move_assignable_v<ThreadRAII>);
 
     // 1. joinable 状态的判断
     {

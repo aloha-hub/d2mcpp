@@ -8,6 +8,8 @@
 
 # 返回类型推导 - return type deduction
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++14 允许普通函数把返回类型写成 `auto`, 由编译器从 `return` 语句推导. C++11 只允许在尾置返回类型里用 `-> decltype(...)` 显式给出, 推导这件事只属于 lambda; C++14 把它推广到了所有函数
 
 | Book | Video | Code | X |
@@ -31,7 +33,7 @@ C++14 允许普通函数把返回类型写成 `auto`, 由编译器从 `return` �
 ### 普通函数
 
 ```cpp
-// C++11 的唯一写法
+// C++11 的尾置写法（也可写 int add(...)）
 auto add(int a, int b) -> int {
     return a + b;
 }
@@ -69,7 +71,7 @@ auto mixed(bool flag) {
 
 ### 函数模板: 省掉尾置语法的啰嗦
 
-C++11 写一个「返回两个参数之和」的模板, 必须用尾置语法, 因为返回类型取决于参数:
+C++11 可用尾置语法直接引用参数名来描述返回类型；前置写法也能借助 std::declval 表达相应类型，但较冗长:
 
 ```cpp
 // C++11
@@ -85,7 +87,7 @@ auto add(const T1& a, const T2& b) {
 }
 ```
 
-C++14 里绝大多数情况下不再需要 `-> decltype(...)`. 唯一还需要它的场景是「返回类型需要保留引用性」—— 那时该用 `decltype(auto)`, 见 [decltype(auto)](./01-decltype-auto.md)
+C++14 的推导能简化许多实现。需要保留结果引用时可用 [decltype(auto)](./01-decltype-auto.md)；需要在签名中参与 SFINAE、显式约定返回类型或分离声明与定义时，尾置返回类型仍适用。
 
 ### 递归函数与返回类型推导
 
@@ -104,7 +106,7 @@ auto factorial(int n) {
 
 ## 二、真实案例 - STL 中的返回类型推导
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/chrono));`_NODISCARD` 等为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/chrono));`_NODISCARD` 等为库内部宏, 阅读时可忽略
 
 ### 工具函数的返回类型交给编译器
 
@@ -143,9 +145,9 @@ auto r = compute(1);         // error: 使用前必须看到定义
 
 而 `auto f() -> int` 这种尾置写法不受此限, 因为类型在签名里就写清楚了
 
-### 不能与虚函数混用(直到 C++20)
+### 虚函数不能使用需要推导的返回类型
 
-虚函数需要确定的签名才能在虚表中占位, 所以 C++14/17 中虚函数不能用 `auto` 返回类型。C++20 放宽为「虚函数可以用 `auto`, 但要求所有重写版本推导出同一类型」
+C++14/17/20/23 都不允许 `virtual auto f() { return 1; }`。`virtual auto f() -> int;` 则合法，因为返回类型已显式指定。不要将尾置占位符与函数体返回类型推导混为一谈。
 
 ### 与 lambda 的隐式推导同源
 
@@ -166,24 +168,7 @@ lambda 的返回类型推导规则和普通函数一致 —— 都是「从 retu
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker return-type-deduction

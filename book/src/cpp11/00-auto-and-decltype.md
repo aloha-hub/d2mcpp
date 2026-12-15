@@ -8,6 +8,8 @@
 
 # 类型自动推导 - auto和decltype
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 auto 和 decltype 是C++11引入的强有力的**类型自动推导**工具. 不仅让代码变得更加简洁, 还增强了模板和泛型的表达能力
 
 | Book | Video | Code | X |
@@ -211,8 +213,8 @@ decltype(d) d3 = d; // const int &
 
 ```cpp
 int a = 1;
-decltype(a) b; // 推导结果为a的声明类型int 
-decltype( (a) ) c; // 推导结果为(a)这个左值表达式的类型 int & 
+decltype(a) b; // 推导结果为a的声明类型int
+decltype( (a) ) c = a; // 引用必须初始化； 推导结果为(a)这个左值表达式的类型 int &
 ```
 
 ### decltype(obj.b) 和 decltype( (obj.b) )的区别
@@ -234,7 +236,7 @@ int main() {
     decltype(obj.b)  // double
     decltype(obj1.b) // double
 
-    decltype( (obj.b) ) // double & 
+    decltype( (obj.b) ) // double &
     decltype( (obj1.b) ) // 受obj1定义的const修饰影响, 所以是 const double &
 }
 ```
@@ -261,24 +263,7 @@ decltype( (b) ) // 推导结果是 int &
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker auto-and-decltype

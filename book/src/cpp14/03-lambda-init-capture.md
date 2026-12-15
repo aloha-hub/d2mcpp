@@ -8,6 +8,8 @@
 
 # lambda 初始化捕获 - lambda init capture
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 初始化捕获(也叫广义 lambda 捕获)是 C++14 给 lambda 捕获列表带来的扩展: 可以写 `[name = expr]`, 在捕获的位置用**任意表达式**初始化一个新成员, 而不只是「把外层某个变量抓进来」
 
 | Book | Video | Code | X |
@@ -45,7 +47,7 @@ auto f2 = [b = base + 5](int x) { return x + b; };
 
 ### 捕获时移动
 
-这是初始化捕获最不可替代的场景: 只能移动的类型(`unique_ptr`)、或者拷贝代价很高的对象, 唯一的进入 lambda 的途径就是移动
+这是初始化捕获最不可替代的场景: 只能移动的类型(`unique_ptr`)、或者拷贝代价很高的对象, 可以通过移动初始化捕获让闭包接管它们；若只借用，也可捕获引用，但须保证生命周期
 
 ```cpp
 auto owner = std::make_unique<Counter>();
@@ -88,30 +90,17 @@ counter();   // 2
 
 每次调用修改的是 lambda 自己保存的 `n`, 不是外层的任何变量。这个模式在需要「带状态的回调」时很实用
 
-## 二、真实案例 - STL 中的初始化捕获
+## 二、对照 STL 中的普通捕获
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xpolymorphic_allocator.h`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xpolymorphic_allocator.h));`_STD` 等为库内部宏, 阅读时可忽略
+仓库内置 [`xpolymorphic_allocator.h`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xpolymorphic_allocator.h#L288-L297) 的 construct 实现使用 `[_Ptr]` 捕获构造目标指针，并在泛型参数包中转发构造实参。这是普通按值捕获，不是初始化捕获；它不负责目标对象的所有权。
 
-### 把指针搬进 lambda
-
-`polymorphic_allocator` 在实现 `construct` 时, 需要让一个 lambda 持有裸指针并把它交给构造逻辑。这里用的正是初始化捕获:
-
-```cpp
-// MSVC STL · stl/inc/xpolymorphic_allocator.h (有删节)
-auto _Construct_fn = [this, _Ptr](auto&&... _Construct_args) {
-    _STD _Construct_in_place(*_Ptr, _STD forward<decltype(_Construct_args)>(_Construct_args)...);
-};
-```
-
-`_Ptr` 是函数参数, 通过 `[_Ptr]` 按值捕获进 lambda; `this` 捕获为了访问成员。更关键的是**参数包**`auto&&... _Construct_args` 配合泛型 lambda —— 这两项能力(C++14 的泛型 lambda + 初始化捕获)在这一行里同时出现, 也正好说明它们为什么总是一起演进
-
-> 小结: 初始化捕获让 lambda 从「只能引用外层变量」变成「可以拥有任意初始化的自有成员」。它是把 lambda 当作真正的函数对象来用的前提
+判断 init-capture 要看捕获列表中是否出现初始化器，例如 `[owner = std::move(owner)]` 或 `[&member = obj.member]`。前面的 unique_ptr 示例直接展示了前一种用法。
 
 ## 三、注意事项
 
-### 初始化捕获按值拷贝/移动, 不是引用
+### 初始化捕获可以按值，也可以按引用
 
-`[x = y]` 永远是**拷贝或移动**, 不存在「初始化捕获的引用」。想要引用语义, 得显式自己包一层:
+`[x = expr]` 按值初始化捕获成员，可以直接构造、拷贝或移动；`[&r = expr]` 是按引用初始化捕获，不需要额外的 std::ref 包装:
 
 ```cpp
 int v = 1;
@@ -120,7 +109,7 @@ auto by_value = [x = v]() mutable { x = 2; };   // 改的是 lambda 的拷贝
 auto by_ref   = [&r = v]() { r = 3; };          // 显式捕获引用
 ```
 
-第二种 `[&r = v]` 是「给引用起个名字」的惯用写法, 常用于捕获 `this->member` 但不捕获整个 `this`
+第二种 `[&r = v]` 就是引用形式的 init-capture；它不会延长 v 的生命周期，也是「给引用起个名字」的惯用写法, 常用于捕获 `this->member` 但不捕获整个 `this`
 
 ### 移动捕获后原对象处于已移走状态
 
@@ -148,24 +137,7 @@ C++11 时代要把对象搬进回调, 只能退而用 `std::bind` + `std::ref` �
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker lambda-init-capture

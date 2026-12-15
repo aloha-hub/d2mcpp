@@ -8,11 +8,13 @@
 
 # 并发用 atomic, 特殊内存才用 volatile
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `volatile` 大概是 C++ 里最被误解的关键字。它在 Java 和 C# 中有并发含义, 于是很多人以为 C++ 里也一样 —— **但 C++ 的 `volatile` 与并发毫无关系**
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
-| [cppreference](https://en.cppreference.com/w/cpp/atomic/atomic) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/41-atomic-vs-volatile.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/src/cpp11/tests/41-atomic-vs-volatile/0.cpp) |  |
+| [cppreference](https://en.cppreference.com/w/cpp/atomic/atomic) / [markdown](https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp11/41-atomic-vs-volatile.md) | [视频解读]() | [练习代码](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/41-atomic-vs-volatile/0.cpp) |  |
 
 **两者的职责**
 
@@ -101,9 +103,9 @@ while (!ready) { }
 use(data);            // 一定看到 42
 ```
 
-编译器看到的是「两个无关的赋值」, **理论上可以重排**。底层硬件也可能重排。若 `ready` 不是 `atomic`, 消费者可能在 `data = 42` 生效之前就看到 `ready == true`, 从而读到未初始化的 `data`
+编译器看到的是「两个无关的赋值」, **理论上可以重排**。底层硬件也可能重排。若 `ready` 不是 `atomic`, 消费者可能在 `data = 42` 生效之前就看到 `ready == true`, 而对普通 ready/data 的无同步并发访问会形成数据竞争；不能仅按一种可能的指令重排解释其结果
 
-`std::atomic` 的写操作会**阻止它之前的操作被重排到它之后**, 于是「先准备数据、再置标志」这个顺序得到保证
+这里默认使用 seq_cst。若显式优化内存序，发布普通数据通常需要 release store 与读到该发布值的 acquire load 配对；relaxed 写本身不发布前面的普通数据。原子性与跨对象同步要分别说明。
 
 `volatile` **不提供**这种跨线程的顺序保证(它只约束编译器对该变量的访问方式)
 
@@ -129,7 +131,7 @@ while ((*status & 0x1) == 0) { }    // 每次都真的去读
 
 ## 五、真实案例 - STL 中的 atomic 实现
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/atomic`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/atomic))
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/atomic`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/atomic))
 
 ### atomic 的读-改-写依赖平台原子指令
 
@@ -162,15 +164,15 @@ std::atomic<std::string*> ptr;   // 指针本身原子, 指向的字符串不是
 
 ### atomic 通常需要 T 是可平凡拷贝的
 
-`std::atomic<std::vector<int>>` 无法高效实现, 标准只保证对「可平凡拷贝」类型的支持。需要保护复合对象时用 mutex
+std::atomic<vector<int>> 不满足通用 atomic 模板的类型要求，不能合法实例化；通用模板要求 trivially_copyable 等性质。指针和 shared_ptr 等另有特化，不能将所有 atomic 形式用一句“通常支持”概括。需要保护复合对象时用 mutex
 
 ### volatile 与 atomic 可以叠加
 
 ```cpp
-volatile std::atomic<int> x;    // 罕见, 通常表示「内存映射的原子寄存器」
+volatile std::atomic<int> x;    // 这种声明不自动成为可移植的 MMIO 原子寄存器接口
 ```
 
-这种组合只在特殊硬件场景有意义
+MMIO 需要平台规定的访问宽度、指令和屏障等协议；volatile 与 atomic 的叠加并不提供通用的设备寄存器保证。
 
 ### 无锁不等于快
 
@@ -188,24 +190,7 @@ volatile std::atomic<int> x;    // 罕见, 通常表示「内存映射的原子�
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker atomic-vs-volatile

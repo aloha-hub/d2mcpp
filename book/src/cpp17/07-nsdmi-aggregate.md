@@ -8,6 +8,8 @@
 
 # 聚合类型与默认成员初始化 - aggregate with NSDMI
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 聚合类型(aggregate)原本指「没有用户声明构造函数、所有成员 public、没有基类的 struct/array」. C++11 引入默认成员初始化器(NSDMI)后, 聚合的定义一度变得很微妙; C++14 和 C++17 陆续放宽限制, 让「聚合 + 默认值」终于可以自然地一起用
 
 | Book | Video | Code | X |
@@ -85,7 +87,8 @@ std::array<int, 4> a { 1, 2 };   // a == {1, 2, 0, 0}
 
 以下任一条件都会让它失去聚合资格:
 
-- 有用户声明的构造函数(包括 `= default` 之外的任何形式)
+- C++17：有 user-provided、explicit 或继承构造函数；首次声明为 = default 的某些构造仍允许聚合资格
+- C++20：有 user-declared 或继承构造函数；例如 S() = default 也会使其不再是聚合
 - 有 private / protected 的非静态数据成员
 - 有虚函数或虚基类
 - 有 private / protected / 虚基类(C++17 起)
@@ -97,28 +100,21 @@ struct NotAggregate {
 };
 ```
 
-## 二、真实案例 - STL 中的聚合与 NSDMI
+## 二、默认成员初始化与局部变量初始化的区别
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/vector`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/vector));`_CONSTEXPR20` 等为库内部宏, 阅读时可忽略
+NSDMI 是类中非静态数据成员声明处的初始化器，例如本章 Config 的 width = 800。函数体中的 bool copied = false 是局部变量初始化，不是 NSDMI，也不能据此判断某个类是聚合。
 
-### vector 位图特化里的局部状态
-
-MSVC STL 的 `vector<bool>` 内部有一个记录「是否已拷贝」的小标志, 用的是 NSDMI:
+下面是版本对照教学示例：
 
 ```cpp
-// MSVC STL · stl/inc/vector (有删节)
-const auto _Oldsize = static_cast<size_type>(_Mylast - _Myfirst);
-if (_Newsize > _Oldsize) {
-    bool _Copied = false;
-    if constexpr (_Iter_copy_cat<_Iter, pointer>::_Bitcopy_assignable) {
-        // ...
-    }
-}
+struct S {
+    int x = 7;
+    S() = default;
+};
+// S s{1}; // C++14/17 可用；C++20 因 user-declared 构造函数而不再是聚合
 ```
 
-这里 `bool _Copied = false;` 就是一个带默认值的局部状态。同样的写法在类成员上就是 NSDMI —— 标准库大量使用它来保证「未显式赋值的成员也有确定初值」, 避免未初始化读取
-
-> 小结: NSDMI 的价值在于把「默认值」写在**成员声明处**, 而不是散落在各个构造函数里. 聚合资格放宽之后, 「纯数据结构 + 合理默认值 + 列表初始化」这三件事终于可以同时成立
+聚合资格、成员默认值、构造函数声明是不同规则；从 C++14 到 C++20 并非一直单向放宽。
 
 ## 三、注意事项
 
@@ -177,24 +173,7 @@ C x { {}, {}, 9 };    // a=1, b=2, c=9
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker nsdmi-aggregate

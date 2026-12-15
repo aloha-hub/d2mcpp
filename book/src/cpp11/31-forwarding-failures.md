@@ -8,6 +8,8 @@
 
 # 完美转发失败的情形 - forwarding failures
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 完美转发在绝大多数情况下工作良好, 但有五类实参它**转发不了**。这些情形不会在简单测试里暴露, 往往在「代码看起来完全合理却编译不过或行为不对」时才被发现
 
 | Book | Video | Code | X |
@@ -92,7 +94,7 @@ auto copy = std::size_t(Widget::MinVals);
 fwd(copy);
 ```
 
-C++17 起 `constexpr` 静态成员隐含 `inline`, 这个坑基本消失
+C++17 起改用 constexpr 静态成员可获得隐含 inline；原来的普通 static const 并未自动变成 inline，ODR-use 时仍需类外定义，或显式使用 inline static const
 
 ### 情形四: 重载函数名 / 模板名
 
@@ -151,7 +153,7 @@ fwd(len);
 
 ## 三、真实案例 - STL 中如何回避这些坑
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xcharconv_ryu.h`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xcharconv_ryu.h))
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/xcharconv_ryu.h`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xcharconv_ryu.h))
 
 标准库自己写转发代码时, 会刻意避开这些情形。一个典型做法是**在转发前先把参数落成具名变量或明确类型**:
 
@@ -216,24 +218,7 @@ by_ref(h.totalLength);   // ok: const 引用可以绑位域
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker forwarding-failures
@@ -247,7 +232,7 @@ d2x checker forwarding-failures
 
 > **引入标准**:完美转发为 C++11
 > **后续优化**:
-> - **C++17**:`constexpr` 静态成员隐含 `inline`, 消除了「仅有声明的静态 const 成员」这个坑
+> - **C++17**:`constexpr` 静态成员隐含 `inline`, 改用 constexpr 可避免对应问题；普通 static const 的原规则仍然存在
 > - **C++17**:`std::forward` 仍是唯一手段, 但 `if constexpr` 让部分转发逻辑可以绕开模板
 > - **C++20**:`requires` 能在转发前就拒绝不合法实参, 给出清晰错误
 >

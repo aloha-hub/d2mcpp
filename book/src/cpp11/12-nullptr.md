@@ -8,6 +8,8 @@
 
 # nullptr - 指针字面量
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 `nullptr` 是C++11引入的**指针字面量**，用于表示空指针。它解决了传统空指针表示方式（如`NULL`和`0`）在类型安全性和重载决议方面的不足。
 
 | Book | Video | Code | X |
@@ -173,9 +175,9 @@ int main() {
 }
 ```
 
-### 与布尔类型的隐式转换
+### 区分 nullptr_t 与指针的布尔转换
 
-`nullptr`可以隐式转换为`bool`类型，在条件判断中非常方便：
+bool b = nullptr; 不合法；bool b(nullptr); 直接初始化合法。下面 if(ptr) 展示的是指针类型到 bool 的转换，不应据此推断 nullptr_t 能用于任意隐式 bool 转换：
 
 ```cpp
 int* ptr = nullptr;

@@ -60,7 +60,7 @@ In Exercise 0 you have to pick the one `sizex` that is reliably known at compile
 
 ### constexpr Functions — Usable at Both Compile Time and Runtime
 
-The defining property of a constexpr function is its **dual nature**: pass it compile-time constant arguments and it runs at compile time; pass it runtime variables and it falls back to a normal function call.
+The defining property of a constexpr function is its **dual nature**: it may be called in constant-expression contexts when the rules permit, or as an ordinary function. Constant arguments alone do not require constant evaluation; optimizer folding is a different concept.
 
 ```cpp
 constexpr int sum_for_1_to(int n) {

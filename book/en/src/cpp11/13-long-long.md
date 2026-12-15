@@ -6,9 +6,9 @@
 [中文]: ../../cpp11/13-long-long.html
 [English]: ./13-long-long.html
 
-# long long - 64-bit Integer Type
+# long long - Integer Type With at Least 64 Bits
 
-`long long` is a **64-bit integer type** introduced in C++11, used to represent larger range integer values. It solves the range limitation issues of traditional integer types when representing large integers.
+`long long` is a **integer type with at least 64 bits** introduced in C++11, used to represent larger range integer values. It solves the range limitation issues of traditional integer types when representing large integers.
 
 | Book | Video | Code | X |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@
 
 **What's the difference between long long and traditional integer types?**
 
-- `long long` guarantees at least 64-bit width, with range at least from -2^63 to 2^63-1
+- `long long` guarantees at least 64-bit width, with a positive maximum of at least 2^63-1; query the actual minimum, especially for pre-C++20 representations
 - `int` is typically 32-bit, with range approximately -2.1 billion to 2.1 billion
 - `long` is 32-bit on 32-bit systems, typically 64-bit on 64-bit systems (but standard only guarantees at least 32-bit)
 
@@ -67,7 +67,7 @@ auto minLL = std::numeric_limits<long long>::min();
 Use `LL` or `ll` suffix to explicitly specify `long long` literals, use `ULL` or `ull` to specify unsigned versions
 
 ```cpp
-auto num1 = 10000000000;    // Type may be int or long, depending on compiler
+auto num1 = 10000000000;    // First fitting type among int, long and long long; usually long long on LLP64
 auto num2 = 10000000000LL;  // Explicitly long long to assist type deduction
 ```
 

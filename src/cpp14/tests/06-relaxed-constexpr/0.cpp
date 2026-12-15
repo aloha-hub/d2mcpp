@@ -7,7 +7,7 @@
 // Tips/提示:
 // - C++11 的 constexpr 函数体只能是「单条 return + 三目/递归」
 // - C++14 起允许: 局部变量、循环、if/switch、多条语句、修改局部变量
-// - 唯一保留的限制: 不能在 constexpr 函数里做「运行期才知道结果」的事(如读 stdin)
+// - C++14 仍有局部类型等限制；常量求值路径不能执行 stdin 读取等操作
 //
 // Docs/文档:
 //   - https://en.cppreference.com/w/cpp/language/constexpr

@@ -86,7 +86,7 @@ struct Buffer {
 
 Three details to note.
 
-- `noexcept` is practically required: `std::vector` and friends will **only use the move constructor during reallocation if it's declared noexcept**, otherwise they fall back to copy to preserve the strong exception guarantee
+- Accurately declare noexcept when moving cannot throw. Vector reallocation may also use a throwing move if copying is unavailable; the exception guarantees then need separate consideration.
 - Move assignment needs **self-assign check + release of old resource**, in that order
 - The destructor must tolerate `data == nullptr`, because that's exactly the state of a moved-from object
 
@@ -142,23 +142,9 @@ The same idea generalizes to any "resource-owning" type: `std::unique_ptr`, file
 
 ## II. Important Notes
 
-### A Moved-From Object Is in a "Valid-But-Unspecified" State
+### Follow the Type's Moved-From Contract
 
-The standard only guarantees two things about a moved-from object.
-
-- **The destructor can be called safely**
-- The object satisfies its minimal type invariants (you, the implementer, decide what those are)
-
-It does **not** guarantee any "original content" or any particular state. In `05-move-semantics-2.cpp` you'll see `b1.data_ptr() == nullptr` after the move — that's **because our implementation explicitly nulls it out**, not something the language enforces. Once a move has happened, do not **read** the moved-from object's contents; only **assign a new value** or **let it be destroyed**.
-
-```cpp
-Buffer b1;
-Buffer b2 = std::move(b1);
-// b1 is now in a valid-but-unspecified state:
-b1.data_ptr();  // do not use b1's "business data" like this
-b1 = Buffer();  // ok: reassign
-// destruction at end of scope is also safe
-```
+Standard-library types generally remain valid but unspecified unless a stronger guarantee applies. Operations whose preconditions hold, such as string::size() or empty(), remain usable; empty() is not required to return true. unique_ptr has an explicit empty-after-move guarantee. User-defined classes must establish their own contract. Our Buffer explicitly nulls its pointer: querying that pointer is allowed, dereferencing it is not.
 
 ### "Rule of 0 / 3 / 5"
 

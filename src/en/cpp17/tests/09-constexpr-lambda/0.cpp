@@ -28,8 +28,8 @@ import d2x;
 
 int main() {
 
-    // 1. 在编译期调用 lambda: 需要 lambda 对象本身是 constexpr 的
-    D2X_YOUR_ANSWER square = [](int x) { return x * x; };  // 提示: 让 square 能在编译期使用
+    // 1. 在编译期调用 lambda: 无捕获 lambda 可由普通 auto 或 constexpr auto 声明
+    D2X_YOUR_ANSWER square = [](int x) { return x * x; };  // 提示: 声明 square 的占位类型，auto / constexpr auto 均可
 
     static_assert(square(5) == 25, "square(5) 在编译期算得出来");
 
@@ -44,12 +44,16 @@ int main() {
     int arr[n] {};
     d2x::check_eq(static_cast<int>(std::size(arr)), 9, "数组长度 == 9");
 
-    // 4. 带捕获的 lambda 也能是 constexpr, 但捕获的值必须是常量
+    // 4. 带捕获的 lambda 常量求值需检查状态读取与对象生命周期
     constexpr int base = 10;
     constexpr auto add_base = [base](int x) { return x + base; };
     static_assert(add_base(5) == 15, "add_base(5) 在编译期");
 
     d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
+    auto stateless = [](int x) { return x * 2; };
+    static_assert(stateless(3) == 6, "普通 auto 的无捕获 lambda 也可常量调用");
+    constexpr int changed = [i = 1]() mutable { return ++i; }();
+    static_assert(changed == 2, "mutable 不禁止合法的常量求值");
     return 0;
 }

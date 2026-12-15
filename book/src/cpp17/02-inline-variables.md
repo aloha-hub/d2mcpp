@@ -8,6 +8,8 @@
 
 # 内联变量 - inline variables
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 C++17 允许在变量声明上加 `inline`, 让同一个变量可以在多个翻译单元里被定义而只保留一份. 这条规则原本只属于函数, 现在扩展到了变量 —— 直接结果是: **头文件里的全局变量和类内静态成员不再需要在 .cpp 里二次定义**
 
 | Book | Video | Code | X |
@@ -49,7 +51,7 @@ struct Config {
 - `name` 用 `inline` 就地定义, 不需要类外那一行 `const char* Config::name = ...`
 - `version` 是 `constexpr` 静态成员, C++17 起**隐含 inline**, 也不需要类外定义
 
-在 C++14 里, 只要程序里有人**取地址**或按引用使用 `Config::version`, 就必须补 `const int Config::version;`
+在 C++14 里, 发生需要定义的 ODR-use，例如取地址或按引用使用 `Config::version`, 就必须补 `const int Config::version;`
 
 ### 内联变量在程序中只有一个实体
 
@@ -80,11 +82,11 @@ inline constexpr double kPi = 3.141592653589793;
 
 ## 二、真实案例 - STL 中的内联变量
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/type_traits));`_EXPORT_STD` 为库内部宏, 阅读时可忽略
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/type_traits`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/type_traits));`_EXPORT_STD` 为库内部宏, 阅读时可忽略
 
 ### 变量模板的显式特化需要 inline
 
-标准库的类型萃取后来都做成了变量模板 `xxx_v`. 当某个特化需要给出**显式定义**时, 就必须用 `inline`, 否则在多个 TU 中包含头文件会产生重复定义:
+标准库的类型萃取后来都做成了变量模板 `xxx_v`. 当某个特化需要给出**显式定义**时, 应单独检查其链接性；inline 可使外部链接的特化在多个 TU 中保持同一实体，内部链接的 const 特化则可能各有一份:
 
 ```cpp
 // MSVC STL · stl/inc/type_traits (有删节)
@@ -111,11 +113,11 @@ inline int& counter() {
 }
 ```
 
-函数内的 `static` 局部变量本来就只有一份(即使函数是 inline), 这是另一条规则. 不要把两者混为一谈
+同一个具有外部链接的 inline 函数，其各 TU 定义共享这里的局部 static；内部链接函数、不同模板特化等各有对应对象。这是与 inline 变量不同的规则. 不要把两者混为一谈
 
 ### 不要给「本来就该每 TU 一份」的东西加 inline
 
-如果某个变量的语义确实是「每个 TU 独立一份」(比如用于调试计数的 `static int per_tu_count;`), 加 `inline` 会改变语义, 把它变成全局共享. 加之前先想清楚需要哪种
+如果某个变量的语义确实是「每个 TU 独立一份」(比如用于调试计数的 `static int per_tu_count;`), 仅加 inline 得到 static inline 仍是内部链接，每个 TU 各有一份；移除 static 并采用外部链接 inline 才会改变这里的共享语义. 加之前先想清楚需要哪种
 
 ### C++17 之前不能这么写
 
@@ -123,10 +125,7 @@ inline int& counter() {
 
 ### 与 constexpr 的取舍
 
-`inline constexpr` 与 `constexpr` 的区别在于**是否要能取地址 / ODR-use**:
-
-- 只当值用 → `constexpr` 就够
-- 需要取地址、按引用传递 → 用 `inline constexpr`, 或确保 C++17 以上(此时 `constexpr` 静态成员已隐含 inline)
+命名空间级普通 constexpr 变量也能取地址/按引用使用，但通常具有内部链接，各 TU 有各自的对象。需要跨 TU 的同一实体和地址时，可以选择 inline constexpr。类内静态 constexpr 数据成员从 C++17 起隐含 inline，不要与命名空间级规则混淆。
 
 ## 四、练习代码
 
@@ -136,24 +135,7 @@ inline int& counter() {
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker inline-variables
@@ -168,7 +150,7 @@ d2x checker inline-variables
 > **引入标准**:C++17
 > **后续优化**:
 > - **C++17 同时**:`constexpr` 静态数据成员隐含 `inline`, 免去类外定义
-> - **C++20**:`inline` 可用于 `constinit` 变量, 保证静态初始化顺序
+> - **C++20**:`inline` 可用于 `constinit` 变量, 要求静态初始化，避免该变量的动态初始化；不为其他动态初始化建立通用顺序
 >
 > **教学提示**:本课练习以 c++23 编译; `inline` 语义自 C++17 起未变
 

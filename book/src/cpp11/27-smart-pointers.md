@@ -8,6 +8,8 @@
 
 # 智能指针 - smart pointers
 
+> [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
+
 裸指针同时承担了「指向」和「拥有」两种语义, 而语言无法区分它们 —— 于是漏 delete、重复 delete、悬空指针成了 C++ 最经典的错误来源. 智能指针把「拥有」这件事显式化, 让所有权在类型系统里可见
 
 | Book | Video | Code | X |
@@ -153,7 +155,7 @@ struct Node {
 };
 ```
 
-两个 `shared_ptr` 互相指向会形成环, 引用计数永远不归零 —— 这是 `shared_ptr` 唯一的内存泄漏方式
+两个 `shared_ptr` 互相指向会形成环, 引用计数永远不归零 —— 这是常见的共享所有权泄漏原因；错误的删除器、主动遗失所有权等其它错误也可能造成泄漏
 
 ## 三、Pimpl 惯用法
 
@@ -196,7 +198,7 @@ Car& Car::operator=(Car&&) noexcept = default;
 
 `unique_ptr` 的销毁需要 `delete` 指向的对象, 而 `delete` 需要**完整类型**。在头文件处 `EngineImpl` 还不完整, 所以析构必须放到 `.cpp` 里。写 `= default` 也一样 —— **位置**才是关键
 
-同样的理由适用于移动构造与移动赋值(它们也要销毁旧对象)
+移动赋值可能销毁目标的旧对象；移动构造没有旧目标对象，但构造清理语义也可能要求实例化子对象析构。因此把相关默认特殊成员定义放到 Impl 完整的实现文件中，是稳妥写法。
 
 ### 收益
 
@@ -209,7 +211,7 @@ Car& Car::operator=(Car&&) noexcept = default;
 
 ## 四、真实案例 - STL 中的 unique_ptr 与自定义删除器
 
-> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/chrono) 与 [`stl/inc/memory`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/memory));`_NODISCARD` / `_STD` 等为库内部宏
+> 印证该特性在生产级代码中的真实用法. 代码取自仓库内置的 MSVC STL 引用基底 [`msvc-stl/`](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl)(源文件 [`stl/inc/chrono`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/chrono) 与 [`stl/inc/memory`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/memory));`_NODISCARD` / `_STD` 等为库内部宏
 
 ### chrono 内部: 用 unique_ptr + 自定义删除器管理时区数据
 
@@ -274,7 +276,7 @@ void use(const std::unique_ptr<T>& p);   // 只是借用, 不接管
 
 ### 优先用 make_unique / make_shared
 
-除了少一次分配, `make_shared` 还能避免「对象构造成功但控制块分配失败」导致的泄漏; 而且不会像 `shared_ptr(new T)` 那样可能触发两次内存分配
+make_shared 通常可将对象与控制块合并分配。shared_ptr(new T) 的构造若因控制块分配失败而抛出，也负责清理传入对象；不能说这种失败本身会泄漏。C++17 前复杂实参求值交错的历史异常安全问题，应与构造函数自身失败区分
 
 ### C++14 才有 make_unique
 
@@ -295,24 +297,7 @@ std::unique_ptr<T> p(new T(args));
 
 ### 练习代码自动检测命令
 
-<details>
-<summary>还没有 d2x?点击展开获取方式</summary>
-
-```bash
-# 1. 安装 xlings(Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. 安装 d2x 并拉取本教程
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. 进入项目目录 & 运行检查命令
-cd d2mcpp
-```
-
-</details>
+[准备环境与运行练习](../base/chapter_1.md#0-获取并准备环境)：按项目配置安装工具版本，再运行下方检测命令。
 
 ```
 d2x checker smart-pointers

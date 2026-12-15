@@ -119,7 +119,7 @@ add5(3.14); // 8.14
 
 ## II. Real-World Case — Transparent Functors and Generic Lambdas in the STL
 
-> C++14 introduced transparent operator functors (e.g. `std::less<>` / `std::greater<>`) alongside generic lambdas — both motivated by the same goal: eliminating the need to hard-code concrete types. The examples below cite the vendored [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) (source: [`msvc-stl/stl/inc/xutility`](https://github.com/mcpp-community/d2mcpp/blob/main/msvc-stl/stl/inc/xutility#L902-L912)); `_NODISCARD` / `constexpr` are internal annotations and can be ignored while reading
+> C++14 introduced transparent operator functors (e.g. `std::less<>` / `std::greater<>`) alongside generic lambdas — both motivated by the same goal: eliminating the need to hard-code concrete types. The examples below cite the vendored [MSVC STL](https://github.com/mcpp-community/d2mcpp/tree/main/msvc-stl) (source: [`msvc-stl/stl/inc/xutility`](https://github.com/mcpp-community/d2mcpp/blob/8146b9c/msvc-stl/stl/inc/xutility#L902-L912)); `_NODISCARD` / `constexpr` are internal annotations and can be ignored while reading
 
 ### std::greater Transparent Specialization — A Comparator That "Sees" Any Type
 
@@ -139,7 +139,7 @@ struct greater<void> {
 };
 ```
 
-The `operator()` is a template member function — exactly the same underlying mechanism as a generic lambda. The `is_transparent` tag signals to associative containers like `std::set` and `std::map` that this comparator supports heterogeneous lookup, allowing a `std::string` to be used to search a `std::set<std::string>` without constructing a temporary object
+The `operator()` is a template member function — exactly the same underlying mechanism as a generic lambda. The `is_transparent` tag signals to associative containers like `std::set` and `std::map` that this comparator supports heterogeneous lookup, for example allowing const char* lookup in std::set<std::string, std::less<>> without first creating a string
 
 ### Transparent Comparators and Generic Lambdas — Two Sides of the Same Coin
 
@@ -157,7 +157,7 @@ std::sort(v.begin(), v.end(), [](auto a, auto b) { return a > b; });
 
 Both eliminate the C++11 redundancy of writing separate comparators for `int`, `double`, `string`, etc.
 
-> Summary: C++14's transparent functors and generic lambdas are two expressions of the same idea — "parameterize the argument types". Transparent functors apply it to callable objects; generic lambdas apply it to lambdas. Understanding how the `is_transparent` tag connects both to STL algorithms shows why the standard library introduced these two features together in C++14
+Generic lambdas do not automatically declare is_transparent. Both forms can work in sort, but generic callability alone does not meet the associative containers' heterogeneous-lookup participation rules. A transparent comparator and a generic lambda therefore cannot be treated as interchangeable in every interface.
 
 ## III. Notes
 
@@ -196,24 +196,7 @@ C++14 generic lambdas support parameter packs — `[](auto... xs)` accepts any n
 
 ### Exercise Auto-Checker Command
 
-<details>
-<summary>Don't have d2x? Click for setup</summary>
-
-```bash
-# 1. Install xlings (Linux / macOS)
-curl -fsSL https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.sh | bash
-# Windows PowerShell:
-# irm https://raw.githubusercontent.com/openxlings/xlings/main/tools/other/quick_install.ps1 | iex
-
-# 2. Install d2x and get the tutorial
-xlings install d2x -y
-d2x install d2mcpp
-
-# 3. Enter the project directory & run the checker
-cd d2mcpp
-```
-
-</details>
+[Prepare the environment](../base/chapter_1.md): install the versions declared by the project, then run the checker below.
 
 ```
 d2x checker generic-lambdas
