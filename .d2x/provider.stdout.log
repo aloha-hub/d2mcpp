@@ -136,8 +136,8 @@
 {"event":"exercise","id":"concurrency-15-cooperative-stop-0","order":10001500,"title":"cooperative stop (0)","chapter":"concurrency/15-cooperative-stop","files":["/Users/linyong/d2mcpp/src/concurrency/tests/15-cooperative-stop/0.cpp"]}
 {"event":"stage","name":"compile"}
 {"event":"stage","name":"run"}
-{"event":"output","chunk":"\u001b[32m✅ | size == sizeof(MessageHeader) (8 == 8)\u001b[0m\n\u001b[32m✅ | g_last_header.type == msg.type (42 == 42)\u001b[0m\n\u001b[32m✅ | g_last_header.len == static_cast<std::uint32_t>(msg.payload.size()) (9 == 9)\u001b[0m\n\u001b[32m✅ | g_last_header.flags == static_cast<std::uint16_t>(0) (0 == 0)\u001b[0m\n"}
+{"event":"output","chunk":"\u001b[32m✅ | by_value() == 11 (11 == 11)\u001b[0m\n\u001b[32m✅ | a == 1 (1 == 1)\u001b[0m\n\u001b[32m✅ | b == 11 (11 == 11)\u001b[0m\n\u001b[32m✅ | counter() == 2 (2 == 2)\u001b[0m\n\u001b[32m✅ | counter() == 3 (3 == 3)\u001b[0m\n\u001b[32m✅ | c == 1 (1 == 1)\u001b[0m\n\u001b[32m✅ | sum == 6 (6 == 6)\u001b[0m\n"}
 {"event":"verdict","outcome":"pass","stage":"run","exit_code":0,"diagnostics":[]}
 {"event":"stage","name":"compile"}
-{"event":"output","chunk":"failed: obj/cpp11/tests/18-lambda/0.o\n/Users/linyong/d2mcpp/src/cpp11/tests/18-lambda/0.cpp:41:5: error: unknown type name 'D2X_YOUR_ANSWER'\n   41 |     D2X_YOUR_ANSWER cast_to_int = [](double a, double b) -> int { // 提示: 用什么类型接住一个 lambda?\n      |     ^\n1 error generated.\n"}
+{"event":"output","chunk":"failed: obj/cpp11/tests/19-template-basics/0.o\n/Users/linyong/d2mcpp/src/cpp11/tests/19-template-basics/0.cpp:56:5: error: unknown type name 'D2X_YOUR_ANSWER'\n   56 |     D2X_YOUR_ANSWER bs { std::string(\"hello\") };   // 提示: 装字符串的盒子, T 该写什么?\n      |     ^\n1 error generated.\n"}
 {"event":"verdict","outcome":"fail","stage":"compile","exit_code":0,"diagnostics":[]}

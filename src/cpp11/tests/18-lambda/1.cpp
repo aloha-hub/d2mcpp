@@ -35,7 +35,7 @@ int main() {
 
     // 2. 按引用捕获: 改的是外部变量
     int b = 1;
-    D2X_YOUR_ANSWER by_ref = [&b]() { b += 10; }; // 提示: 捕获空参数的 lambda 用什么类型?
+    auto by_ref = [&b]() { b += 10; }; // 提示: 捕获空参数的 lambda 用什么类型?
 
     by_ref();
     d2x::check_eq(b, 11, "b == 11");
@@ -55,7 +55,7 @@ int main() {
     std::for_each(v.begin(), v.end(), [&](int x) { sum += x; });
     d2x::check_eq(sum, 6, "sum == 6");
 
-    d2x::wait();
+   // d2x::wait();
 
     return 0;
 }

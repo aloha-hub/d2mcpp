@@ -38,7 +38,7 @@ int main() {
     d2x::check_eq(fp(6), 36, "fp(6) == 36");
 
     // 3. 显式指定返回类型: 用尾置语法
-    D2X_YOUR_ANSWER cast_to_int = [](double a, double b) -> int { // 提示: 用什么类型接住一个 lambda?
+    auto cast_to_int = [](double a, double b) -> int { // 提示: 用什么类型接住一个 lambda?
         return static_cast<int>(a + b);
     };
 
@@ -57,7 +57,7 @@ int main() {
 
     d2x::check_eq(*first_even, 2, "*first_even == 2");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   /// d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
