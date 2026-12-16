@@ -29,7 +29,7 @@ int main() {
 
     // 1. 变参泛型 lambda: 求和, 任意个数、任意类型
     auto sum = [](auto... xs) {
-        return (D2X_YOUR_ANSWER); // 提示: 用折叠表达式把所有 xs 加起来
+        return (xs + ...); // 提示: 用折叠表达式把所有 xs 加起来
     };
 
     d2x::check_eq(sum(1, 2, 3), 6, "sum(1, 2, 3) == 6");
@@ -45,7 +45,7 @@ int main() {
 
     // 3. 全部为真: 折叠成逻辑与
     auto all_true = [](auto... bs) {
-        return (D2X_YOUR_ANSWER); // 提示: 把所有 bs 用 && 折起来
+        return (bs && ...); // 提示: 把所有 bs 用 && 折起来
     };
 
     d2x::check(all_true(true, true, true), "all_true(true,true,true)");
@@ -59,7 +59,7 @@ int main() {
     d2x::check_eq(call_with_1_2([](int a, int b) { return a + b; }), 3, "1 + 2 == 3");
     d2x::check_eq(call_with_1_2(sum), 3, "sum(1,2) == 3");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
