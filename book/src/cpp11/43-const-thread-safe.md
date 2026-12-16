@@ -8,6 +8,8 @@
 
 # 让 const 成员函数线程安全 - const member functions and thread safety
 
+> 系统学习并发请进入[并发编程实战](../concurrency/00-overview.md)，按线程、同步、内存模型、容器和线程池的顺序练习。
+
 > [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
 
 `const` 成员函数常被当作「只读操作」, 于是大家默认它可以被多线程安全地并发调用。但 **`const` 只表达逻辑常量性, 完全不保证线程安全** —— 一旦函数内部有 `mutable` 缓存, 它就是普通的数据竞争

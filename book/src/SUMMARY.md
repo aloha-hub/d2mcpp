@@ -81,6 +81,20 @@
 - [数字字面量 - binary literals and digit separators](./cpp17/10-numeric-literals.md)
 - [显式布尔转换 - explicit operator bool](./cpp17/11-explicit-bool.md)
 
+# 并发编程实战
+
+- [学习路线与第一个并发程序](./concurrency/00-overview.md)
+- [线程管理与生命周期](./concurrency/01-thread-management.md)
+- [共享数据、锁与不变量](./concurrency/02-shared-data.md)
+- [条件变量、future 与等待期限](./concurrency/03-synchronization.md)
+- [内存模型与原子操作](./concurrency/04-memory-model.md)
+- [有界队列、背压与关闭协议](./concurrency/05-lock-based-queue.md)
+- [无锁入门：SPSC 环形队列](./concurrency/06-lock-free-spsc.md)
+- [任务划分、局部归约与性能](./concurrency/07-concurrent-design.md)
+- [线程池、异常传递与排空退出](./concurrency/08-thread-pool.md)
+- [执行策略与并行归约](./concurrency/09-parallel-algorithms.md)
+- [并发测试、逻辑竞争与调试](./concurrency/10-testing-debugging.md)
+
 # 其他
 
 - [更新日志](changelog.md)

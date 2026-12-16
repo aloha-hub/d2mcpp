@@ -53,6 +53,7 @@ export std::string read_lang(const fs::path& root) {
 
 // cpp11 -> 11。用于排序，让 cpp11 的练习永远排在 cpp14 之前。
 int std_rank(std::string_view dir) {
+    if (dir == "concurrency") return 100; // 独立主题模块排在语言基础之后
     if (dir.starts_with("cpp")) {
         int n = 0;
         auto rest = dir.substr(3);
@@ -164,7 +165,7 @@ export std::vector<Exercise> scan(const fs::path& repo_root, std::string_view la
     if (fs::is_directory(base)) {
         for (const auto& entry : fs::directory_iterator(base)) {
             auto name = entry.path().filename().string();
-            if (entry.is_directory() && name.starts_with("cpp")
+            if (entry.is_directory() && (name.starts_with("cpp") || name == "concurrency")
                 && fs::is_directory(entry.path() / "tests"))
                 std_dirs.push_back(name);
         }

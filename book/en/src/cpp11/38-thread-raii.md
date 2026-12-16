@@ -8,6 +8,8 @@
 
 # 让 std::thread 在所有路径上可汇合
 
+> For a structured learning path, open [Concurrency in practice](../concurrency/00-overview.md).
+
 > **Translation pending / 待翻译**
 >
 > 中文原版见 [让 std::thread 在所有路径上可汇合](../../cpp11/38-thread-raii.html)。

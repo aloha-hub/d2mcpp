@@ -8,6 +8,8 @@
 
 # 关注不同线程句柄的析构行为 - future 的析构
 
+> 系统学习并发请进入[并发编程实战](../concurrency/00-overview.md)，按线程、同步、内存模型、容器和线程池的顺序练习。
+
 > [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
 
 `std::thread` 和 `std::future` 都是「线程句柄」的某种形式, 但它们的析构行为**完全不同**: `thread` 会 terminate, 而 `future` **永远不会** terminate —— 有时它会静默地 block

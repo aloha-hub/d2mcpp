@@ -73,10 +73,10 @@ xlings install d2x mcpp -y   # d2x: 练习框架 CLI | mcpp: C++ 构建与测试
 ```bash
 d2x install d2mcpp           # 下载课程,环境自动配置
 cd d2mcpp
-mcpp test -p solutions       # 验证环境: 108 份参考答案, 应当全绿
+mcpp test -p solutions       # 验证环境: 119 份参考答案, 应当全绿
 ```
 
-> `solutions/` 本身就是一个 mcpp 工程, 所以这条命令会真的编译并运行全部 108 份参考答案 ——
+> `solutions/` 本身就是一个 mcpp 工程, 所以这条命令会真的编译并运行全部 119 份参考答案 ——
 > 全绿即工具链就绪, 这是个不含糊的信号。
 
 <details>
@@ -134,3 +134,8 @@ d2x status                   # 进度总览
 </a>
 
 <a href="https://hellogithub.com/en/repository/mcpp-community/d2mcpp" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=7877f7cb12e940a5a432d49c19a360df&claim_uid=aNLTSv91Awj8ruX&theme=dark" alt="Featured｜HelloGitHub" style="width: 250px; height: 54px;" width="250" height="54" /></a>
+
+
+## 并发编程实战
+
+[进入独立模块](concurrency/00-overview.md)：11 个主题及配套练习，从线程生命周期到内存模型、并发容器、线程池和测试。

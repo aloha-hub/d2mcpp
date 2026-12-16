@@ -73,6 +73,15 @@ The first run may take a few minutes. Errors in unfinished exercises are expecte
 [Setup and troubleshooting](docs/environment.md) · [Usage guide](https://mcpp-community.github.io/d2mcpp/en/base/chapter_1.html)
 
 
+## Concurrency in practice
+
+The independent [concurrency module](book/en/src/concurrency/00-overview.md) includes 11 topics, exercises, and reference answers, from thread ownership and memory ordering to queues, a draining thread pool, algorithms, and testing.
+
+```bash
+mcpp test -p src/en/concurrency
+mcpp test -p solutions concurrency/
+```
+
 ## Community
 
 - **groups:** [mcpp forum](https://forum.d2learn.org/category/20)

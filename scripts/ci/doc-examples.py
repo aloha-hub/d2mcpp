@@ -141,11 +141,11 @@ def parse_document(doc):
 
 def collect(root):
     source = root / 'book/src'
-    chapters = sorted(source.glob('cpp*/*.md'))
+    chapters = sorted([*source.glob('cpp*/*.md'), *source.glob('concurrency/*.md')])
     if not chapters:
         raise CheckError('no technical chapters found; refusing an empty green run')
     summary = (source / 'SUMMARY.md').read_text(encoding='utf-8')
-    listed = {source / name for name in re.findall(r'\]\(\./(cpp[^/]+/[^)]+\.md)\)', summary)}
+    listed = {source / name for name in re.findall(r'\]\(\./((?:cpp[^/]+|concurrency)/[^)]+\.md)\)', summary)}
     if listed != set(chapters):
         raise CheckError('technical chapters and SUMMARY.md differ:\n' +
                          '\n'.join(str(p.relative_to(root)) for p in sorted(listed ^ set(chapters))))

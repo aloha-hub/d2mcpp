@@ -8,6 +8,8 @@
 
 # 优先基于任务而非基于线程 - prefer task-based programming
 
+> For a structured learning path, open [Concurrency in practice](../concurrency/00-overview.md).
+
 > **Translation pending / 待翻译**
 >
 > 中文原版见 [优先基于任务而非基于线程 - prefer task-based programming](../../cpp11/36-task-based.html)。

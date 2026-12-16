@@ -92,6 +92,30 @@ class AnnotationTests(unittest.TestCase):
                 checker.collect(root)
 
 
+    def test_concurrency_chapters_require_listing_and_a_success_example(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'book/src'
+            (source / 'cpp11').mkdir(parents=True)
+            (source / 'concurrency').mkdir()
+            success = '<!-- cpp-check: std=c++11 -->\n```cpp\nint n;\n```\n'
+            (source / 'cpp11/example.md').write_text(success)
+            chapter = source / 'concurrency/queue.md'
+            chapter.write_text(success)
+            summary = source / 'SUMMARY.md'
+            summary.write_text('- [Language](./cpp11/example.md)\n')
+            with self.assertRaisesRegex(checker.CheckError, 'SUMMARY'):
+                checker.collect(root)
+            summary.write_text(summary.read_text() + '- [Queue](./concurrency/queue.md)\n')
+            chapter.write_text('<!-- cpp-check: std=c++11 expect=fail -->\n```cpp\ninvalid;\n```\n')
+            with self.assertRaisesRegex(checker.CheckError, 'success example'):
+                checker.collect(root)
+            chapter.write_text(success)
+            examples, coverage = checker.collect(root)
+            self.assertEqual(len(examples), 2)
+            self.assertEqual(coverage['book/src/concurrency/queue.md'], 1)
+
+
 class ExecutionTests(unittest.TestCase):
     def example(self, **options):
         return checker.Example(Path('chapter.md'), 1, {'std': 'c++11', **options}, 'int main() { return 0; }')

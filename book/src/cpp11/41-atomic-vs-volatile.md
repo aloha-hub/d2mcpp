@@ -8,6 +8,8 @@
 
 # 并发用 atomic, 特殊内存才用 volatile
 
+> 系统学习并发请进入[并发编程实战](../concurrency/00-overview.md)，按线程、同步、内存模型、容器和线程池的顺序练习。
+
 > [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
 
 `volatile` 大概是 C++ 里最被误解的关键字。它在 Java 和 C# 中有并发含义, 于是很多人以为 C++ 里也一样 —— **但 C++ 的 `volatile` 与并发毫无关系**

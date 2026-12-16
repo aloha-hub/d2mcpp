@@ -25,7 +25,7 @@ cd "$ROOT"
 
 LANG_SEL="${1:-zh}"
 D2X="${D2X:-d2x}"
-LIMIT="${CHECKER_TIMEOUT:-1800}"     # 冷机第一次要下工具链 + 编译 108 道题
+LIMIT="${CHECKER_TIMEOUT:-1800}"     # 冷机第一次要下工具链 + 编译全部练习
 
 case "$LANG_SEL" in
     zh) PREFIX="src/" ;;
@@ -33,7 +33,7 @@ case "$LANG_SEL" in
     *)  echo "用法: $0 [zh|en]"; exit 2 ;;
 esac
 
-MEMBERS=("${PREFIX}intro" "${PREFIX}cpp11" "${PREFIX}cpp14" "${PREFIX}cpp17")
+MEMBERS=("${PREFIX}intro" "${PREFIX}cpp11" "${PREFIX}cpp14" "${PREFIX}cpp17" "${PREFIX}concurrency")
 TEST_DIRS=()
 for m in "${MEMBERS[@]}"; do TEST_DIRS+=("$m/tests"); done
 

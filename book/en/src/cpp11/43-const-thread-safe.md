@@ -8,6 +8,8 @@
 
 # 让 const 成员函数线程安全 - const member functions and thread safety
 
+> For a structured learning path, open [Concurrency in practice](../concurrency/00-overview.md).
+
 > **Translation pending / 待翻译**
 >
 > 中文原版见 [让 const 成员函数线程安全 - const member functions and thread safety](../../cpp11/43-const-thread-safe.html)。

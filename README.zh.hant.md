@@ -73,6 +73,15 @@ d2x checker                  # 編輯 -> 儲存 -> 自動偵測 -> 推進
 [環境準備與疑難排解](docs/environment.zh.md) · [使用說明](https://mcpp-community.github.io/d2mcpp/base/chapter_1.html)
 
 
+## 並行與並發程式設計
+
+獨立的[並發模組（簡體中文）](book/src/concurrency/00-overview.md)提供 11 個主題、練習與參考答案，涵蓋執行緒管理、同步、記憶體模型、佇列、執行緒池與除錯。
+
+```bash
+mcpp test -p src/concurrency
+mcpp test -p solutions concurrency/
+```
+
 ## 社區
 
 - **即時交流:** 167535744、1067245099

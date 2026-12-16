@@ -8,6 +8,8 @@
 
 # 用 void future 做一次性事件通信
 
+> For a structured learning path, open [Concurrency in practice](../concurrency/00-overview.md).
+
 > **Translation pending / 待翻译**
 >
 > 中文原版见 [用 void future 做一次性事件通信](../../cpp11/40-promise-future.html)。

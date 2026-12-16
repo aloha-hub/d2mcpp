@@ -8,6 +8,8 @@
 
 # 异步为必须时指定 std::launch::async
 
+> For a structured learning path, open [Concurrency in practice](../concurrency/00-overview.md).
+
 > **Translation pending / 待翻译**
 >
 > 中文原版见 [异步为必须时指定 std::launch::async](../../cpp11/37-launch-policy.html)。

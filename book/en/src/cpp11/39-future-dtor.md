@@ -8,6 +8,8 @@
 
 # 关注不同线程句柄的析构行为 - future 的析构
 
+> For a structured learning path, open [Concurrency in practice](../concurrency/00-overview.md).
+
 > **Translation pending / 待翻译**
 >
 > 中文原版见 [关注不同线程句柄的析构行为 - future 的析构](../../cpp11/39-future-dtor.html)。

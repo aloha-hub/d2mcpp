@@ -13,19 +13,24 @@ solutions = {p.relative_to(ROOT / 'solutions/tests') for p in (ROOT / 'solutions
 assert solutions
 for prefix in [ROOT / 'src', ROOT / 'src/en']:
     exercises = {Path(member.name) / p.relative_to(member / 'tests')
-                 for member in prefix.iterdir() if member.name == 'intro' or member.name.startswith('cpp')
+                 for member in prefix.iterdir() if member.name in ('intro', 'concurrency') or member.name.startswith('cpp')
                  for p in (member / 'tests').rglob('*.cpp')}
     assert exercises == solutions, (prefix, exercises ^ solutions)
 
 docs = [ROOT / name for name in ['README.md', 'README.zh.md', 'README.zh.hant.md',
         'book/src/base/chapter_1.md', 'book/en/src/base/chapter_1.md',
         'docs/environment.md', 'docs/environment.zh.md']]
+environment_docs = set(docs)
+docs += sorted((ROOT / 'book/src/concurrency').glob('*.md'))
+docs += sorted((ROOT / 'book/en/src/concurrency').glob('*.md'))
+docs += [ROOT / 'docs/concurrency.md', ROOT / 'book/src/SUMMARY.md', ROOT / 'book/en/src/SUMMARY.md']
 version = re.search(r'^XLINGS_VERSION=(.+)$', (ROOT / 'scripts/tool-versions.env').read_text(), re.M)[1]
 for doc in docs:
     text = doc.read_text(encoding='utf-8')
-    if not doc.name.startswith('README'):
+    if doc in environment_docs and not doc.name.startswith('README'):
         assert 'scripts/setup.' in text, f'Missing preparation command in {doc}'
-    assert 'd2x checker' in text
+    if doc in environment_docs:
+        assert 'd2x checker' in text
     assert 'tree/main/dslings' not in text, f'Obsolete code link in {doc}'
     if 'chapter_1' in doc.name:
         assert version in text, f'Installer version differs in {doc}'
@@ -38,7 +43,8 @@ for doc in docs:
         target = doc.parent / unquote(link.split('#')[0])
         if target.suffix == '.html' and 'book/' in str(doc):
             output = ROOT / 'book/book'
-            page = output / ('en/base' if '/en/' in str(doc) else 'base')
+            source = ROOT / ('book/en/src' if '/en/' in str(doc) else 'book/src')
+            page = output / ('en' if '/en/' in str(doc) else '') / doc.parent.relative_to(source)
             relative = (page / unquote(link.split('#')[0])).resolve().relative_to(output)
             if relative.parts[0] == 'en':
                 target = ROOT / 'book/en/src' / Path(*relative.parts[1:])

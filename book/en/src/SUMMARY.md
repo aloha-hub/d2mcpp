@@ -81,6 +81,20 @@
 - [Numeric Literals (translation pending)](./cpp17/10-numeric-literals.md)
 - [explicit operator bool (translation pending)](./cpp17/11-explicit-bool.md)
 
+# Concurrency in practice
+
+- [Roadmap and a first concurrent program](./concurrency/00-overview.md)
+- [Thread ownership and lifetime](./concurrency/01-thread-management.md)
+- [Shared data, locks, and invariants](./concurrency/02-shared-data.md)
+- [Condition variables, futures, and deadlines](./concurrency/03-synchronization.md)
+- [The memory model and atomics](./concurrency/04-memory-model.md)
+- [A bounded queue with backpressure and close](./concurrency/05-lock-based-queue.md)
+- [Nonblocking foundations: an SPSC ring](./concurrency/06-lock-free-spsc.md)
+- [Partitioning, local reduction, and performance](./concurrency/07-concurrent-design.md)
+- [A thread pool with futures and draining shutdown](./concurrency/08-thread-pool.md)
+- [Execution policies and parallel reduction](./concurrency/09-parallel-algorithms.md)
+- [Testing logical races and debugging](./concurrency/10-testing-debugging.md)
+
 # Additional Resources
 
 - [Changelog](changelog.md)

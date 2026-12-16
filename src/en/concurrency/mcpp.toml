@@ -1,0 +1,8 @@
+# Independent concurrency exercises; compiler standard matches reference answers.
+[package]
+name = "concurrency-en"
+version = "0.1.0"
+standard = "c++23"
+
+[dependencies]
+d2x = { path = "../../../d2x" }

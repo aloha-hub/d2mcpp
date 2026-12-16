@@ -8,6 +8,8 @@
 
 # 并发用 atomic, 特殊内存才用 volatile
 
+> For a structured learning path, open [Concurrency in practice](../concurrency/00-overview.md).
+
 > **Translation pending / 待翻译**
 >
 > 中文原版见 [并发用 atomic, 特殊内存才用 volatile](../../cpp11/41-atomic-vs-volatile.html)。
