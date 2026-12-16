@@ -47,6 +47,7 @@ constexpr int sum = a + 2 + 3;  // 编译期就算好
 
 默认写一个普通的 `Vector` 类, 它**不是**字面值类型, 也就没法在 constexpr 上下文里使用
 
+<!-- cpp-check: std=c++11 expect=fail diagnostic="literal|constexpr|constant" -->
 ```cpp
 struct Vector {
     int x, y;
@@ -58,6 +59,7 @@ constexpr Vector v{1, 2}; // 错误: Vector 没有 constexpr 构造函数
 
 只要把构造函数标记为 `constexpr`, 就把 `Vector` 升级成了字面值类型, 可以放进 constexpr 函数里做编译期组合
 
+<!-- cpp-check: std=c++11 -->
 ```cpp
 struct Vector {
     int x, y;
@@ -71,11 +73,15 @@ constexpr Vector add(const Vector& a, const Vector& b) {
 constexpr Vector v1{1, 2}, v2{2, 3};
 constexpr Vector v3 = add(v1, v2); // 编译期就算出 {3, 5}
 ```
+<!-- cpp-check-after:
+static_assert(v3.x == 3 && v3.y == 5, "literal class arithmetic");
+-->
 
 ### 字面值类型 + constexpr 函数 = 编译期就能算的小型计算
 
 把字面值类型和 constexpr 函数结合起来, 可以把过去只能写在运行时的 "小型业务逻辑" 整体迁移到编译期. 例如下面把字符串拆成数组 / 把数组求和都在编译期完成
 
+<!-- cpp-check: std=c++14 reject=c++11 headers=array -->
 ```cpp
 constexpr std::array<int, 3> to_array(const char *str) {
     return { str[0] - '0', str[1] - '0', str[2] - '0' };
@@ -84,6 +90,9 @@ constexpr std::array<int, 3> to_array(const char *str) {
 constexpr auto arr = to_array("123");
 constexpr int sum  = arr[0] + arr[1] + arr[2]; // C++14 起：array 的 const operator[] 可 constexpr
 ```
+<!-- cpp-check-after:
+static_assert(sum == 6, "constexpr array indexing");
+-->
 
 ### 用户自定义字面值 - operator"" _suffix
 

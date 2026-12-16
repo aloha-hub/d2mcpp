@@ -45,13 +45,20 @@ public:
 
 而用这个特性, 可以通过`using ObjectBase::ObjectBase;`直接继承基类中的构造函数, 避免这个手动转发的过程
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
+class ObjectBase { public: explicit ObjectBase(int) {} explicit ObjectBase(double) {} };
+
 class MyObject : public ObjectBase {
 public:
     using ObjectBase::ObjectBase;
     //...
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_constructible<MyObject, int>::value, "inherited int constructor");
+static_assert(std::is_constructible<MyObject, double>::value, "inherited double constructor");
+-->
 
 这里需要注意的是, **构造函数继承** 的编译期隐式代码生成, 不仅仅是对构造函数的"单纯"复制, 而且在派生类中还有类似"自动重命名的效果 `ObjectBase` -> `MyObject` "。即:
 

@@ -36,6 +36,7 @@
 
 ### 用 cbegin / cend
 
+<!-- cpp-check: std=c++11 headers=vector,algorithm,type_traits scope=main mode=run -->
 ```cpp
 std::vector<int> values { 1983, 2003, 2011 };
 
@@ -44,6 +45,10 @@ auto it = std::find(values.cbegin(), values.cend(), 2003);
 *it;          // 2003
 // *it = 9999;   // 错误: const_iterator 不能修改元素
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(it), std::vector<int>::const_iterator>::value, "const iterator");
+return it == values.cend() || *it != 2003;
+-->
 
 注意 `values` 是**非 const** 的, 但我们依然可以直接拿到 `const_iterator` —— C++98 也可用 vector<int>::const_iterator it = values.begin();，C++11 的成员 cbegin 让表达只读意图更直接
 

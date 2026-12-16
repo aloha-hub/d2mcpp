@@ -32,6 +32,7 @@ C++14 的泛型 lambda 让参数可以用 `auto`, 而 `auto` 同样可以用在*
 
 ### 变参求和
 
+<!-- cpp-check: std=c++17 reject=c++14 scope=main mode=run -->
 ```cpp
 auto sum = [](auto... xs) {
     return (xs + ... + 0);     // 二元折叠, 空包时结果为 0
@@ -41,6 +42,9 @@ sum(1, 2, 3);       // 6
 sum(1.5, 2.5);      // 4.0
 sum();              // 0
 ```
+<!-- cpp-check-after:
+return sum() != 0 || sum(1, 2, 3) != 6 || sum(1.5, 2.5) != 4.0;
+-->
 
 `(xs + ... + 0)` 是折叠表达式(C++17 引入；必须在 C++17 或更新标准模式下使用 —— 见下方「注意事项」). 末尾的 `+ 0` 是不可省略的: 没有它就无法处理空参数包
 
@@ -129,6 +133,7 @@ auto _Construct_fn = [this](auto&&... _Args_) {
 
 严格说, `(xs + ... + 0)` 这个语法是 **C++17** 引入的折叠表达式。C++14 的变参 lambda 本身合法, 但展开参数包必须用递归或 `std::initializer_list` 技巧:
 
+<!-- cpp-check: std=c++14 headers=type_traits,initializer_list mode=run -->
 ```cpp
 // C++14 展开参数包的经典技巧
 auto sum = [](auto... xs) {
@@ -137,6 +142,9 @@ auto sum = [](auto... xs) {
     return total;
 };
 ```
+<!-- cpp-check-after:
+int main() { return sum() != 0 || sum(1, 2, 3) != 6 || sum(1.5, 2.5) != 4.0; }
+-->
 
 本课练习以 c++23 编译, 所以直接写折叠表达式没有障碍 —— 但要知道**历史上**变参 lambda 比折叠表达式早一个标准, 那时候展开包是件挺啰嗦的事
 

@@ -106,6 +106,7 @@ cv.notify_one();         // 第 2 步
 
 这里传的信息是「事件发生了」—— 没有数据, 所以用 `void`:
 
+<!-- cpp-check: std=c++11 headers=future scope=main mode=run -->
 ```cpp
 std::promise<void> p;
 
@@ -115,6 +116,14 @@ p.set_value();                       // 写入信号
 // 反应任务
 p.get_future().wait();               // 阻塞等待信号
 ```
+<!-- cpp-check-after:
+std::promise<void> failed;
+auto failure = failed.get_future();
+failed.set_exception(std::make_exception_ptr(42));
+failure.wait(); // 就绪不等于成功，wait 不重抛
+try { failure.get(); } catch (int error) { return error != 42; }
+return 1;
+-->
 
 优点:
 

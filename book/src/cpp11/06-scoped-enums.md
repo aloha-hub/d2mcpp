@@ -35,6 +35,7 @@ scoped enum (`enum class` / `enum struct`) 是 C++11 引入的强类型枚举, �
 
 `enum class` 是 scoped enum 的关键字组合 (`enum struct` 等价), 在传统 `enum` 后面加 `class` 即可
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 enum class Color {
     RED,
@@ -49,6 +50,10 @@ enum class Fruit {
     ORANGE // 和 Color::ORANGE 同名也没关系, 各自有独立作用域
 };
 ```
+<!-- cpp-check-after:
+static_assert(!std::is_convertible<Color, int>::value, "scoped enum");
+static_assert(std::is_same<std::underlying_type<Color>::type, int>::value, "default underlying type");
+-->
 
 如果换成传统 enum, 上面这两份定义放在同一作用域里就会因为 `ORANGE` 重复定义而编译失败
 

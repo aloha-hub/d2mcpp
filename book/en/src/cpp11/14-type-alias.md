@@ -100,13 +100,13 @@ int main() {
     Vec<int> numbers = {1, 2, 3};
     Vec3<float> v3 = {1.0f, 2.0f, 3.0f};
     Vec4<float> v4 = {1.0f, 2.0f, 3.0f, 4.0f};
-    Heap<int> minHeap;
-    Heap<int, std::greater<int>> maxHeap;
+    Heap<int> maxHeap;
+    Heap<int, std::greater<int>> minHeap;
     return 0;
 }
 ```
 
-In addition to creating aliases for complex types, it also supports creating aliases for template types, and through template parameters, it can control the parameters/properties of the original template type - default parameters, allocator types, length, comparators, etc. In the above code, we created dynamic Vec type aliases; also created fixed-length `Vec3`, `Vec4` type aliases for special scenarios (vector, matrix calculations) by specifying length; and used template parameter defaults to create `Heap` type, using `vector` as the underlying data structure by default, supporting default min-heap, and setting max-heap by specifying template parameters.
+In addition to creating aliases for complex types, it also supports creating aliases for template types, and through template parameters, it can control the parameters/properties of the original template type - default parameters, allocator types, length, comparators, etc. In the above code, we created dynamic Vec type aliases; also created fixed-length `Vec3`, `Vec4` type aliases for special scenarios (vector, matrix calculations) by specifying length; and used template parameter defaults to create `Heap` type, using `vector` as the underlying data structure by default, providing a max-heap by default and a min-heap with the greater comparator.
 
 ### Standard Library _t Style Templates
 

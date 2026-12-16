@@ -32,15 +32,19 @@ C++17 允许把非类型模板参数写成 `template<auto N>`, 让参数的类�
 
 ### 基本形态
 
+<!-- cpp-check: std=c++17 reject=c++14 headers=type_traits -->
 ```cpp
 template<auto N>
 struct Fixed {
     static constexpr auto value = N;
 };
 
-Fixed<42>::value;      // 42, 类型 const int
-Fixed<'a'>::value;     // 'a', 类型 const char(不是 int!)
+static_assert(Fixed<42>::value == 42);      // 42, 类型 const int
+static_assert(Fixed<'a'>::value == 'a');     // 'a', 类型 const char(不是 int!)
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(Fixed<'a'>::value), const char>::value, "auto NTTP preserves char");
+-->
 
 注意 `value` 的类型是 `const char` 而不是 `const int` —— 这正是 `auto` 保留了实参静态类型的结果
 

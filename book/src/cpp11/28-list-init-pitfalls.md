@@ -33,6 +33,7 @@
 
 ### 一个例子看清差别
 
+<!-- cpp-check: std=c++11 headers=initializer_list mode=run -->
 ```cpp
 class Widget {
     int count_;
@@ -47,6 +48,9 @@ Widget w1(10);      // count == 10  —— 走普通构造
 Widget w2{10};      // count == 1   —— 走 initializer_list!
 Widget w3{10, 20};  // count == 2   —— 走 initializer_list
 ```
+<!-- cpp-check-after:
+int main() { Widget empty{}; return w1.count() != 10 || w2.count() != 1 || w3.count() != 2 || empty.count() != 0; }
+-->
 
 `w2{10}` 最反直觉: 明明只有一个值, 却走了 `initializer_list` 版本, 于是 `count` 变成了「元素个数」= 1, 而不是 10
 

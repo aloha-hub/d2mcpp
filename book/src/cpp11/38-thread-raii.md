@@ -66,6 +66,7 @@ void doWork() {
 
 C++11/14/17 可按策略编写包装器；C++20 已提供自动请求停止并 join 的 std::jthread。下面演示旧标准下的 join/detach 策略:
 
+<!-- cpp-check: std=c++11 headers=thread,utility,type_traits,stdexcept mode=run -->
 ```cpp
 class ThreadRAII {
 public:
@@ -97,6 +98,18 @@ private:
     std::thread t_;                           // 在 action_ 初始化之后构造，成员逆序销毁
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_move_constructible<ThreadRAII>::value, "move construction");
+static_assert(!std::is_move_assignable<ThreadRAII>::value, "no unsafe default assignment");
+int main() {
+    bool finished = false;
+    try {
+        ThreadRAII guard(std::thread([&] { finished = true; }), ThreadRAII::DtorAction::join);
+        throw std::runtime_error("interrupt");
+    } catch (const std::runtime_error&) {}
+    return !finished; // join 与线程完成建立同步
+}
+-->
 
 在不自我 join、线程能正常结束且借用对象生命周期满足要求时，可让异常路径也完成等待:
 

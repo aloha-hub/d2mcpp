@@ -32,9 +32,29 @@ C++17 允许在变量声明上加 `inline`, 让同一个变量可以在多个翻
 
 ### 头文件里的全局变量
 
+<!-- cpp-check: std=c++17 mode=run files=split -->
 ```cpp
-// config.h  (C++17)
-inline int global_counter = 0;
+// file: counters.hpp
+#pragma once
+inline int global_counter = 0; // 跨翻译单元同一实体
+static inline int per_unit = 0; // 内部链接，各自一份
+
+// file: first.cpp
+#include "counters.hpp"
+int* first_shared() { return &global_counter; }
+int* first_private() { return &per_unit; }
+
+// file: second.cpp
+#include "counters.hpp"
+int* second_shared() { return &global_counter; }
+int* second_private() { return &per_unit; }
+
+// file: main.cpp
+int* first_shared(); int* first_private();
+int* second_shared(); int* second_private();
+int main() {
+    return first_shared() != second_shared() || first_private() == second_private();
+}
 ```
 
 每个包含 `config.h` 的 TU 都能看到 `global_counter`, 链接后只有一份. C++14 里只能写成 `extern int global_counter;` 加一个 `.cpp` 定义

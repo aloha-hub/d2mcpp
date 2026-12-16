@@ -179,6 +179,7 @@ int main() {
 
 bool b = nullptr; 不合法；bool b(nullptr); 直接初始化合法。下面 if(ptr) 展示的是指针类型到 bool 的转换，不应据此推断 nullptr_t 能用于任意隐式 bool 转换：
 
+<!-- cpp-check: std=c++11 scope=main mode=run -->
 ```cpp
 int* ptr = nullptr;
 
@@ -189,6 +190,16 @@ if (ptr) { // 等价于 if (ptr != nullptr)
 }
 
 bool isEmpty = (ptr == nullptr);  // true
+```
+<!-- cpp-check-after:
+return !isEmpty;
+-->
+
+复制初始化与直接初始化的区别也可以让编译器确认：下面的复制初始化应失败。
+
+<!-- cpp-check: std=c++11 expect=fail diagnostic="convert|initializ" -->
+```cpp
+bool invalid = nullptr;
 ```
 
 ## 三、练习代码

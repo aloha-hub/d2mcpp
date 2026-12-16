@@ -32,6 +32,7 @@
 
 ### 声明与使用
 
+<!-- cpp-check: std=c++14 reject=c++11 headers=type_traits -->
 ```cpp
 template<typename T>
 constexpr T pi = static_cast<T>(3.14159265358979323846);
@@ -39,6 +40,10 @@ constexpr T pi = static_cast<T>(3.14159265358979323846);
 double d = pi<double>;     // 3.14159...
 float  f = pi<float>;      // 精度较低的那一份
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(pi<double>), const double>::value, "typed constant");
+static_assert(pi<int> == 3, "independent specialization");
+-->
 
 每种类型实参实例化出**一个独立的常量**, `pi<float>` 和 `pi<double>` 是两个不同的对象, 各自有自己的精度
 

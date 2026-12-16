@@ -51,13 +51,14 @@ Object obj2 { obj1 };       // 拷贝构造
 
 一般传统的初始化方法, 是默认C语言隐式类型转换规则风格. 例如, 用`double`类型初始化`int`类型变量的时候会自动丢掉小数位. 而列表初始化会增加额外的编译期类型检查来避免隐式类型转换和精度丢失问题. 在现代C++中, 除非有意的需要这种隐式类型转换, 大多数时候使用列表初始化是更好的选择
 
+<!-- cpp-check: std=c++11 expect=fail scope=main diagnostic="narrow" -->
 ```cpp
 int a = 3.3; // ok
-int a = { 3.3 }; // error
+int narrowed_a = { 3.3 }; // error
 
 constexpr double b { 3.3 }; // ok
 int c(b); // ok -> 3
-int c { b }; // error: 类型不匹配
+int narrowed_c { b }; // error: 类型不匹配
 ```
 
 数组初始化中的窄化检查
@@ -87,6 +88,7 @@ std::vector<int> v2 {1, 2, 3, 4, 3};
 
 并且, 可以通过`std::initializer_list`让我们的自定义类型也能支持这种**不定长**的列表初始化方式
 
+<!-- cpp-check: std=c++11 headers=initializer_list,type_traits -->
 ```cpp
 class MyVector {
 public:
@@ -98,6 +100,9 @@ public:
     }
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_constructible<MyVector, std::initializer_list<int>>::value, "list constructor");
+-->
 
 ```cpp
 MyVector v1 {1, 2, 3};

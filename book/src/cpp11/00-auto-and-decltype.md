@@ -35,12 +35,17 @@ auto 和 decltype 是C++11引入的强有力的**类型自动推导**工具. 不
 
 > 充当类型占位符, 辅助变量的定义或声明。使用auto时变量必须要初始化, decltype可以不用初始化
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 int b = 2;
 auto b1 = b;
 decltype(b) b2 = b;
 decltype(b) b3; // 可以不用初始化
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(b1), int>::value, "auto value type");
+static_assert(std::is_same<decltype(b2), int>::value, "decltype declared type");
+-->
 
 ### 表达式类型推导
 

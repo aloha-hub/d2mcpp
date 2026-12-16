@@ -47,6 +47,7 @@ constexpr int factorial_cxx11(int n) {
 
 ### C++14: 直接写循环
 
+<!-- cpp-check: std=c++14 reject=c++11 -->
 ```cpp
 constexpr int factorial_cxx14(int n) {
     auto result = 1;                      // 局部变量
@@ -56,6 +57,9 @@ constexpr int factorial_cxx14(int n) {
     return result;
 }
 ```
+<!-- cpp-check-after:
+static_assert(factorial_cxx14(5) == 120, "constexpr loop");
+-->
 
 两者结果完全一致, 但后者对读者友好得多。这是本课最核心的对比
 
@@ -86,6 +90,7 @@ static_assert(factorial_cxx14(5) == 120, "编译期算出 5! == 120");
 
 显式标注 constexpr 的 lambda 和满足条件时隐含 constexpr 的 operator() 都始于 C++17。下面不是 C++14 语法:
 
+<!-- cpp-check: std=c++17 reject=c++14 -->
 ```cpp
 auto f = [](int n) constexpr {
     int s = 0;
@@ -93,6 +98,9 @@ auto f = [](int n) constexpr {
     return s;
 };
 ```
+<!-- cpp-check-after:
+static_assert(f(4) == 10, "constexpr lambda");
+-->
 
 C++17 之后这个 `constexpr` 可以省略, 见 [constexpr lambda](../cpp17/09-constexpr-lambda.md)
 

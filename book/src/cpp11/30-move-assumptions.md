@@ -30,6 +30,7 @@
 
 ### 类型可能压根没有移动操作
 
+<!-- cpp-check: std=c++11 headers=string,utility,type_traits scope=main -->
 ```cpp
 struct NoMove {
     std::string s;
@@ -40,6 +41,10 @@ NoMove a;
 NoMove b = std::move(a);  // 实际调用的是拷贝构造
 a.s;                      // 仍然完好
 ```
+<!-- cpp-check-after:
+static_assert(std::is_copy_constructible<NoMove>::value, "copy available");
+static_assert(std::is_move_constructible<NoMove>::value, "trait does not prove a move member");
+-->
 
 应检查特殊成员声明，并用构造/赋值日志确认操作；源对象是否改变不能可靠区分拷贝和移动。is_move_constructible 只判断能否从右值构造。详见 [特殊成员函数的生成规则](./26-special-member-generation.md)
 

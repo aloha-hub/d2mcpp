@@ -37,6 +37,7 @@ C++11 给「特殊成员函数」的自动生成规则改了一大圈: 新增了
 
 ### 规则一: 声明移动操作 → 拷贝操作被 delete
 
+<!-- cpp-check: std=c++17 headers=string,type_traits -->
 ```cpp
 struct MoveOnly {
     std::string s;
@@ -44,19 +45,23 @@ struct MoveOnly {
     MoveOnly(MoveOnly&&) = default;    // 只声明了移动构造
 };
 
-std::is_copy_constructible_v<MoveOnly>;   // false —— 拷贝构造被隐式删除
+static_assert(!std::is_copy_constructible_v<MoveOnly>);   // false —— 拷贝构造被隐式删除
 ```
 
 注意是 **delete** 而不是「不生成」: 一旦你显式调用拷贝, 会得到明确的编译错误, 而不是找不到函数的怪异报错
 
 ### 规则二: 声明析构 → 移动操作不生成
 
+<!-- cpp-check: std=c++11 headers=string,type_traits -->
 ```cpp
 struct WithDtor {
     std::string s;
     ~WithDtor() {}      // 只加了一个析构
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_move_constructible<WithDtor>::value, "copy may accept a right value");
+-->
 
 此时 `WithDtor` 的移动构造**不再生成**。但关键在于: 它**没有**被 delete, 而是不存在 —— 于是 `std::move` 会退回到拷贝
 

@@ -83,6 +83,7 @@ math::square(5);      // 25
 
 版本化命名空间常用 `inline namespace v1 { ... }`. 嵌套写法同样适用:
 
+<!-- cpp-check: std=c++17 mode=run -->
 ```cpp
 namespace mcpp {
     inline namespace v1 {
@@ -90,6 +91,9 @@ namespace mcpp {
     }
 }
 ```
+<!-- cpp-check-after:
+int main() { return mcpp::f() != 1; }
+-->
 
 `inline` 语义不受嵌套简写影响 —— 仍然是「内联命名空间的成员可以直接在外层访问」
 

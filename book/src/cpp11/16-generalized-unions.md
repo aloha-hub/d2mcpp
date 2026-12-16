@@ -46,7 +46,7 @@ union S {
 
 下面是 C++11 教学实现，外层标记记录当前活跃成员。先构造待用 vector，再销毁字符串并原位构造 vector；不能在尚未构造的 vector 上直接调用赋值。
 
-<!-- cpp-check: std=c++11 expect=pass -->
+<!-- cpp-check: std=c++11 mode=run -->
 ```cpp
 #include <new>
 #include <string>
@@ -80,6 +80,9 @@ public:
     }
 };
 ```
+<!-- cpp-check-after:
+int main() { Value value; value.set_numbers({1, 2}); value.set_numbers({3}); }
+-->
 
 联合体不会自动替你调用旧活跃非平凡成员的析构，空的 union 析构也不会释放字符串或 vector 资源。这里的拷贝被禁用；若要支持拷贝/移动，还需按活跃标记分别实现。一般业务代码可优先用 C++17 的 std::variant 来封装这些职责。
 

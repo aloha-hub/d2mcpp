@@ -58,6 +58,7 @@ Buffer b = std::move(a); // 这里 std::move(a) 只是把 a 转成 Buffer&&,
 
 二者的签名固定为接收一个本类型的右值引用 `T&&`. 标准做法是: **把源对象的资源指针偷过来, 再把源对象那边置空**, 这样析构两次也不会重复释放
 
+<!-- cpp-check: std=c++11 headers=utility,type_traits mode=run -->
 ```cpp
 struct Buffer {
     int *data;
@@ -84,6 +85,10 @@ struct Buffer {
     }
 };
 ```
+<!-- cpp-check-after:
+static_assert(!std::is_copy_constructible<Buffer>::value, "move disables implicit copy");
+int main() { Buffer a; auto* storage = a.data; Buffer b(std::move(a)); return a.data != nullptr || b.data != storage || b.data[1] != 1; }
+-->
 
 注意三个细节
 

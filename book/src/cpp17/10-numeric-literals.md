@@ -32,6 +32,7 @@ C++14 引入了二进制字面量 `0b1010` 和数字分隔符 `1'000'000`. 两�
 
 ### 二进制字面量
 
+<!-- cpp-check: std=c++14 reject=c++11 scope=main mode=run -->
 ```cpp
 int flags = 0b101;      // == 5
 
@@ -39,6 +40,10 @@ constexpr int READ    = 0b001;   // 1
 constexpr int WRITE   = 0b010;   // 2
 constexpr int EXECUTE = 0b100;   // 4
 ```
+<!-- cpp-check-after:
+static_assert((READ | EXECUTE) == 5, "bit flags");
+return flags != 5 || WRITE != 2;
+-->
 
 位标志用二进制写, 一眼就能看出哪一位是哪个权限 —— 用十进制或十六进制都需要脑内转换
 

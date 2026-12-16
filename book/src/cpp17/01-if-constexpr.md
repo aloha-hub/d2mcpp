@@ -32,6 +32,7 @@
 
 ### 按类型选择实现
 
+<!-- cpp-check: std=c++17 reject=c++14 headers=cstddef,type_traits,string,vector mode=run -->
 ```cpp
 template<typename T>
 std::size_t describe(const T& x) {
@@ -42,9 +43,12 @@ std::size_t describe(const T& x) {
     }
 }
 
+int main() {
 describe(42);                        // 1
 describe(std::string("hello"));      // 5
 describe(std::vector<int>{1,2,3});   // 3
+return describe(42) != 1 || describe(std::string("hello")) != 5 || describe(std::vector<int>{1, 2, 3}) != 3;
+}
 ```
 
 如果把 `if constexpr` 换成 `if`, 第一次调用 `describe(42)` 就会编译失败 —— 因为 `int` 没有 `.size()`

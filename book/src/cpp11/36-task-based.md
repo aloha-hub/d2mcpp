@@ -65,12 +65,14 @@ std::thread t(risky);      // 任务抛异常 → 整个程序终止
 
 而基于任务的版本, 异常会被捕获并存入共享状态, 直到 `get()` 时才重新抛出:
 
+<!-- cpp-check: std=c++11 headers=future,stdexcept mode=run -->
 ```cpp
-auto fut = std::async(risky);
-try {
-    fut.get();             // 异常在这里重新抛出
-} catch (const std::runtime_error& e) {
-    // 可以正常处理
+int risky() { throw std::runtime_error("boom"); }
+int main() {
+    auto fut = std::async(std::launch::async, risky);
+    try { fut.get(); }
+    catch (const std::runtime_error&) { return 0; }
+    return 1; // 必须观察到保存的异常
 }
 ```
 

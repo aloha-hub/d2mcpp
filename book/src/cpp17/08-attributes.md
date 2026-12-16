@@ -146,17 +146,21 @@ MSVC STL 内部把 `[[nodiscard]]` 包成了宏 `_NODISCARD`, 以便在不同编
 
 如果某个类型被标记为 `[[nodiscard]]`, 丢弃按值返回该类型的函数调用结果时也鼓励产生诊断；仅返回该类型的引用不自动受这条类型属性规则约束，函数自身可另外标 nodiscard:
 
-<!-- cpp-check: std=c++17 expect=pass -->
+<!-- cpp-check: std=c++17 headers=type_traits -->
 ```cpp
 struct [[nodiscard]] Error { int code; };
 
 Error may_fail();     // 这里的返回值也不能忽略
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(may_fail()), Error>::value, "result type");
+-->
 
 标记在某类型上时要考虑这个连锁效应, 通常只对「纯错误/状态类型」这样做
 
 ### 位置放错会被忽略
 
+<!-- cpp-check: std=c++17 expect=fail diagnostic="attribute" -->
 ```cpp
 int [[nodiscard]] f();     // 属性位置无效；可能直接报错，不能依赖它只警告后忽略
 [[nodiscard]] int f();     // 正确

@@ -11,6 +11,10 @@ on:
     paths:
       - "book/src/**"
       - "book/en/src/**"
+      - "scripts/ci/doc-examples.py"
+      - "scripts/ci/test_doc_examples.py"
+      - "docs/documentation-testing.md"
+      - ".github/workflows/online-ebook.yml"
 
   pull_request:
     paths:
@@ -37,8 +41,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  doc-examples:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc
+            compiler: g++
+          - name: clang
+            compiler: clang++
+    env:
+      CXX: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test documentation checker
+        run: python3 -m unittest discover -s scripts/ci -p 'test_doc_examples.py'
+      - name: Check chapter examples in their stated standard and C++23
+        run: python3 scripts/ci/doc-examples.py --report doc-examples.json
+      - name: Save documentation coverage and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: doc-examples-${{ matrix.name }}
+          path: doc-examples.json
+
   # Build job
   build:
+    needs: doc-examples
     runs-on: ubuntu-latest
 
     defaults:
@@ -50,9 +80,6 @@ jobs:
 
       - name: Validate course and documentation links
         run: python3 ../scripts/ci/check-project.py
-
-      - name: Compile marked documentation examples
-        run: python3 ../scripts/ci/doc-examples.py
 
       - name: Install the shared xlings baseline
         run: bash ../scripts/install-xlings.sh

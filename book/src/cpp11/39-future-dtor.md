@@ -85,14 +85,19 @@ futures.clear();      // 这里可能逐个 block!
 
 一个确定的例外: 用 `std::packaged_task` 创建的共享状态, 析构**绝不会** block:
 
+<!-- cpp-check: std=c++11 headers=future,thread,utility mode=run -->
 ```cpp
+int compute() { return 42; }
+int main() {
 std::packaged_task<int()> pt(compute);
 auto fut = pt.get_future();       // 共享状态来自 packaged_task
 
 std::thread t(std::move(pt));
 // ... 
 t.join();
-fut.get();                        // 取结果
+return fut.get() != 42;                        // 取结果
+
+}
 ```
 
 因为条件 1 不满足。而且此时线程的 join 已经由你显式处理(或由 `ThreadRAII` 处理), 所以也不存在「线程没人管」的问题

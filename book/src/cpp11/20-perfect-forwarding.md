@@ -74,12 +74,17 @@ relay_good(a);      // "lvalue"
 
 ### auto&& 同样是转发引用
 
+<!-- cpp-check: std=c++11 headers=type_traits scope=main -->
 ```cpp
 int a = 1;
 
 auto&& r1 = a;      // int&
 auto&& r2 = 2;      // int&&
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(r1), int&>::value, "lvalue collapse");
+static_assert(std::is_same<decltype(r2), int&&>::value, "rvalue binding");
+-->
 
 `auto&&` 与 `T&&` 遵循同一套推导规则, 在泛型代码里经常用来「绑住任意值类别」
 

@@ -25,6 +25,7 @@
 
 ## 一、atomic 保证原子性
 
+<!-- cpp-check: std=c++11 headers=atomic scope=main mode=run -->
 ```cpp
 std::atomic<int> ai{0};
 
@@ -32,6 +33,9 @@ ai = 10;         // 原子写
 int v = ai;      // 原子读
 ++ai;            // 原子的读-改-写(RMW)
 ```
+<!-- cpp-check-after:
+return v != 10 || ai.load() != 11;
+-->
 
 任何时刻其他线程读取 `ai`, 只可能看到 0、10、11 之一, 不会是「中间状态」
 
@@ -90,22 +94,26 @@ std::atomic<int> counter{0};
 
 这是比原子性更容易被忽略的能力。
 
+<!-- cpp-check: std=c++11 headers=atomic,thread mode=run -->
 ```cpp
 std::atomic<bool> ready{false};
 int data = 0;
 
-// 生产者
-data = 42;            // 步骤 1
-ready = true;         // 步骤 2
-
-// 消费者
-while (!ready) { }
-use(data);            // 一定看到 42
+int main() {
+    std::thread producer([] {
+        data = 42;
+        ready.store(true, std::memory_order_release); // 发布数据
+    });
+    while (!ready.load(std::memory_order_acquire)) { std::this_thread::yield(); }
+    int observed = data; // 读到发布值后，写 data 的操作已与这里建立同步
+    producer.join();
+    return observed != 42;
+}
 ```
 
 编译器看到的是「两个无关的赋值」, **理论上可以重排**。底层硬件也可能重排。若 `ready` 不是 `atomic`, 消费者可能在 `data = 42` 生效之前就看到 `ready == true`, 而对普通 ready/data 的无同步并发访问会形成数据竞争；不能仅按一种可能的指令重排解释其结果
 
-这里默认使用 seq_cst。若显式优化内存序，发布普通数据通常需要 release store 与读到该发布值的 acquire load 配对；relaxed 写本身不发布前面的普通数据。原子性与跨对象同步要分别说明。
+原子操作默认使用 seq_cst；上例显式使用 release store 与读到该发布值的 acquire load 配对发布普通数据。relaxed 写本身不发布前面的普通数据。原子性与跨对象同步要分别说明。
 
 `volatile` **不提供**这种跨线程的顺序保证(它只约束编译器对该变量的访问方式)
 

@@ -33,6 +33,7 @@
 
 判断一个表达式是左值还是右值, 按表达式的语法和类型规则判断；下面是最常见的变量名与算术表达式对比
 
+<!-- cpp-check: std=c++11 headers=type_traits scope=main mode=run -->
 ```cpp
 int a = 1;        // a 是左值
 int b = a + 1;    // a + 1 是右值 (没有名字, 临时计算结果)
@@ -43,6 +44,10 @@ int b = a + 1;    // a + 1 是右值 (没有名字, 临时计算结果)
 int &lref  = a;       // ok: 左值引用绑定左值
 // int &lref2 = a + 1; // 错误: 普通左值引用不能绑定右值
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(lref), int&>::value, "lvalue reference");
+return &lref != &a || b != 2;
+-->
 
 ### 右值引用的声明和绑定
 
@@ -106,6 +111,26 @@ int main() {
 ```
 
 如果换成 `const Object &objRef = Object();`, 生命周期同样会延长, 但 `objRef.data = 1;` 这一行就编译失败了 — 这是 `const T&` 和 `T&&` 在这个场景下最直观的区别
+
+下面只查询存活计数，比较两种绑定的析构时机；不访问已经销毁的对象：
+
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <utility>
+struct Lifetime {
+    static int alive;
+    Lifetime() { ++alive; }
+    ~Lifetime() { --alive; }
+};
+int Lifetime::alive = 0;
+int main() {
+    { Lifetime&& direct = Lifetime{}; if (Lifetime::alive != 1) return 1; }
+    if (Lifetime::alive != 0) return 2;
+    { Lifetime&& borrowed = std::move(Lifetime{});
+      if (Lifetime::alive != 0) return 3; } // 不访问 borrowed 指向的对象
+    return Lifetime::alive != 0;
+}
+```
 
 ## 二、注意事项
 

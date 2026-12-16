@@ -41,26 +41,34 @@
 
 ### 求和
 
+<!-- cpp-check: std=c++17 reject=c++14 mode=run -->
 ```cpp
 template<typename... Ts>
 auto sum(Ts... xs) {
     return (xs + ... + 0);      // 二元右折叠, 初值 0
 }
 
+int main() {
 sum(1, 2, 3);      // 6
 sum();             // 0  ← 空包时返回初值
+return sum(1, 2, 3) != 6 || sum() != 0;
+}
 ```
 
 末尾的 `+ 0` 让空参数包也有意义。若写成一元形式 `(xs + ...)`, 空包调用会直接编译失败
 
 ### 逻辑判断
 
+<!-- cpp-check: std=c++17 mode=run -->
 ```cpp
 template<typename... Ts>
 bool all_true(Ts... bs) {
     return (bs && ...);          // 一元右折叠
 }
 ```
+<!-- cpp-check-after:
+int main() { return !all_true() || !all_true(true, true) || all_true(true, false); }
+-->
 
 一元折叠处理空包时使用运算符的**恒等元**: `&&` 得 `true`, `||` 得 `false`, 标准未为一元 `+` 折叠的空包规定结果, 这是它和二元折叠的关键差别
 

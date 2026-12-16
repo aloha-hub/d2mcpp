@@ -115,7 +115,7 @@ return [*this] { return value_; };       // 拷贝整个对象
 
 C++17 的 `[*this]` 按值捕获对象本身, 是「只想拿一份当前状态」时最安全的写法
 
-### C++20 禁止隐式捕获 this
+### C++20 弃用通过 [=] 隐式捕获 this
 
 C++20 起通过 [=] 隐式捕获 this 被弃用，通常仍能编译，编译器可能给出警告；不是该功能已被删除。这是一个明确的改进 —— 但也意味着旧代码需要调整
 
@@ -130,6 +130,19 @@ C++20 起通过 [=] 隐式捕获 this 被弃用，通常仍能编译，编译器
 | 只需此对象的当前内容 | `[*this]`(C++17) |
 | 需要对象本身(可能要调成员函数) | `[this]` |
 | 需要移动进闭包 | `[p = std::move(ptr)]`(C++14) |
+
+显式按值捕获可以使返回后的闭包独立持有这个整数：
+
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+auto make_filter(int divisor) {
+    return [divisor](int value) { return value % divisor == 0; };
+}
+int main() {
+    auto filter = make_filter(5); // 返回后仍持有 divisor 的值
+    return !filter(10) || filter(11);
+}
+```
 
 ### 需要移动或表达式初始化时, 只能用初始化捕获
 

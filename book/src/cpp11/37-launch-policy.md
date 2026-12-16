@@ -64,7 +64,11 @@ while (fut.wait_for(100ms) != std::future_status::ready) {
 
 先检查是否 deferred, 再进入等待循环:
 
+<!-- cpp-check: std=c++14 headers=future,chrono mode=run -->
 ```cpp
+using namespace std::chrono_literals;
+void f() {}
+int main() {
 auto fut = std::async(f);
 
 if (fut.wait_for(0s) == std::future_status::deferred) {
@@ -75,6 +79,8 @@ if (fut.wait_for(0s) == std::future_status::deferred) {
     while (fut.wait_for(100ms) != std::future_status::ready) {
         // 做别的事
     }
+}
+
 }
 ```
 
@@ -157,12 +163,12 @@ _NODISCARD future<_Invoke_result_t<decay_t<_Fty>, decay_t<_ArgTypes>...>> async(
 ### 不要用 wait_for 判断「还在跑」
 
 ```cpp
-if (fut.wait_for(0s) == std::future_status::timeout) {
+if (fut.valid() && fut.wait_for(0s) == std::future_status::timeout) {
     // 任务正在运行 —— 但这个判断在 deferred 下不成立
 }
 ```
 
-`deferred` 和 `timeout` 是两种不同状态, 必须分别处理
+`deferred` 和 `timeout` 是两种不同状态, 必须分别处理。get() 后 future 会失效，后续查询前还需确认 valid()；上面的短路条件避免对失效状态调用 wait_for。
 
 ### 线程局部存储的混乱
 

@@ -34,6 +34,7 @@
 
 被绑定的对象有三种形态: `pair` / `tuple` 这类 **tuple-like** 类型、**满足成员分解规则的类**、以及**数组**. 三者的绑定规则一致: **有几个部分, 就写几个名字**
 
+<!-- cpp-check: std=c++17 reject=c++14 headers=utility,string,tuple,type_traits scope=main mode=run -->
 ```cpp
 std::pair<int, std::string> user { 42, "momo" };
 auto [id, name] = user;      // id: int, name: std::string
@@ -44,6 +45,10 @@ auto [n, ratio, tag] = rec;  // 三个元素 → 三个名字
 int arr[3] { 10, 20, 30 };
 auto [a0, a1, a2] = arr;     // 数组长度 3 → 三个名字
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(id), int>::value, "pair binding type");
+return id != 42 || name != "momo" || n != 7 || a0 != 10 || a1 != 20 || a2 != 30;
+-->
 
 聚合结构体按**成员的声明顺序**一一对应:
 
@@ -165,6 +170,7 @@ C++17 没有省略绑定位置的语法。C++26 的无名变量/结构化绑定�
 
 ### 位域和引用成员可以分解
 
+<!-- cpp-check: std=c++17 headers=type_traits scope=main mode=run -->
 ```cpp
 struct S { unsigned bits : 3; int& ref; };
 int n = 1;
@@ -173,6 +179,10 @@ auto& [bits, ref] = s;
 bits = 3; // 修改位域；仍不能取 &bits
 ref = 4;  // 修改 n
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(ref), int&>::value, "reference member");
+return bits != 3 || n != 4;
+-->
 
 有用户提供构造函数的非聚合类，也可能满足成员分解要求；应检查成员可访问性、成员分布以及 tuple-like 协议等具体规则。
 

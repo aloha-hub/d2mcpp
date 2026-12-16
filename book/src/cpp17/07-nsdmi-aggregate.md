@@ -32,6 +32,7 @@
 
 ### 带默认值的聚合
 
+<!-- cpp-check: std=c++14 reject=c++11 mode=run -->
 ```cpp
 struct Config {
     int  width  = 800;
@@ -43,6 +44,9 @@ Config c1 {};              // 全部取默认值
 Config c2 { 1920 };        // width = 1920, 其余取默认值
 Config c3 { 1280, 1080 };  // width/height 覆盖, vsync 取默认
 ```
+<!-- cpp-check-after:
+int main() { return c1.width != 800 || c1.height != 600 || !c1.vsync || c2.width != 1920 || c2.height != 600 || c3.width != 1280 || c3.height != 1080; }
+-->
 
 这是本课的核心用法: 省略的成员自动取 NSDMI 的值。C++11 里这三行只有第一行能编译
 
@@ -59,6 +63,7 @@ Config ok   { 1920, 1080 };        // ok
 
 ### C++17: 带基类的聚合
 
+<!-- cpp-check: std=c++17 reject=c++14 mode=run -->
 ```cpp
 struct Extra {
     int id = 1;
@@ -70,6 +75,9 @@ struct Derived : Extra {
 
 Derived d { {}, 42 };      // 基类初始化器写 {} 表示取默认
 ```
+<!-- cpp-check-after:
+int main() { return d.id != 1 || d.value != 42; }
+-->
 
 C++17 之前, 有基类的类不是聚合, `Derived d { {}, 42 };` 无法编译。C++17 放宽后, 只要基类是 public 且非虚, 就可以这样写
 

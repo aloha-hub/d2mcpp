@@ -33,6 +33,7 @@
 
 > 支持有符号和无符号, 以及字面量后缀标识
 
+<!-- cpp-check: std=c++11 headers=type_traits,limits -->
 ```cpp
 // 有符号long long
 long long val1 = 1;
@@ -45,6 +46,11 @@ unsigned long long uVal1 = 1;
 auto longlong = 1LL;
 auto ulonglong = 1ULL;
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(longlong), long long>::value, "LL suffix");
+static_assert(std::is_same<decltype(ulonglong), unsigned long long>::value, "ULL suffix");
+static_assert(std::numeric_limits<long long>::digits >= 63, "minimum range");
+-->
 
 ### 大整数应用和边界值
 

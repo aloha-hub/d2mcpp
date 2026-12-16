@@ -83,6 +83,7 @@ int main() {
 
 > 为模板类型创建别名，增强泛型编程能力
 
+<!-- cpp-check: std=c++11 headers=vector,array,queue,functional,type_traits,tuple mode=run -->
 ```cpp
 // 别名模板
 template <typename T>
@@ -90,9 +91,9 @@ using Vec = std::vector<T>;
 
 // 基于泛型, 创建其"子集合"别名类型
 template <typename T>
-using Vec3 = std:Array<T, 3>;
+using Vec3 = std::array<T, 3>;
 template <typename T>
-using Vec4 = std:Array<T, 4>;
+using Vec4 = std::array<T, 4>;
 
 // 带默认参数的别名模板
 template <typename T, typename Compare = std::less<T>>
@@ -102,13 +103,19 @@ int main() {
     Vec<int> numbers = {1, 2, 3};
     Vec3<float> v3 = {1.0f, 2.0f, 3.0f};
     Vec4<float> v4 = {1.0f, 2.0f, 3.0f, 4.0f};
-    Heap<int> minHeap;
-    Heap<int, std::greater<int>> maxHeap;
-    return 0;
+    Heap<int> maxHeap;
+    Heap<int, std::greater<int>> minHeap;
+    maxHeap.push(1); maxHeap.push(2);
+    minHeap.push(1); minHeap.push(2);
+    return maxHeap.top() != 2 || minHeap.top() != 1;
 }
 ```
+<!-- cpp-check-after:
+static_assert(std::tuple_size<Vec3<float>>::value == 3, "fixed-size alias");
+static_assert(std::tuple_size<Vec4<float>>::value == 4, "fixed-size alias");
+-->
 
-除了给复杂创建别名外, 还支持给模板类型创建别名, 并且通过模板参数还能实现对原模板类型的参数/属性进行控制 - 默认参数、分配器类型、长度、比较器等. 在上面的代码中我们分别创建了动态Vec类型别名; 也通过指定长度, 创建了定长的`Vec3`、`Vec4`服务于特殊场景(向量、矩阵计算)的类型别名; 还用模板参数默认指创建了`Heap`类型, 底层默认使用`vector`作为数据结构, 并支持默认最小堆, 和通过指定模板参数的方式设置最大堆
+除了给复杂创建别名外, 还支持给模板类型创建别名, 并且通过模板参数还能实现对原模板类型的参数/属性进行控制 - 默认参数、分配器类型、长度、比较器等. 在上面的代码中我们分别创建了动态Vec类型别名; 也通过指定长度, 创建了定长的`Vec3`、`Vec4`服务于特殊场景(向量、矩阵计算)的类型别名; 还用模板参数默认指创建了`Heap`类型, 底层默认使用`vector`作为数据结构, 并支持默认最大堆，并通过指定 greater 比较器创建最小堆
 
 ### 标准库中_t风格的模板
 

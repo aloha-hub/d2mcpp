@@ -82,6 +82,7 @@ int main() {
 
 数组维度、模板非类型参数、`static_assert`、`case` 标签 — 这些位置都要求编译期常量. 把计算逻辑封装进 constexpr 函数, 就能在这些位置直接调用
 
+<!-- cpp-check: std=c++11 -->
 ```cpp
 constexpr int factorial(int n) {
     return n <= 1 ? 1 : n * factorial(n - 1);
@@ -91,6 +92,9 @@ constexpr int fact_10 = factorial(10);
 int arr[factorial(5)];                  // 数组维度: ok
 static_assert(factorial(5) == 120, ""); // 静态断言: ok
 ```
+<!-- cpp-check-after:
+static_assert(fact_10 == 3628800, "10 factorial");
+-->
 
 ### 配合模板做编译期计算
 

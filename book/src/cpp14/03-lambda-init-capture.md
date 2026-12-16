@@ -32,6 +32,7 @@
 
 ### 捕获表达式的结果
 
+<!-- cpp-check: std=c++14 reject=c++11 scope=main mode=run -->
 ```cpp
 int base = 10;
 
@@ -42,6 +43,9 @@ auto f1 = [b](int x) { return x + b; };
 // C++14: 直接在捕获列表里算
 auto f2 = [b = base + 5](int x) { return x + b; };
 ```
+<!-- cpp-check-after:
+return f1(1) != 16 || f2(1) != 16;
+-->
 
 `f2` 里的 `b` 是 lambda 自己的成员, 之后改外层的 `base` 不会影响它 —— 和按值捕获的行为一致, 但初始化来源可以是任意表达式
 
@@ -49,7 +53,9 @@ auto f2 = [b = base + 5](int x) { return x + b; };
 
 这是初始化捕获最不可替代的场景: 只能移动的类型(`unique_ptr`)、或者拷贝代价很高的对象, 可以通过移动初始化捕获让闭包接管它们；若只借用，也可捕获引用，但须保证生命周期
 
+<!-- cpp-check: std=c++14 headers=memory,utility scope=main mode=run -->
 ```cpp
+struct Counter { int value = 0; };
 auto owner = std::make_unique<Counter>();
 owner->value = 7;
 
@@ -60,6 +66,9 @@ auto read_owner = [c = std::move(owner)]() {
 read_owner();                 // 7
 // owner 现在是 nullptr
 ```
+<!-- cpp-check-after:
+return owner != nullptr || read_owner() != 7;
+-->
 
 C++11 里这段代码写不出来: `[owner]` 要求拷贝, 而 `unique_ptr` 的拷贝构造是 deleted
 

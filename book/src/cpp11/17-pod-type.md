@@ -41,6 +41,7 @@ C++ 早期标准为了描述这类“行为上接近 C struct 的类型”，引
   - 它是**标准布局类型**。
 
 例如
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 struct A {
   int x;
@@ -63,6 +64,12 @@ private:
   int y;
 };              // 不是 POD：私有与公有成员混排，破坏了标准布局（除非所有成员访问控制相同）
 ```
+<!-- cpp-check-after:
+static_assert(std::is_trivial<A>::value && std::is_standard_layout<A>::value, "POD properties");
+static_assert(std::is_trivially_copyable<B>::value, "byte-copy property");
+static_assert(!std::is_standard_layout<C>::value, "virtual function");
+static_assert(!std::is_standard_layout<D>::value, "mixed access control");
+-->
 
 
 ## 一、基础用法与典型场景

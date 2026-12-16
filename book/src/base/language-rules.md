@@ -35,7 +35,11 @@
 decltype(auto) value() { int x = 0; return x; }
 decltype(auto) reference() { int x = 0; return (x); } // 不要调用后访问结果
 static_assert(std::is_same<decltype(value()), int>::value, "by value");
+#if __cplusplus > 202002L
+static_assert(std::is_same<decltype(reference()), int&&>::value, "C++23 implicit move");
+#else
 static_assert(std::is_same<decltype(reference()), int&>::value, "C++14 reference");
+#endif
 ```
 
 <!-- cpp-check: std=c++14 expect=pass -->
@@ -154,7 +158,7 @@ static_assert(!std::is_trivially_copyable<LayoutOnly>::value, "copying is separa
 
 同一个类的聚合资格也会随标准改变：
 
-<!-- cpp-check: std=c++17 expect=pass -->
+<!-- cpp-check: std=c++17 expect=pass expect23=fail -->
 ```cpp
 struct S { int x; S() = default; };
 S s{1};

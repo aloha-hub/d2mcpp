@@ -54,6 +54,7 @@ struct Derived : Base {
 
 重写需满足参数、cv/ref 限定等匹配规则，返回类型可以相同，也可在满足条件时协变（如 Base* → Derived*）；不能要求返回类型一律完全一致
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 struct Base {
     virtual void func(int);
@@ -63,6 +64,9 @@ struct Derived : Base {
     void func(int) override; // ok
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_base_of<Base, Derived>::value, "derived class");
+-->
 
 ### final - 禁止后续重写或派生
 
@@ -70,6 +74,7 @@ final 有两种用法, 作用对象不同
 
 **修饰虚函数 - 截断多态链**
 
+<!-- cpp-check: std=c++11 expect=fail diagnostic="final" -->
 ```cpp
 struct A {
     virtual void func() final { }

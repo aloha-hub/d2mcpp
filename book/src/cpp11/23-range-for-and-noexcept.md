@@ -83,6 +83,7 @@ std::string s = "abc";                   // 字符串(按 char 遍历)
 
 ### 让自定义类型支持范围 for
 
+<!-- cpp-check: std=c++11 mode=run -->
 ```cpp
 struct Range {
     int data[4] { 1, 2, 3, 4 };
@@ -91,7 +92,11 @@ struct Range {
     int* end()   { return data + 4; }
 };
 
-for (auto x : Range{}) { }   // ok
+int main() {
+    int total = 0;
+    for (auto x : Range{}) { total += x; }
+    return total != 10;
+}
 ```
 
 ## 二、noexcept

@@ -32,6 +32,7 @@
 
 ### 精确匹配优先于需要转换的匹配
 
+<!-- cpp-check: std=c++11 headers=string mode=run -->
 ```cpp
 int via_string = 0, via_int = 0, via_tmpl = 0;
 
@@ -39,8 +40,12 @@ template<typename T> void log_it(T&& v)   { ++via_tmpl; }
 void log_it(const std::string& s)         { ++via_string; }
 void log_it(int i)                        { ++via_int; }
 
+int main() {
 std::string msg = "a";
 log_it(msg);        // 走 T&& —— 即使有 const string& 重载!
+log_it(42); log_it(static_cast<short>(7));
+return via_tmpl != 2 || via_int != 1 || via_string != 0;
+}
 ```
 
 为什么? 因为左值 `std::string` 绑到 `T&&`(推成 `string&`)是**精确匹配**; 而绑到 `const std::string&` 需要一次**限定转换**(给对象加 `const`)。精确匹配胜出

@@ -39,6 +39,7 @@ struct __lambda {
 
 > lambda 参数用 auto 声明, 编译器根据调用时的实参类型生成对应的 operator() 实例
 
+<!-- cpp-check: std=c++14 reject=c++11 headers=type_traits scope=main mode=run -->
 ```cpp
 auto identity = [](auto x) {
     return x;
@@ -47,6 +48,10 @@ auto identity = [](auto x) {
 int    i = identity(42);       // x 推导为 int
 double d = identity(3.14);     // x 推导为 double
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(identity(3.14)), double>::value, "generic parameter");
+return i != 42 || d != 3.14;
+-->
 
 ### 多参数泛型 lambda
 

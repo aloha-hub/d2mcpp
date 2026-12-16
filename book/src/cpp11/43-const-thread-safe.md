@@ -65,6 +65,7 @@ auto r2 = p.roots();
 
 ## 二、解法一: mutex
 
+<!-- cpp-check: std=c++11 headers=vector,mutex,thread,type_traits mode=run -->
 ```cpp
 class Polynomial {
 public:
@@ -84,6 +85,17 @@ private:
     mutable RootsType rootVals{};
 };
 ```
+<!-- cpp-check-after:
+static_assert(!std::is_move_constructible<Polynomial>::value, "mutex is not movable");
+int main() {
+    Polynomial value;
+    std::vector<double> first, second;
+    std::thread a([&] { first = value.roots(); });
+    std::thread b([&] { second = value.roots(); });
+    a.join(); b.join();
+    return !first.empty() || !second.empty();
+}
+-->
 
 ### 为什么 mutex 要 mutable
 

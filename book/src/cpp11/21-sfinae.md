@@ -34,6 +34,7 @@ SFINAE 是 **S**ubstitution **F**ailure **I**s **N**ot **A**n **E**rror 的缩�
 
 `std::enable_if` 是一个只在一半情况下有 `type` 的模板:
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 template<bool Test, class T = void>
 struct enable_if {};                    // Test == false: 没有 type
@@ -46,6 +47,9 @@ struct enable_if<true, T> {             // Test == true: 有 type = T
 template<bool Test, class T = void>
 using enable_if_t = typename enable_if<Test, T>::type;
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<enable_if<true, int>::type, int>::value, "enabled specialization");
+-->
 
 关键在 `enable_if_t<false, int>`: 它要访问一个不存在的 `type`, 于是**替换失败**。在函数签名里, 这个失败只让该候选出局
 

@@ -53,7 +53,9 @@ public:
 
 这里3个构造函数中的初始化代码, 很明显是重复了(实际的初始化可能要更复杂)。 有了**委托构造**的支持后, 通过**在构造函数成员初始化列表**的位置以` : Account(xxx) `的形式来委托其他更加完整实现的构造函数进行构造, 这样就可以只保留一份代码
 
+<!-- cpp-check: std=c++11 headers=string,type_traits mode=run -->
 ```cpp
+using std::string;
 class Account {
     string id;
     string name;
@@ -68,6 +70,10 @@ public:
         : id(id_), name(name_), coin(std::to_string(coin_) + "元") {}
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_constructible<Account, std::string>::value, "delegating entry point");
+int main() { Account a("1"); Account b("2", "momo"); Account c("3", "momo", 7); }
+-->
 
 上面的两个构造函数, 通过委托构造的方式, 最后都会转发到`Account(string id_, string name_, int coin_)`
 

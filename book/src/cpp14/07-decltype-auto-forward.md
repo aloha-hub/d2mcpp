@@ -65,19 +65,22 @@ auto f = [](auto&& x) {
 
 ### 一步步验证效果
 
+<!-- cpp-check: std=c++14 headers=utility mode=run -->
 ```cpp
-void sink(int&);    // 左值重载
-void sink(int&&);   // 右值重载
-
 int lvalue_calls = 0, rvalue_calls = 0;
+void sink(int&) { ++lvalue_calls; }
+void sink(int&&) { ++rvalue_calls; }
 
 auto good = [](auto&& x) {
     sink(std::forward<decltype(x)>(x));
 };
 
+int main() {
 int n = 1;
 good(n);    // 命中 sink(int&)
 good(2);    // 命中 sink(int&&)
+return lvalue_calls != 1 || rvalue_calls != 1;
+}
 ```
 
 两个重载各被调用一次 —— 值类别被完整保留了

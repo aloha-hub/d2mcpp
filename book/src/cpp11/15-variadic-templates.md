@@ -113,6 +113,7 @@ void print(T first, Args... args) {
 
 C++11 没有直接遍历参数包的语法, 通常采用递归方式 -- 每次模板调用从参数包中 "剥" 出一个参数处理, 剩余的继续往下递归. 递归终止函数通常为 **同名的非模板函数** (重载决议时优先使用非模板版本) 或 **单参数模板特化**
 
+<!-- cpp-check: std=c++11 mode=run -->
 ```cpp
 // 终止: 单参数版本
 template<typename T>
@@ -124,6 +125,9 @@ T sum(T first, Args... args) {
     return first + sum(args...);
 }
 ```
+<!-- cpp-check-after:
+int main() { return sum(1, 2, 3, 4) != 10; }
+-->
 
 ### 与完美转发结合 - make_shared
 

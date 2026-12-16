@@ -37,12 +37,16 @@ vs.push_back("xyzzy");
 
 ### 省掉临时对象
 
+<!-- cpp-check: std=c++11 headers=vector,string scope=main mode=run -->
 ```cpp
 std::vector<std::string> vs;
 
 vs.push_back("xyzzy");      // 临时 string + 移动进容器
 vs.emplace_back("xyzzy");   // 直接在容器里构造
 ```
+<!-- cpp-check-after:
+return vs.size() != 2 || vs[0] != "xyzzy" || vs[1] != "xyzzy";
+-->
 
 ### 多参数构造
 

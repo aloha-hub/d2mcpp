@@ -65,6 +65,7 @@ static_assert(std::is_trivially_copyable_v<Header>, "Header 必须可 trivially 
 
 这是 `static_assert` 最有价值的场景 —— 把错误从「编译器内部报错」变成「明确的契约违反」:
 
+<!-- cpp-check: std=c++17 reject=c++14 headers=type_traits,string -->
 ```cpp
 template<typename T>
 class Matrix {
@@ -75,6 +76,9 @@ class Matrix {
 Matrix<int>    ok;
 // Matrix<std::string>  // 编译失败, 并直接告诉你是类型不对
 ```
+<!-- cpp-check-after:
+static_assert(std::is_empty<Matrix<int>>::value, "valid instantiation");
+-->
 
 没有这个断言, 错误会出现在矩阵乘法等内部实现里, 报错几十行且与真实原因无关
 

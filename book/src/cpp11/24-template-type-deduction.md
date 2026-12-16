@@ -122,6 +122,7 @@ byref(name);   // T = const char[6]   ← 长度保留
 
 利用这一点可以在编译期拿到数组长度:
 
+<!-- cpp-check: std=c++11 headers=cstddef,type_traits -->
 ```cpp
 template<typename T, std::size_t N>
 constexpr std::size_t array_size(T (&)[N]) noexcept {
@@ -131,6 +132,10 @@ constexpr std::size_t array_size(T (&)[N]) noexcept {
 int keys[] = {1, 3, 5, 7};
 int mapped[array_size(keys)];    // 长度 4
 ```
+<!-- cpp-check-after:
+static_assert(array_size(keys) == 4, "array extent retained");
+static_assert(std::extent<decltype(mapped)>::value == 4, "constant array bound");
+-->
 
 函数类型同理会退化成函数指针
 

@@ -32,6 +32,7 @@ lambda 表达式是 C++11 引入的一种**就地定义匿名函数**的语法: 
 
 ### 最简形式
 
+<!-- cpp-check: std=c++11 scope=main mode=run -->
 ```cpp
 auto square = [](int x) {
     return x * x;
@@ -39,6 +40,9 @@ auto square = [](int x) {
 
 square(7);    // 49
 ```
+<!-- cpp-check-after:
+return square(7) != 49;
+-->
 
 方括号是**捕获列表**(这里为空), 圆括号是参数列表, 花括号是函数体。返回类型可省略, 由 `return` 语句推导
 

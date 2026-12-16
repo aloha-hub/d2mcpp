@@ -32,15 +32,22 @@
 
 ### 函数模板
 
+<!-- cpp-check: std=c++11 headers=type_traits mode=run -->
 ```cpp
 template<typename T>
 T max_of(T a, T b) {
     return a > b ? a : b;
 }
 
+int main() {
 max_of(3, 7);         // T = int
 max_of(2.5, 1.5);     // T = double
+return max_of(3, 7) != 7 || max_of(2.5, 1.5) != 2.5;
+}
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(max_of(3, 7)), int>::value, "deduction");
+-->
 
 `T` 由实参**推导**出来, 调用时不需要写 `max_of<int>(3, 7)`
 

@@ -50,6 +50,7 @@ if (p) { }          // 判空
 
 ### 只能移动, 不能拷贝
 
+<!-- cpp-check: std=c++14 scope=main headers=memory,utility mode=run -->
 ```cpp
 std::unique_ptr<int> a = std::make_unique<int>(1);
 // std::unique_ptr<int> b = a;             // 错误: 不可拷贝
@@ -57,6 +58,9 @@ std::unique_ptr<int> b = std::move(a);     // ok: 转移所有权
 
 a == nullptr;    // true —— 移动后源指针为空
 ```
+<!-- cpp-check-after:
+return a != nullptr || !b || *b != 1;
+-->
 
 这条限制正是它的语义来源: 「独占」意味着不可能有两个指针同时拥有同一个对象
 

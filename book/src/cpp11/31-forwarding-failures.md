@@ -37,20 +37,31 @@ void fwd(T&& param) {
 
 ### 情形一: 花括号实参
 
+<!-- cpp-check: std=c++11 expect=fail headers=vector,utility diagnostic="deduc|matching" -->
 ```cpp
-void f(const std::vector<int>&);
+void f(const std::vector<int>&) {}
+template<class T> void fwd(T&& value) { f(std::forward<T>(value)); }
 
+int main() {
 f({1, 2, 3});      // ok: 花括号隐式转换成 vector
 fwd({1, 2, 3});    // 错误: 无法推导 T
+
+}
 ```
 
 原因: 标准规定「花括号初始化器传给未声明为 `std::initializer_list` 的模板形参」属于**非推导上下文**。`fwd` 的形参是 `T&&`, 编译器不知道 `{1,2,3}` 该是什么类型, 直接拒绝推导。
 
 **解决**: 先落成具名变量
 
+<!-- cpp-check: std=c++11 headers=vector,utility,initializer_list mode=run -->
 ```cpp
+void f(const std::vector<int>&) {}
+template<class T> void fwd(T&& value) { f(std::forward<T>(value)); }
+int main() {
 auto il = {1, 2, 3};   // std::initializer_list<int>
 fwd(il);                // ok
+
+}
 ```
 
 有意思的是 `auto il = {1,2,3}` 能推导成功(得到 `initializer_list`), 因为 `auto` 对花括号有特殊规则 —— 见 [模板类型推导](./24-template-type-deduction.md)
@@ -95,6 +106,30 @@ fwd(copy);
 ```
 
 C++17 起改用 constexpr 静态成员可获得隐含 inline；原来的普通 static const 并未自动变成 inline，ODR-use 时仍需类外定义，或显式使用 inline static const
+
+下面是独立的链接反例：即使使用 C++23，普通 static const 的类内初始化也不补齐这里所需的类外定义。只检查链接失败，不运行。
+
+<!-- cpp-check: std=c++11 expect=fail mode=link diagnostic="NeedsDefinition" -->
+```cpp
+struct NeedsDefinition { static const int value = 28; };
+const int* address() { return &NeedsDefinition::value; }
+int main() {
+    const int* volatile pointer = address(); // ODR-use 要求成员定义
+    return *pointer != 28;
+}
+```
+
+改用 constexpr 后，C++17 的隐含 inline 使对应程序可链接；C++14 的同一 ODR-use 仍需类外定义。
+
+<!-- cpp-check: std=c++17 reject=c++14 mode=run -->
+```cpp
+struct DefinedInline { static constexpr int value = 28; };
+const int* address() { return &DefinedInline::value; }
+int main() {
+    const int* volatile pointer = address();
+    return *pointer != 28;
+}
+```
 
 ### 情形四: 重载函数名 / 模板名
 

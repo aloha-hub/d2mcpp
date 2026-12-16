@@ -34,6 +34,7 @@
 
 只要类中出现任意用户声明的构造函数, 编译器即不再为其合成默认构造函数. 下例中 `B` 的定义因此禁用了 `B b;` 形式的调用
 
+<!-- cpp-check: std=c++11 expect=fail headers=iostream diagnostic="constructor|matching|arguments" -->
 ```cpp
 struct B {
     B(int x) { std::cout << "B(int x)" << std::endl; }
@@ -45,6 +46,7 @@ B b2(10);   // ok
 
 通过 `= default` 显式声明一份默认构造函数即可将其恢复, 同时不影响已声明的有参构造函数
 
+<!-- cpp-check: std=c++11 headers=iostream,type_traits -->
 ```cpp
 struct B {
     B() = default;                                       // 显式要求生成默认构造
@@ -54,6 +56,9 @@ struct B {
 B b;        // ok
 B b2(10);   // ok
 ```
+<!-- cpp-check-after:
+static_assert(std::is_default_constructible<B>::value, "default restored");
+-->
 
 类似地, 当 `C` 同时具有无参构造函数与带默认实参的有参构造函数时, 二者在 `C c;` 的重载决议中产生 **二义性**. 将无参版本声明为 `= default` 并移除有参版本的默认实参, 即可消除二义性并明确意图 (或只保留默认参数版本也可)
 

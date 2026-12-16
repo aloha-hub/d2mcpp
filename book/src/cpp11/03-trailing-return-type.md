@@ -62,16 +62,23 @@ decltype(a + b) add(T1 a, T2 b);
 
 尾置语法把返回类型移到参数之后, 此时 a、b 已经在作用域中, 就可以用 decltype 直接推导
 
+<!-- cpp-check: std=c++11 headers=type_traits mode=run -->
 ```cpp
 template<typename T1, typename T2>
 auto add(const T1 &a, const T2 &b) -> decltype(a + b) {
     return a + b;
 }
 
+int main() {
 add(1, 2);     // 返回 int
 add(1.1, 2);   // 返回 double
 add(1, 2.1);   // 返回 double
+return add(1, 2) != 3 || add(1.5, 2) != 3.5;
+}
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(add(1, 2.5)), double>::value, "expression return type");
+-->
 
 这是**尾置返回类型唯一不可被替代的核心场景**: 让返回类型表达式可以引用参数名
 

@@ -32,6 +32,7 @@
 
 ### 定义
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 class Token {
     bool valid_;
@@ -43,6 +44,11 @@ public:
     }
 };
 ```
+<!-- cpp-check-after:
+static_assert(!std::is_convertible<Token, bool>::value, "no implicit conversion");
+static_assert(std::is_constructible<bool, Token>::value, "direct bool initialization");
+static_assert(!std::is_convertible<Token, int>::value, "no accidental arithmetic conversion");
+-->
 
 注意两个 `explicit`: 构造函数的 `explicit` 阻止 `Token t = true;` 这种隐式构造, 转换运算符的 `explicit` 阻止 `int x = t;`
 
@@ -161,11 +167,16 @@ C++20 之前要手写 `operator==`
 
 ### explicit 可以与引用限定符组合
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 struct TokenOnce {
     explicit operator bool() && { return true; }
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_constructible<bool, TokenOnce&&>::value, "rvalue-qualified conversion");
+static_assert(!std::is_constructible<bool, TokenOnce&>::value, "lvalue rejected");
+-->
 
 这里的 && 限制对右值对象调用，explicit 限制隐式转换语境，两者解决不同问题，不互相替代。是否需要这种限定由类型的接口语义决定。
 

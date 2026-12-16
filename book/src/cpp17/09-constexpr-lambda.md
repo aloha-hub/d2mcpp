@@ -118,7 +118,7 @@ static constexpr unsigned int fractional_width = [] {
 
 ### 检查调用是否需要读取运行期状态
 
-<!-- cpp-check: std=c++17 expect=pass -->
+<!-- cpp-check: std=c++17 reject=c++14 -->
 ```cpp
 auto f = [](int x) { return x * 2; };
 static_assert(f(1) == 2); // C++17 合法：不读取运行期捕获状态
@@ -141,7 +141,7 @@ auto f = [&n] { return n; };     // n 不是常量 → f 不能在编译期求�
 
 ### mutable 也可以参与常量求值
 
-<!-- cpp-check: std=c++17 expect=pass -->
+<!-- cpp-check: std=c++17 reject=c++14 -->
 ```cpp
 constexpr int n = [i = 1]() mutable { return ++i; }(); // C++17
 static_assert(n == 2);

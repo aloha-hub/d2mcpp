@@ -68,13 +68,48 @@ void add(std::string v) { items_.push_back(std::move(v)); }
 
 **关键前提**: 函数体内一定要 `std::move` 进目标位置:
 
+<!-- cpp-check: std=c++11 headers=string,vector,utility mode=run -->
 ```cpp
+class Store {
+    std::vector<std::string> items_;
+public:
 void add(std::string v) {
     items_.push_back(std::move(v));   // 少了这个 move 就白搭
 }
+};
 ```
+<!-- cpp-check-after:
+int main() { Store store; std::string text("hello"); store.add(text); store.add(std::move(text)); }
+-->
 
 不加 `std::move` 的话, `v` 是左值, `push_back` 会**再拷贝一次** —— 那就成了 2 次拷贝, 比方式一差得多
+
+不涉及容器扩容时，可以用下面的计数实验区分三种实参；这里的版本标注针对 C++17 的直接构造保证：
+
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <utility>
+struct Counter {
+    static int copies, moves;
+    Counter() = default;
+    Counter(const Counter&) { ++copies; }
+    Counter(Counter&&) noexcept { ++moves; }
+};
+int Counter::copies = 0;
+int Counter::moves = 0;
+void save(Counter value) { Counter saved(std::move(value)); }
+int main() {
+    Counter source;
+    save(source); // 拷贝形参，再移动到 saved
+    if (Counter::copies != 1 || Counter::moves != 1) return 1;
+    Counter::copies = Counter::moves = 0;
+    save(Counter{}); // C++17 起直接构造形参，只移动到 saved
+    if (Counter::copies != 0 || Counter::moves != 1) return 2;
+    Counter::copies = Counter::moves = 0;
+    save(std::move(source)); // 移动构造形参，再移动到 saved
+    return Counter::copies != 0 || Counter::moves != 2;
+}
+```
 
 ## 二、为什么这样是安全的
 

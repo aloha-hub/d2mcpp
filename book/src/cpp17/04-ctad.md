@@ -48,7 +48,7 @@ std::pair   p2 { 1, 2.5 };       // pair<int, double>
 
 只要构造函数能让编译器推出模板参数, 就可以省略:
 
-<!-- cpp-check: std=c++17 expect=pass -->
+<!-- cpp-check: std=c++17 reject=c++14 headers=type_traits -->
 ```cpp
 template<typename T>
 struct Box {
@@ -59,6 +59,10 @@ struct Box {
 Box b1 { 42 };      // Box<int>
 Box b2 { 3.14 };    // Box<double>
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(b1), Box<int>>::value, "constructor deduction");
+static_assert(std::is_same<decltype(b2), Box<double>>::value, "independent deduction");
+-->
 
 这里使用由 Box(T) 隐式生成的推导指引。若删掉构造函数成为纯聚合，C++17 需要手写 template<class T> Box(T) -> Box<T>;；C++20 才加入自动聚合推导。
 

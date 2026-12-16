@@ -48,6 +48,7 @@ auto add(int a, int b) {
 
 这是最容易踩的坑: 多个分支返回不同类型时, 编译器不会自动找公共类型, 而是直接报错
 
+<!-- cpp-check: std=c++14 expect=fail diagnostic="deduc|inconsistent|return type" -->
 ```cpp
 auto mixed(bool flag) {
     if (flag) {
@@ -60,6 +61,7 @@ auto mixed(bool flag) {
 
 修法是让所有分支统一类型:
 
+<!-- cpp-check: std=c++14 headers=type_traits mode=run -->
 ```cpp
 auto mixed(bool flag) {
     if (flag) {
@@ -68,6 +70,10 @@ auto mixed(bool flag) {
     return 2.5;
 }
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(mixed(true)), double>::value, "consistent return type");
+int main() { return mixed(true) != 1.0 || mixed(false) != 2.5; }
+-->
 
 ### 函数模板: 省掉尾置语法的啰嗦
 

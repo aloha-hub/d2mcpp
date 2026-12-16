@@ -27,6 +27,7 @@
 
 ### lambda 版本
 
+<!-- cpp-check: std=c++11 headers=type_traits -->
 ```cpp
 void set_alarm(int hours, int minutes);
 
@@ -34,6 +35,9 @@ auto alarm_l = [](int minutes) {
     set_alarm(7, minutes);      // 一眼看出: 7 固定, minutes 是实参
 };
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(alarm_l(30)), void>::value, "callback signature");
+-->
 
 读者看到 `set_alarm(7, minutes)` 就知道发生了什么
 
@@ -191,6 +195,16 @@ using namespace std::placeholders;
 ### constexpr 支持取决于版本
 
 std::bind 自 C++20 起支持 constexpr，满足相关条件时可以参与常量求值。lambda 的相应能力始于 C++17， 见 [constexpr lambda](../cpp17/09-constexpr-lambda.md)
+
+C++20 的 constexpr bind 可用一个完整示例检查：
+
+<!-- cpp-check: std=c++20 reject=c++17 -->
+```cpp
+#include <functional>
+constexpr int twice(int n) { return n * 2; }
+constexpr auto bound = std::bind(twice, std::placeholders::_1);
+static_assert(bound(21) == 42, "constexpr bind");
+```
 
 ### 迁移建议
 

@@ -33,12 +33,19 @@
 
 `std::vector<bool>` 对 bool 做了**位压缩**(每个元素只占 1 bit), 因此无法返回 `bool&`(没有哪个 bit 能有独立地址)。于是 `operator[]` 返回一个代理对象:
 
+<!-- cpp-check: std=c++11 headers=vector,type_traits scope=main mode=run -->
 ```cpp
 std::vector<bool> vb { false, true };
 
 auto proxy = vb[1];       // 类型是 vector<bool>::reference, 不是 bool!
 bool real  = vb[1];       // 类型是 bool
 ```
+<!-- cpp-check-after:
+static_assert(!std::is_same<decltype(proxy), bool>::value, "proxy retained");
+static_assert(std::is_same<decltype(real), bool>::value, "value converted");
+proxy = false;
+return vb[1] || !real;
+-->
 
 标准库的声明写得很清楚:
 

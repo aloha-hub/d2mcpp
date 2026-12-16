@@ -28,6 +28,7 @@
 
 ### 变量与表达式的区别
 
+<!-- cpp-check: std=c++14 headers=vector,type_traits scope=main mode=run -->
 ```cpp
 int n = 1;
 decltype(auto) value = n;   // int，按值初始化
@@ -38,9 +39,16 @@ auto a = v[0];             // int，拷贝元素值
 decltype(auto) b = v[0];   // int&，operator[] 的调用结果是左值
 b = 100;                   // 修改 v[0]
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(value), int>::value, "unparenthesized name");
+static_assert(std::is_same<decltype(ref), int&>::value, "parenthesized name");
+static_assert(std::is_same<decltype(b), int&>::value, "element lvalue");
+return a != 1 || v[0] != 100 || &ref != &n;
+-->
 
 ### 三种返回类型写法
 
+<!-- cpp-check: std=c++14 headers=vector,type_traits,utility -->
 ```cpp
 template<class C>
 auto first_trailing(C& c) -> decltype(c[0]) { return c[0]; } // C++11
@@ -51,11 +59,18 @@ auto first_value(C& c) { return c[0]; }                    // C++14
 template<class C>
 decltype(auto) first_ref(C& c) { return c[0]; }            // C++14
 ```
+<!-- cpp-check-after:
+using V = std::vector<int>;
+static_assert(std::is_same<decltype(first_trailing(std::declval<V&>())), int&>::value, "trailing reference");
+static_assert(std::is_same<decltype(first_value(std::declval<V&>())), int>::value, "auto value");
+static_assert(std::is_same<decltype(first_ref(std::declval<V&>())), int&>::value, "decltype(auto) reference");
+-->
 
 对于 `std::vector<int>`，第一版与第三版都返回 `int&`，可以写 `first_ref(v) = 999`，也可以写 `first_trailing(v) = 999`；中间版本返回 `int`。容器若使用代理引用，实际类型应以其接口为准。
 
 ### 括号与局部对象的生命周期
 
+<!-- cpp-check: std=c++14 headers=string,type_traits -->
 ```cpp
 decltype(auto) f1() { int x = 0; return x; }    // int，返回值为 0，安全
 decltype(auto) f2() { int x = 0; return (x); }  // 返回局部对象的引用，悬垂
@@ -65,6 +80,15 @@ decltype(auto) make_text() {
     return s; // std::string，按值返回；可能发生 NRVO 或移动
 }
 ```
+<!-- cpp-check-after:
+static_assert(std::is_same<decltype(f1()), int>::value, "safe value return");
+static_assert(std::is_same<decltype(make_text()), std::string>::value, "string value return");
+#if __cplusplus > 202002L
+static_assert(std::is_same<decltype(f2()), int&&>::value, "C++23 implicit move");
+#else
+static_assert(std::is_same<decltype(f2()), int&>::value, "C++14-20 local lvalue");
+#endif
+-->
 
 `f2` 在 C++14/17/20 中返回 `int&`；C++23 的隐式移动规则使这里的 `(x)` 按 xvalue 处理，返回 `int&&`。两者都引用已销毁的局部对象，不能通过返回的引用访问它。编译器通常会警告；是否能编译与结果是否安全是两件事。
 
