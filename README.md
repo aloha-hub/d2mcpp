@@ -75,9 +75,16 @@ The first run may take a few minutes. Errors in unfinished exercises are expecte
 
 [Template path and reading map](book/en/src/base/reading-map.md) · [Chinese PDF build](docs/pdf.md)
 
+[Lab guide](book/en/src/base/labs.md) · [18 template lessons](book/en/src/templates/00-template-basics.md) · [8 projects](book/en/src/projects/00-smart-pointer.md) · [Chinese PDF](output/pdf/d2mcpp-zh.pdf)
+
+```bash
+d2x checker templates-00-template-basics-0
+mcpp test -p solutions projects/
+```
+
 ## Concurrency in practice
 
-The independent [concurrency module](book/en/src/concurrency/00-overview.md) includes 16 topics, exercises, and reference answers, from thread ownership and memory ordering to queues, a draining thread pool, algorithms, and testing.
+The independent [concurrency module](book/en/src/concurrency/00-overview.md) includes 25 topics, exercises, and reference answers, from thread ownership and memory ordering to queues, a draining thread pool, algorithms, and testing.
 
 ```bash
 mcpp test -p src/en/concurrency

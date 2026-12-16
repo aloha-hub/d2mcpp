@@ -10,6 +10,8 @@ If construction fails after some workers start, the incomplete object's destruct
 
 Destroy the pool from an owning thread, never one of its own tasks. Do not call methods after destruction begins or hold locks workers need while joining. A worker waiting for a child task in the same saturated pool can deadlock. The queue is unbounded, tasks must eventually return, and draining is not cancellation. Backpressure, work stealing, priorities, move-only callables, and generic results need explicit extensions. C++20 stop_token is cooperative; C++23 has no standard general-purpose thread_pool replacement.
 
+See [work stealing](./21-work-stealing.md) and the [generic thread pool](../projects/03-thread-pool.md) for the next two extensions.
+
 ## Runnable example
 
 <!-- cpp-check: std=c++11 mode=run -->

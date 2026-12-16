@@ -7,6 +7,7 @@
 - [Preface](./base/chapter_0.md)
 - [Usage Guide](./base/chapter_1.md)
 - [Rules and standard versions](./base/language-rules.md)
+- [Labs and project guide](./base/labs.md)
 - [Template path and reading map](./base/reading-map.md)
 
 # C++11 Core Language Features
@@ -93,6 +94,27 @@
 - [Calling members with apply and invoke](./cpp17/15-apply-invoke.md)
 - [Typed messages with variant and visit](./cpp17/16-variant.md)
 
+# Template programming
+
+- [Template Basics](./templates/00-template-basics.md)
+- [Deducing Array Types and Bounds](./templates/01-template-deduction.md)
+- [Full and Partial Specialization](./templates/02-specialization.md)
+- [Disambiguating Dependent Names](./templates/03-dependent-names.md)
+- [Variadic Templates](./templates/04-variadic-templates.md)
+- [Type Traits and Normalization](./templates/05-type-traits.md)
+- [Expression SFINAE](./templates/06-sfinae.md)
+- [Constraining Constructors with enable_if](./templates/07-enable-if.md)
+- [Dispatch by Iterator Category](./templates/08-tag-dispatch.md)
+- [Perfect Forwarding in a Factory](./templates/09-perfect-forwarding.md)
+- [Recursive Templates for Array Shapes](./templates/10-template-recursion.md)
+- [Type Lists and Concatenation](./templates/11-typelist.md)
+- [Sharing Behavior with CRTP](./templates/12-crtp.md)
+- [Policy-Based Design](./templates/13-policy-based-design.md)
+- [Lazy Sums with Expression Templates](./templates/14-expression-templates.md)
+- [Detecting a Callable Contract](./templates/15-detection-idiom.md)
+- [Computing Column Offsets at Compile Time](./templates/16-compile-time-computation.md)
+- [Project — A Fixed-Width Report Writer](./templates/17-template-project.md)
+
 # Concurrency in practice
 
 - [Roadmap and a first concurrent program](./concurrency/00-overview.md)
@@ -111,6 +133,26 @@
 - [Conditional reservations with compare_exchange](./concurrency/13-cas-budget.md)
 - [A single-consumer mailbox and state machine](./concurrency/14-mailbox.md)
 - [Cooperative stop and blocked waits](./concurrency/15-cooperative-stop.md)
+- [Six memory orders and a two-way handoff](./concurrency/16-memory-orders.md)
+- [A Treiber stack with batch reclamation](./concurrency/17-lock-free-stack.md)
+- [A Michael–Scott queue for multiple producers and consumers](./concurrency/18-lock-free-queue.md)
+- [Reproducing ABA and tagging a head](./concurrency/19-aba-reclamation.md)
+- [Hazard pointers and deferred reclamation](./concurrency/20-hazard-pointers.md)
+- [Work stealing with deques](./concurrency/21-work-stealing.md)
+- [Parallel merge sort with a worker budget](./concurrency/22-parallel-sort.md)
+- [Parallel find and the earliest match](./concurrency/23-parallel-find.md)
+- [ThreadSanitizer lab for a concurrent ledger](./concurrency/24-thread-sanitizer.md)
+
+# Hands-on projects
+
+- [Build a smart pointer with shared ownership and RAII](./projects/00-smart-pointer.md)
+- [Build Function with callable type erasure](./projects/01-function.md)
+- [Build a tuple with indexed access and reference preservation](./projects/02-tuple.md)
+- [Build a thread pool for move-only tasks and varied results](./projects/03-thread-pool.md)
+- [Build a concurrent LRU cache with bounded eviction](./projects/04-lru-cache.md)
+- [Build an asynchronous logger with bounded batches and backpressure](./projects/05-async-logger.md)
+- [Build a typed messaging framework with close and drain](./projects/06-messaging.md)
+- [Build an ATM state machine with requests, replies and cancellation](./projects/07-atm.md)
 
 # Additional Resources
 

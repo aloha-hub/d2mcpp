@@ -33,7 +33,7 @@ case "$LANG_SEL" in
     *)  echo "用法: $0 [zh|en]"; exit 2 ;;
 esac
 
-MEMBERS=("${PREFIX}intro" "${PREFIX}cpp11" "${PREFIX}cpp14" "${PREFIX}cpp17" "${PREFIX}concurrency")
+MEMBERS=("${PREFIX}intro" "${PREFIX}cpp11" "${PREFIX}cpp14" "${PREFIX}cpp17" "${PREFIX}templates" "${PREFIX}concurrency" "${PREFIX}projects")
 TEST_DIRS=()
 for m in "${MEMBERS[@]}"; do TEST_DIRS+=("$m/tests"); done
 

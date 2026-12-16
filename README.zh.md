@@ -75,9 +75,16 @@ d2x checker                  # 编辑 -> 保存 -> 自动检测 -> 推进
 
 [模板学习路线与两书页码对照](book/src/base/reading-map.md) · [中文 PDF 构建](docs/pdf.md)
 
+[专题指南](book/src/base/labs.md) · [18 节模板课](book/src/templates/00-template-basics.md) · [8 个综合项目](book/src/projects/00-smart-pointer.md) · [中文 PDF](output/pdf/d2mcpp-zh.pdf)
+
+```bash
+d2x checker templates-00-template-basics-0
+mcpp test -p solutions projects/
+```
+
 ## 并发编程实战
 
-新增独立的[并发模块](book/src/concurrency/00-overview.md)：16 个主题，覆盖线程管理、同步、内存模型、并发容器、线程池、并行算法和调试，配套练习与参考答案。
+新增独立的[并发模块](book/src/concurrency/00-overview.md)：25 个主题，覆盖线程管理、同步、内存模型、并发容器、线程池、并行算法和调试，配套练习与参考答案。
 
 ```bash
 mcpp test -p src/concurrency

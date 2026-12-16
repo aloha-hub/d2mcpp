@@ -7,6 +7,7 @@
 - [序言](./base/chapter_0.md)
 - [使用说明](./base/chapter_1.md)
 - [规则与版本速查](./base/language-rules.md)
+- [专题与综合项目指南](./base/labs.md)
 - [模板学习路线与两书对照](./base/reading-map.md)
 
 # C++11核心语言特性
@@ -93,6 +94,27 @@
 - [统一调用 - apply 与 invoke](./cpp17/15-apply-invoke.md)
 - [有类型的消息 - variant 与 visit](./cpp17/16-variant.md)
 
+# 模板编程实战
+
+- [模板基础 - Template basics](./templates/00-template-basics.md)
+- [从数组推导类型与长度 - Template argument deduction](./templates/01-template-deduction.md)
+- [全特化与偏特化 - Specialization](./templates/02-specialization.md)
+- [依赖名的消歧 - Dependent names](./templates/03-dependent-names.md)
+- [可变参数模板 - Variadic templates](./templates/04-variadic-templates.md)
+- [类型萃取与归一化 - Type traits](./templates/05-type-traits.md)
+- [表达式替换失败 - SFINAE](./templates/06-sfinae.md)
+- [限制构造函数 - enable_if](./templates/07-enable-if.md)
+- [按迭代器类别分派 - Tag dispatch](./templates/08-tag-dispatch.md)
+- [构造工厂与完美转发 - Perfect forwarding](./templates/09-perfect-forwarding.md)
+- [模板递归拆解数组 - Template recursion](./templates/10-template-recursion.md)
+- [类型列表与拼接 - Typelist](./templates/11-typelist.md)
+- [用派生类参数复用行为 - CRTP](./templates/12-crtp.md)
+- [把选择规则交给策略 - Policy-based design](./templates/13-policy-based-design.md)
+- [延迟计算列之和 - Expression templates](./templates/14-expression-templates.md)
+- [检测可调用对象的契约 - Detection idiom](./templates/15-detection-idiom.md)
+- [编译期计算列偏移 - Compile-time computation](./templates/16-compile-time-computation.md)
+- [综合项目 - 定宽报表生成器](./templates/17-template-project.md)
+
 # 并发编程实战
 
 - [学习路线与第一个并发程序](./concurrency/00-overview.md)
@@ -111,6 +133,26 @@
 - [用 CAS 防止超卖 - compare_exchange](./concurrency/13-cas-budget.md)
 - [单消费者信箱 - 消息与状态机](./concurrency/14-mailbox.md)
 - [协作取消 - 让等待者退出](./concurrency/15-cooperative-stop.md)
+- [六种内存序与双向发布 - memory orders](./concurrency/16-memory-orders.md)
+- [无锁栈与批次回收 - Treiber stack](./concurrency/17-lock-free-stack.md)
+- [多生产者多消费者无锁队列 - Michael–Scott queue](./concurrency/18-lock-free-queue.md)
+- [重现 ABA 与版本标记 - ABA and reclamation](./concurrency/19-aba-reclamation.md)
+- [危险指针与延迟回收 - hazard pointers](./concurrency/20-hazard-pointers.md)
+- [双端队列与工作窃取 - work stealing](./concurrency/21-work-stealing.md)
+- [限制并行度的归并排序 - parallel sort](./concurrency/22-parallel-sort.md)
+- [并行查找最早匹配 - parallel find](./concurrency/23-parallel-find.md)
+- [ThreadSanitizer 实验 - 检查并发记账](./concurrency/24-thread-sanitizer.md)
+
+# 综合项目
+
+- [手写智能指针 - 共享所有权与 RAII](./projects/00-smart-pointer.md)
+- [手写 Function - 可调用对象与类型擦除](./projects/01-function.md)
+- [手写 Tuple - 按索引访问与引用保留](./projects/02-tuple.md)
+- [通用线程池 - 移动任务与异构返回值](./projects/03-thread-pool.md)
+- [并发 LRU 缓存 - 索引、访问顺序与淘汰](./projects/04-lru-cache.md)
+- [异步日志 - 有界队列、批量写入与背压](./projects/05-async-logger.md)
+- [消息传递框架 - 类型化通道与关闭协议](./projects/06-messaging.md)
+- [ATM 状态机 - 请求、回复与取消](./projects/07-atm.md)
 
 # 其他
 

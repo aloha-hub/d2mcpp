@@ -10,6 +10,12 @@
 
 ## 2026/12
 
+**2026/12/16 · Template programming, advanced concurrency and projects**
+
+Added 18 template labs, nine concurrency experiments and eight projects. Existing IDs remain valid. New regressions reject plausible wrong answers for shared locks, expression detection, mailbox waiting and cooperative cancellation. Run with `--tsan` for sanitizer checks.
+
+- [Lab guide](./base/labs.md) · [Templates](./templates/00-template-basics.md) · [Ordering](./concurrency/16-memory-orders.md) · [Projects](./projects/00-smart-pointer.md)
+
 **2026/12/16 · Templates, modern library facilities and concurrency protocols**
 
 Added 16 bilingual lessons and exercises, a reading map for both books, standard-specific checks and a Chinese PDF build.

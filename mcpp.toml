@@ -9,9 +9,9 @@
 members = [
     "d2x",
     "src/intro", "src/cpp11", "src/cpp14", "src/cpp17",
-    "src/concurrency",
+    "src/templates", "src/concurrency", "src/projects",
     "src/en/intro", "src/en/cpp11", "src/en/cpp14", "src/en/cpp17",
-    "src/en/concurrency",
+    "src/en/templates", "src/en/concurrency", "src/en/projects",
     "solutions",
     "d2x/buildtools",
 ]

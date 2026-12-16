@@ -12,6 +12,10 @@ Read 00–05 for the foundations, then 04 before 06. Chapters 07–10 cover deco
 
 The worker writes `result`; the main thread reads only after a successful join. Thread completion synchronizes with that return, so this ordinary integer is safe. `hardware_concurrency()` is only a hint and may be zero; resource limits and task size also matter.
 
+## Advanced work
+
+From [memory orders](./16-memory-orders.md) to [hazard pointers](./20-hazard-pointers.md), compare batch reclamation and live scans. Continue from [work stealing](./21-work-stealing.md) to [ThreadSanitizer](./24-thread-sanitizer.md). Follow 08 with the [generic pool](../projects/03-thread-pool.md), or 14 with [channels](../projects/06-messaging.md) and the [ATM](../projects/07-atm.md).
+
 ## Runnable example
 
 <!-- cpp-check: std=c++11 mode=run -->

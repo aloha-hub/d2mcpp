@@ -18,11 +18,17 @@ class Quote {
 public:
     void update(int p) {
         std::D2X_YOUR_ANSWER<std::shared_timed_mutex> lock(gate);
+        static_assert(std::is_same<decltype(lock),
+                      std::unique_lock<std::shared_timed_mutex>>::value,
+                      "update requires unique_lock");
         ++version;
         price = p;
     }
     std::pair<int, int> read() const {
         std::D2X_YOUR_ANSWER<std::shared_timed_mutex> lock(gate);
+        static_assert(std::is_same<decltype(lock),
+                      std::shared_lock<std::shared_timed_mutex>>::value,
+                      "read requires shared_lock");
         return {version, price};
     }
 };
@@ -38,7 +44,7 @@ bool run_case() {
 }
 
 int main() {
-    d2x::check(run_case(), "run_case()");
+    d2x::check(run_case(), "snapshot must be (1, 10) or (2, 20), final (2, 20)");
     d2x::wait(); // 2. Remove after all checks pass.
     return 0;
 }

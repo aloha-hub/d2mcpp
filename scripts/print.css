@@ -61,3 +61,6 @@ img {display:block; max-width:100%; max-height:130mm; margin:3mm auto}
 [data-topic="reading-map"] td {padding:1.35mm 2mm}
 [data-topic="reading-map"] td a {white-space:nowrap}
 [data-topic="10-testing-debugging"] pre.long {line-height:1.36}
+
+/* Keep the eight project rows together in the study guide. */
+[data-topic="labs"] h2:last-of-type {break-before:page}

@@ -16,7 +16,14 @@ class Mailbox {
     std::condition_variable cv;
     std::queue<Message> messages;
     bool closed = false;
+
+    bool ready_locked() const { return !messages.empty(); }
 public:
+    bool pending() {
+        std::lock_guard<std::mutex> lock(m);
+        return ready_locked();
+    }
+
     bool send(Message msg) {
         {
             std::lock_guard<std::mutex> lock(m);
@@ -30,7 +37,7 @@ public:
 
     Message receive() {
         std::unique_lock<std::mutex> lock(m);
-        cv.wait(lock, [&] { return !messages.empty(); });
+        cv.wait(lock, [&] { return ready_locked(); });
         auto next = messages.front();
         messages.pop();
         return next;
@@ -50,15 +57,18 @@ int process(Mailbox& box) {
 
 bool run_case() {
     Mailbox box;
+    if (box.pending() || !box.send(Credit{8}) || !box.pending()) return false;
+    if (!std::holds_alternative<Credit>(box.receive()) || box.pending())
+        return false;
     box.send(Credit{8});
     box.send(Debit{10});
     box.send(Debit{3});
     box.send(Stop{});
     auto result = std::async(std::launch::async, [&] { return process(box); });
-    return !box.send(Credit{1}) && result.get() == 5;
+    return !box.send(Credit{1}) && result.get() == 5 && !box.pending();
 }
 
 int main() {
-    d2x::check(run_case(), "run_case()");
+    d2x::check(run_case(), "receive while open, drain before Stop and reject late sends");
     return 0;
 }

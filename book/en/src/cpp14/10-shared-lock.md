@@ -24,6 +24,7 @@ Copy both values under a shared lock. mutable permits locking inside a const met
 
 <!-- cpp-check: std=c++14 mode=run -->
 ```cpp
+#include <type_traits>
 #include <mutex>
 #include <shared_mutex>
 #include <future>
@@ -36,11 +37,17 @@ class Quote {
 public:
     void update(int p) {
         std::unique_lock<std::shared_timed_mutex> lock(gate);
+        static_assert(std::is_same<decltype(lock),
+                      std::unique_lock<std::shared_timed_mutex>>::value,
+                      "update requires unique_lock");
         ++version;
         price = p;
     }
     std::pair<int, int> read() const {
         std::shared_lock<std::shared_timed_mutex> lock(gate);
+        static_assert(std::is_same<decltype(lock),
+                      std::shared_lock<std::shared_timed_mutex>>::value,
+                      "read requires shared_lock");
         return {version, price};
     }
 };
@@ -57,6 +64,8 @@ bool run_case() {
 
 int main() { return !run_case(); }
 ```
+
+**Check**　Two exclusive locks can still return valid prices. The assertions check reader and writer modes independently of scheduling.
 
 **Trace the result**
 

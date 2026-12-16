@@ -11,6 +11,17 @@
 import std;
 import d2x;
 
+template<class Signal>
+void wake_waiters(Signal& signal) {
+    signal.D2X_YOUR_ANSWER();
+}
+
+struct WakeProbe {
+    bool all = false;
+    void notify_all() { all = true; }
+    void notify_one() { all = false; }
+};
+
 class StopGate {
     std::mutex m;
     std::condition_variable cv;
@@ -21,7 +32,7 @@ public:
             std::lock_guard<std::mutex> lock(m);
             D2X_YOUR_ANSWER;
         }
-        cv.D2X_YOUR_ANSWER();
+        wake_waiters(cv);
     }
     bool wait() {
         std::unique_lock<std::mutex> lock(m);
@@ -31,6 +42,9 @@ public:
 };
 
 bool run_case() {
+    WakeProbe probe;
+    wake_waiters(probe);
+    if (!probe.all) return false;
     StopGate gate;
     auto worker = std::async(std::launch::async, [&] { return gate.wait(); });
     gate.request();
@@ -39,7 +53,7 @@ bool run_case() {
 }
 
 int main() {
-    d2x::check(run_case(), "run_case()");
+    d2x::check(run_case(), "broadcast to all waiters and persist the stop request");
     d2x::wait(); // 2. Remove after all checks pass.
     return 0;
 }

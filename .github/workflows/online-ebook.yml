@@ -12,13 +12,16 @@ on:
       - "book/src/**"
       - "book/en/src/**"
       - "scripts/ci/doc-examples.py"
-      - "scripts/ci/test_doc_examples.py"
-      - "scripts/ci/test_concurrency.py"
+      - "scripts/ci/test_*.py"
+      - "src/**"
+      - "solutions/**"
       - "docs/documentation-testing.md"
       - ".github/workflows/online-ebook.yml"
 
   pull_request:
     paths:
+      - "src/**"
+      - "solutions/**"
       - "book/**"
       - "README*.md"
       - "docs/**"
@@ -56,10 +59,8 @@ jobs:
       CXX: ${{ matrix.compiler }}
     steps:
       - uses: actions/checkout@v4
-      - name: Test documentation checker
-        run: python3 -m unittest discover -s scripts/ci -p 'test_doc_examples.py'
-      - name: Test concurrency contracts and bilingual example parity
-        run: python3 -m unittest discover -s scripts/ci -p 'test_concurrency.py'
+      - name: Test document examples, bilingual lessons and exercise contracts
+        run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
       - name: Check chapter examples in their stated standard and C++23
         run: python3 scripts/ci/doc-examples.py --report doc-examples.json
       - name: Save documentation coverage and diagnostics

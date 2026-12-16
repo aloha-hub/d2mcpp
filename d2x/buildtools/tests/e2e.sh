@@ -26,7 +26,7 @@ MODE="${1:-all}"
 run_lang() {
     local prefix="$1"    # "src/" (zh) 或 "src/en/"
     local label="$2"
-    local members=("${prefix}intro" "${prefix}cpp11" "${prefix}cpp14" "${prefix}cpp17" "${prefix}concurrency")
+    local members=("${prefix}intro" "${prefix}cpp11" "${prefix}cpp14" "${prefix}cpp17" "${prefix}templates" "${prefix}concurrency" "${prefix}projects")
     local test_dirs=()
     for m in "${members[@]}"; do test_dirs+=("$m/tests"); done
 

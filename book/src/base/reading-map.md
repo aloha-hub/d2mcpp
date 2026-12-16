@@ -1,5 +1,7 @@
 # 模板学习路线与两书对照
 
+[专题指南](./labs.md) · [模板编程 18 节](../templates/00-template-basics.md) · [综合项目](../projects/00-smart-pointer.md)
+
 想知道 `T&&` 为什么有时绑定左值，从第一站开始。想给异步任务传一组参数，可以从第四站读起。编号取自练习目录，例如 14·09 表示 `src/cpp14/tests/09-index-sequence/`。练习统一按 C++23 构建，文章的可运行例子按标注的最低标准阅读。
 
 **目录与标准**  为了保留练习进度，章节编号沿用原位置。[显式布尔转换](../cpp17/11-explicit-bool.md) 从 C++11 可用，[数字分隔符](../cpp17/10-numeric-literals.md) 从 C++14 可用。[移动语义](../cpp11/05-move-semantics.md) 中的同类型纯右值实验对照 C++14 和 C++17。
@@ -73,7 +75,7 @@
 
 ## Anthony Williams · C++ Concurrency in Action
 
-陈晓伟译本，共 527 页。附录 B、D 是接口对照与查阅材料，对应列给出练习入口。第 7 章的动态节点回收和第 9 章的工作窃取未在课程中完整实现。
+陈晓伟译本，共 527 页。附录 B、D 是接口对照与查阅材料，对应列给出练习入口。第 7 章配套批次回收和单读者危险指针实验，第 9 章配套双队列工作窃取与通用线程池。附录 C 配套单账户 ATM 教学项目。
 
 | 章 | 起始页 | 阅读问题 | 课程 |
 | --- | --- | --- | --- |
@@ -81,13 +83,13 @@
 | 2 | 22 | 线程所有权与异常路径 | [并发·01](../concurrency/01-thread-management.md) |
 | 3 | 40 | 锁、不变量与初始化重试 | [并发·02](../concurrency/02-shared-data.md) · [并发·11](../concurrency/11-call-once.md) · [14·10](../cpp14/10-shared-lock.md) |
 | 4 | 71 | 谓词、共享结果与消息 | [并发·03](../concurrency/03-synchronization.md) · [并发·12](../concurrency/12-shared-future.md) · [并发·14](../concurrency/14-mailbox.md) |
-| 5 | 109 | 发布普通数据与原子预算 | [并发·04](../concurrency/04-memory-model.md) · [并发·13](../concurrency/13-cas-budget.md) |
-| 6 | 153 | 有界队列与背压 | [并发·05](../concurrency/05-lock-based-queue.md) |
-| 7 | 186 | 槽位复用与比较交换 | [并发·06](../concurrency/06-lock-free-spsc.md) · [并发·13](../concurrency/13-cas-budget.md) |
-| 8 | 231 | 局部结果与分块 | [并发·07](../concurrency/07-concurrent-design.md) |
-| 9 | 277 | 排空与取消的选择 | [并发·08](../concurrency/08-thread-pool.md) · [并发·15](../concurrency/15-cooperative-stop.md) |
-| 10 | 304 | 确定性复现逻辑竞争 | [并发·10](../concurrency/10-testing-debugging.md) |
+| 5 | 109 | 发布普通数据与原子预算 | [并发·04](../concurrency/04-memory-model.md) · [并发·13](../concurrency/13-cas-budget.md) · [六种内存序](../concurrency/16-memory-orders.md) |
+| 6 | 153 | 有界队列与背压 | [并发·05](../concurrency/05-lock-based-queue.md) · [LRU](../projects/04-lru-cache.md) |
+| 7 | 186 | 槽位复用与比较交换 | [并发·06](../concurrency/06-lock-free-spsc.md) · [并发·13](../concurrency/13-cas-budget.md) · [栈](../concurrency/17-lock-free-stack.md) · [队列](../concurrency/18-lock-free-queue.md) · [ABA](../concurrency/19-aba-reclamation.md) · [HP](../concurrency/20-hazard-pointers.md) |
+| 8 | 231 | 局部结果与分块 | [并发·07](../concurrency/07-concurrent-design.md) · [排序](../concurrency/22-parallel-sort.md) · [查找](../concurrency/23-parallel-find.md) |
+| 9 | 277 | 排空与取消的选择 | [并发·08](../concurrency/08-thread-pool.md) · [并发·15](../concurrency/15-cooperative-stop.md) · [工作窃取](../concurrency/21-work-stealing.md) · [线程池](../projects/03-thread-pool.md) |
+| 10 | 304 | 确定性复现逻辑竞争 | [并发·10](../concurrency/10-testing-debugging.md) · [TSan](../concurrency/24-thread-sanitizer.md) |
 | A | 317 | 移动、参数包和转发 | [11·05](../cpp11/05-move-semantics.md) · [11·15](../cpp11/15-variadic-templates.md) · [11·20](../cpp11/20-perfect-forwarding.md) |
 | B | 344 | 按所有权与等待语义比较接口 | [并发·01](../concurrency/01-thread-management.md) · [并发·03](../concurrency/03-synchronization.md) |
-| C | 346 | 信箱中的命令与回复 | [并发·14](../concurrency/14-mailbox.md) · [17·16](../cpp17/16-variant.md) |
+| C | 346 | 信箱中的命令与回复 | [并发·14](../concurrency/14-mailbox.md) · [17·16](../cpp17/16-variant.md) · [消息](../projects/06-messaging.md) · [ATM](../projects/07-atm.md) |
 | D | 365 | 通过等待和原子示例查接口 | [并发·03](../concurrency/03-synchronization.md) · [并发·04](../concurrency/04-memory-model.md) |

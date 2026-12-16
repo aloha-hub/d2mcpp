@@ -26,7 +26,20 @@
 | 09-parallel-algorithms | 10 | 319 | 执行策略契约、普通 reduce、可选 seq 探针 |
 | 10-testing-debugging | 11 | 330 | 确定性丢失更新、原子操作粒度、工具限制 |
 
-覆盖原书的主要主题，不等于逐节实现全书。动态无锁节点回收、工作窃取、通用任务调度器等只说明前提和后续方向。不能将教学类当成已经完成生产验证的通用库。
+覆盖原书的主要主题，不等于逐节实现全书。进一步实验见下表。不能将教学类当成已经完成生产验证的通用库。
+
+## 跨章节实验
+
+| 练习 | 学习目标 | 边界 |
+| --- | --- | --- |
+| [16 内存序](../book/src/concurrency/16-memory-orders.md) | 六种顺序及双向发布 | 用静态断言约束本题的顺序选择 |
+| [17 栈](../book/src/concurrency/17-lock-free-stack.md)与[18 队列](../book/src/concurrency/18-lock-free-queue.md) | 比较交换和线性化点 | 批次结束后释放，分配器和原子实现影响进展保证 |
+| [19 ABA](../book/src/concurrency/19-aba-reclamation.md)与[20 危险指针](../book/src/concurrency/20-hazard-pointers.md) | 识别过期观察，推迟删除 | 单保护槽，写者串行扫描 |
+| [21 工作窃取](../book/src/concurrency/21-work-stealing.md) | 本地取尾和窃取队首 | 两个带锁双端队列，独立于[通用线程池](../book/src/projects/03-thread-pool.md) |
+| [22 排序](../book/src/concurrency/22-parallel-sort.md)与[23 查找](../book/src/concurrency/23-parallel-find.md) | 任务预算、合并和最早匹配 | 验证结果，避免以耗时断言加速 |
+| [24 检测实验](../book/src/concurrency/24-thread-sanitizer.md) | TSan 与业务不变量 | 只覆盖实际执行的访问路径 |
+
+[消息框架](../book/src/projects/06-messaging.md)和 [ATM](../book/src/projects/07-atm.md) 把附录 C 的请求与回复模型拆成两个教学项目，覆盖拒绝、取消、关闭和排空。练习中的模拟口令与余额仅用于验证状态转换。
 
 ## 工程约定
 

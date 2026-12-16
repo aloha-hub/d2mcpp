@@ -141,11 +141,12 @@ def parse_document(doc):
 
 def collect(root):
     source = root / 'book/src'
-    chapters = sorted([*source.glob('cpp*/*.md'), *source.glob('concurrency/*.md')])
+    chapters = sorted(p for pattern in ('cpp*', 'templates', 'concurrency', 'projects')
+                      for p in source.glob(pattern + '/*.md'))
     if not chapters:
         raise CheckError('no technical chapters found; refusing an empty green run')
     summary = (source / 'SUMMARY.md').read_text(encoding='utf-8')
-    listed = {source / name for name in re.findall(r'\]\(\./((?:cpp[^/]+|concurrency)/[^)]+\.md)\)', summary)}
+    listed = {source / name for name in re.findall(r'\]\(\./((?:cpp[^/]+|templates|concurrency|projects)/[^)]+\.md)\)', summary)}
     if listed != set(chapters):
         raise CheckError('technical chapters and SUMMARY.md differ:\n' +
                          '\n'.join(str(p.relative_to(root)) for p in sorted(listed ^ set(chapters))))
@@ -253,6 +254,8 @@ int main() {
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, epilog='Authoring guide: docs/documentation-testing.md')
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--tsan', action='store_true',
+                        help='run concurrency and project examples with ThreadSanitizer')
     parser.add_argument('--report', type=Path, help='write per-example results and chapter coverage as JSON')
     args = parser.parse_args(argv)
     if args.jobs < 1:
@@ -263,8 +266,18 @@ def main(argv=None):
     if not compiler[0]:
         parser.error('a C++ compiler is required')
     examples, coverage = collect(ROOT)
+    if args.tsan:
+        examples = [e for e in examples if e.doc.parent.name in ('concurrency', 'projects')
+                    and e.options.get('mode') == 'run' and e.options.get('expect', 'pass') == 'pass']
+        if not examples:
+            raise CheckError('no runnable concurrency or project examples')
+        selected = {str(e.doc.relative_to(ROOT)) for e in examples}
+        coverage = {path: count for path, count in coverage.items() if path in selected}
+        compiler.extend(['-g', '-O1', '-fno-omit-frame-pointer', '-fsanitize=thread'])
+        os.environ['TSAN_OPTIONS'] = 'halt_on_error=1:exitcode=66'
     bootstrap(compiler)
-    tasks = [(e, standard, expected) for e in examples for standard, expected in expectations(e.options)]
+    tasks = [(e, standard, expected) for e in examples
+             for standard, expected in expectations(e.options) if not args.tsan or expected == 'pass']
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(lambda task: check(*task, compiler), tasks))
     for result in results:

@@ -6,7 +6,7 @@ const {PDFDocument, PDFName} = require('pdf-lib');
 
 process.chdir(path.resolve(__dirname, '..'));
 const read = file => fs.readFileSync(file, 'utf8');
-const groups = {base:'阅读准备', cpp11:'C++11', cpp14:'C++14', cpp17:'C++17', concurrency:'并发编程实战'};
+const groups = {base:'阅读准备', cpp11:'C++11', cpp14:'C++14', cpp17:'C++17', templates:'模板', concurrency:'并发', projects:'项目'};
 const output = 'output/pdf/d2mcpp-zh.pdf';
 
 function collect() {
@@ -35,11 +35,11 @@ function typeset({items,groups,png}) {
         return node;
     };
     const labels = items.map((item,i) => item.group === 'base' ?
-        '指南 0' + (i+1) : (item.group === 'concurrency' ? '并发' : groups[item.group])+' / '+item.slug.slice(0,2));
+        '指南 0' + (i+1) : groups[item.group]+' / '+item.slug.slice(0,2));
     const cover = make(document.body,'div','cover');
     make(cover,'div','brand','d2mcpp   /   中文课程');
     make(cover,'div','coverTitle','动手学现代 C++');
-    make(cover,'div','subtitle','语言特性、模板与并发编程');
+    make(cover,'div','subtitle','语言特性、模板、并发与项目实战');
     make(cover,'div','standards','C++11     /     C++14     /     C++17');
     const chart = make(cover,'div','chart');
     chart.innerHTML = '<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">' +
@@ -48,8 +48,9 @@ function typeset({items,groups,png}) {
     make(cover,'div','edition',items.filter(x=>x.count).length+' 个技术主题    /    '+items.reduce((n,x)=>n+x.count,0)+' 道专题练习    /    两书阅读索引');
     make(cover,'div','credits','mcpp-community     ·     d2mcpp     ·     中文讲义');
     const pages = [];
+    const perPage = Math.ceil(items.length / Math.ceil(items.length / 24));
     for (const [i,item] of items.entries()) {
-        if (i % 24 === 0) {
+        if (i % perPage === 0) {
             const nav = make(document.body,'nav','toc');
             pages.push(nav);
             make(nav,'div','label','CONTENTS    /    '+String(pages.length).padStart(2,'0'));

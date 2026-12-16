@@ -1,0 +1,8 @@
+# Independent templates exercises; compiler standard matches reference answers.
+[package]
+name = "templates-en"
+version = "0.1.0"
+standard = "c++23"
+
+[dependencies]
+d2x = { path = "../../../d2x" }

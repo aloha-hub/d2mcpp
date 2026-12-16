@@ -38,6 +38,10 @@
 
 先修知识：lambda、引用与生命周期、移动语义、RAII、异常和基本容器。先完成 00–03 的线程与锁基础，再学习 04–06 的内存模型和并发容器；04 是 06 的前置条件。每章都有可运行示例和一道填空练习，答案单独放在 `solutions/tests/concurrency/`。
 
+## 进阶路线与项目
+
+16-20 从[六种内存序](./16-memory-orders.md)走到[危险指针](./20-hazard-pointers.md)，比较延后到批次末尾回收与运行时扫描。21-24 从[工作窃取](./21-work-stealing.md)走到 [ThreadSanitizer 实验](./24-thread-sanitizer.md)。学完 08 可以先实践[通用线程池](../projects/03-thread-pool.md)，学完 14 可以直接接着做[消息通道](../projects/06-messaging.md)与 [ATM](../projects/07-atm.md)。
+
 ## 从 join 建立第一条同步关系
 
 下面的 `result` 无需改成原子变量：工作线程写入后，主线程等到 `join()` 成功返回才读取。线程完成与成功的 join 返回建立同步关系。把读取移到 join 前面，就可能形成数据竞争。

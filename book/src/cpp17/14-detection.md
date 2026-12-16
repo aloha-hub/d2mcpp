@@ -37,6 +37,13 @@ struct has_size<T, std::void_t<decltype(std::declval<const T&>().size())>>
     : std::true_type {};
 
 struct Mutable { int size() { return 8; } };
+struct LvalueOnly {
+    std::size_t size() const & { return 4; }
+    std::size_t size() const && = delete;
+};
+struct RvalueOnly {
+    std::size_t size() const && { return 7; }
+};
 
 template<class T>
 std::size_t count(const T& x) {
@@ -45,7 +52,10 @@ std::size_t count(const T& x) {
 }
 
 bool run_case() {
-    static_assert(!has_size<Mutable>::value);
+    static_assert(!has_size<Mutable>::value, "requires const access");
+    static_assert(has_size<LvalueOnly>::value, "detect size on const T&");
+    static_assert(!has_size<RvalueOnly>::value, "reject rvalue-only size");
+    if (count(LvalueOnly{}) != 4 || count(RvalueOnly{}) != 1) return false;
     return count(7) == 1 && count(Mutable{}) == 1
         && count(std::vector<int>{}) == 0
         && count(std::vector<int>{2, 4}) == 2;
@@ -53,6 +63,8 @@ bool run_case() {
 
 int main() { return !run_case(); }
 ```
+
+**验收**　即使传入临时对象，函数体中的 `x` 也是具名的常量左值。`LvalueOnly` 禁用了右值重载，`RvalueOnly` 则只接受右值。两者可以区分 `declval<const T&>()` 和 `declval<const T&&>()`。
 
 **推演结果**
 

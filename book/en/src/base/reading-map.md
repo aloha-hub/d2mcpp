@@ -1,5 +1,7 @@
 # Template path and reading map
 
+[Lab guide](./labs.md) · [18 template labs](../templates/00-template-basics.md) · [Projects](../projects/00-smart-pointer.md)
+
 The links use the course directory numbers. 14·09 means `src/en/cpp14/tests/09-index-sequence/`. Exercises use C++23. Read examples at their indicated minimum standard.
 
 Legacy paths keep progress stable. [Explicit bool](../cpp17/11-explicit-bool.md) dates to C++11 and [digit separators](../cpp17/10-numeric-literals.md) to C++14. Compare C++14 and C++17 in the [prvalue experiment](../cpp11/05-move-semantics.md).
@@ -71,7 +73,7 @@ Chinese compilation, 202 pages.
 
 ## Anthony Williams · C++ Concurrency in Action
 
-Chen translation, 527 pages. B and D link to related exercises. Dynamic node reclamation and work stealing are outside these implementations.
+Chen translation, 527 pages. B and D link to related exercises. Chapter 7 labs compare batch reclamation and single-reader hazard protection. Chapter 9 adds two-queue work stealing and a generic thread pool. Appendix C leads to a single-account ATM project.
 
 | Chapter | Page | Reading focus | Lesson |
 | --- | --- | --- | --- |
@@ -79,13 +81,13 @@ Chen translation, 527 pages. B and D link to related exercises. Dynamic node rec
 | 2 | 22 | Thread lifetime | [MT·01](../concurrency/01-thread-management.md) |
 | 3 | 40 | Locks and initialization | [MT·02](../concurrency/02-shared-data.md) · [MT·11](../concurrency/11-call-once.md) · [14·10](../cpp14/10-shared-lock.md) |
 | 4 | 71 | Synchronization and messages | [MT·03](../concurrency/03-synchronization.md) · [MT·12](../concurrency/12-shared-future.md) · [MT·14](../concurrency/14-mailbox.md) |
-| 5 | 109 | Publication and CAS | [MT·04](../concurrency/04-memory-model.md) · [MT·13](../concurrency/13-cas-budget.md) |
-| 6 | 153 | Bounded queues | [MT·05](../concurrency/05-lock-based-queue.md) |
-| 7 | 186 | Slot reuse and CAS | [MT·06](../concurrency/06-lock-free-spsc.md) · [MT·13](../concurrency/13-cas-budget.md) |
-| 8 | 231 | Partitioning | [MT·07](../concurrency/07-concurrent-design.md) |
-| 9 | 277 | Drain versus stop | [MT·08](../concurrency/08-thread-pool.md) · [MT·15](../concurrency/15-cooperative-stop.md) |
-| 10 | 304 | Deterministic races | [MT·10](../concurrency/10-testing-debugging.md) |
+| 5 | 109 | Publication and CAS | [MT·04](../concurrency/04-memory-model.md) · [MT·13](../concurrency/13-cas-budget.md) · [Orders](../concurrency/16-memory-orders.md) |
+| 6 | 153 | Bounded queues | [MT·05](../concurrency/05-lock-based-queue.md) · [LRU](../projects/04-lru-cache.md) |
+| 7 | 186 | Slot reuse and CAS | [MT·06](../concurrency/06-lock-free-spsc.md) · [MT·13](../concurrency/13-cas-budget.md) · [Stack](../concurrency/17-lock-free-stack.md) · [Queue](../concurrency/18-lock-free-queue.md) · [ABA](../concurrency/19-aba-reclamation.md) · [HP](../concurrency/20-hazard-pointers.md) |
+| 8 | 231 | Partitioning | [MT·07](../concurrency/07-concurrent-design.md) · [Sort](../concurrency/22-parallel-sort.md) · [Find](../concurrency/23-parallel-find.md) |
+| 9 | 277 | Drain versus stop | [MT·08](../concurrency/08-thread-pool.md) · [MT·15](../concurrency/15-cooperative-stop.md) · [Steal](../concurrency/21-work-stealing.md) · [Pool](../projects/03-thread-pool.md) |
+| 10 | 304 | Deterministic races | [MT·10](../concurrency/10-testing-debugging.md) · [TSan](../concurrency/24-thread-sanitizer.md) |
 | A | 317 | Language recap | [11·05](../cpp11/05-move-semantics.md) · [11·15](../cpp11/15-variadic-templates.md) · [11·20](../cpp11/20-perfect-forwarding.md) |
 | B | 344 | Comparing contracts | [MT·01](../concurrency/01-thread-management.md) · [MT·03](../concurrency/03-synchronization.md) |
-| C | 346 | Mailbox protocol | [MT·14](../concurrency/14-mailbox.md) · [17·16](../cpp17/16-variant.md) |
+| C | 346 | Mailbox protocol | [MT·14](../concurrency/14-mailbox.md) · [17·16](../cpp17/16-variant.md) · [Channel](../projects/06-messaging.md) · [ATM](../projects/07-atm.md) |
 | D | 365 | Library reference | [MT·03](../concurrency/03-synchronization.md) · [MT·04](../concurrency/04-memory-model.md) |

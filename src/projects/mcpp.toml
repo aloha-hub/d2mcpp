@@ -1,0 +1,8 @@
+# Independent projects exercises; compiler standard matches reference answers.
+[package]
+name = "projects"
+version = "0.1.0"
+standard = "c++23"
+
+[dependencies]
+d2x = { path = "../../d2x" }

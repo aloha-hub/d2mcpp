@@ -13,7 +13,7 @@ solutions = {p.relative_to(ROOT / 'solutions/tests') for p in (ROOT / 'solutions
 assert solutions
 for prefix in [ROOT / 'src', ROOT / 'src/en']:
     exercises = {Path(member.name) / p.relative_to(member / 'tests')
-                 for member in prefix.iterdir() if member.name in ('intro', 'concurrency') or member.name.startswith('cpp')
+                 for member in prefix.iterdir() if (member / 'mcpp.toml').is_file()
                  for p in (member / 'tests').rglob('*.cpp')}
     assert exercises == solutions, (prefix, exercises ^ solutions)
 
@@ -23,9 +23,18 @@ docs = [ROOT / name for name in ['README.md', 'README.zh.md', 'README.zh.hant.md
 environment_docs = set(docs)
 docs += [ROOT / 'docs/pdf.md']
 for base in ('book/src', 'book/en/src'):
-    docs.append(ROOT / base / 'base/reading-map.md')
-docs += sorted((ROOT / 'book/src/concurrency').glob('*.md'))
-docs += sorted((ROOT / 'book/en/src/concurrency').glob('*.md'))
+    docs.extend(ROOT / base / 'base' / page for page in ('reading-map.md', 'labs.md'))
+    source = ROOT / base
+    summary = (source / 'SUMMARY.md').read_text(encoding='utf-8')
+    for module in ('templates', 'concurrency', 'projects'):
+        topics = {p.parent.name for p in solutions if p.parts[0] == module}
+        articles = sorted((source / module).glob('*.md'))
+        assert topics and topics == {p.stem for p in articles}, (module, 'chapters and exercises differ')
+        for chapter in articles:
+            assert summary.count(f'](./{module}/{chapter.name})') == 1, chapter
+            command = f'd2x checker {module}-{chapter.stem}-0'
+            assert command in chapter.read_text(encoding='utf-8'), (chapter, command)
+        docs += articles
 docs += [ROOT / 'docs/concurrency.md', ROOT / 'book/src/SUMMARY.md', ROOT / 'book/en/src/SUMMARY.md']
 version = re.search(r'^XLINGS_VERSION=(.+)$', (ROOT / 'scripts/tool-versions.env').read_text(), re.M)[1]
 for doc in docs:

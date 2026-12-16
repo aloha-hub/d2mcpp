@@ -15,38 +15,45 @@ SPEC.loader.exec_module(checker)
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def examples(language='zh'):
-    base = ROOT / ('book/src/concurrency' if language == 'zh' else 'book/en/src/concurrency')
+def examples(language='zh', module='concurrency'):
+    base = ROOT / ('book/src' if language == 'zh' else 'book/en/src') / module
     return {p.stem: checker.parse_document(p) for p in sorted(base.glob('*.md'))}
 
 
 class SourceParityTests(unittest.TestCase):
     def test_bilingual_examples_and_reference_answers_share_the_implementation(self):
-        chinese, english = examples(), examples('en')
-        topics = {p.name for p in (ROOT / 'solutions/tests/concurrency').iterdir() if p.is_dir()}
+        for module in ('concurrency', 'templates', 'projects'):
+            with self.subTest(module=module):
+                self.check_module(module)
+
+    def check_module(self, module):
+        chinese, english = examples('zh', module), examples('en', module)
+        topics = {p.name for p in (ROOT / 'solutions/tests' / module).iterdir() if p.is_dir()}
         self.assertEqual(set(chinese), topics)
-        self.assertTrue({'11-call-once', '12-shared-future', '13-cas-budget',
-                         '14-mailbox', '15-cooperative-stop'} <= topics)
+        self.assertTrue(topics)
+        self.assertEqual(sorted(int(name.split('-')[0]) for name in topics), list(range(len(topics))))
         self.assertEqual(chinese.keys(), english.keys())
         for slug, marked in chinese.items():
             with self.subTest(topic=slug):
+                self.assertTrue(marked)
+                self.assertIn('int main() { return !run_case(); }', marked[0].code)
                 self.assertEqual([(e.options, e.code) for e in marked],
                                  [(e.options, e.code) for e in english[slug]])
                 article = re.sub(r'^#include[^\n]*\n', '', marked[0].code, flags=re.M)
                 article = article.split('int main() { return !run_case(); }')[0].strip()
-                answer = (ROOT / f'solutions/tests/concurrency/{slug}/0.cpp').read_text(encoding='utf-8')
+                answer = (ROOT / f'solutions/tests/{module}/{slug}/0.cpp').read_text(encoding='utf-8')
                 answer = answer.split('import d2x;')[1].split('int main() {')[0].strip()
                 self.assertEqual(article, answer)
                 bodies = []
                 for prefix in ('src', 'src/en'):
-                    exercise = (ROOT / f'{prefix}/concurrency/tests/{slug}/0.cpp').read_text(encoding='utf-8')
+                    exercise = (ROOT / f'{prefix}/{module}/tests/{slug}/0.cpp').read_text(encoding='utf-8')
                     self.assertIn('D2X_YOUR_ANSWER', exercise)
                     self.assertIn('d2x::wait();', exercise)
                     bodies.append(exercise.split('import d2x;')[1].split('int main() {')[0].strip())
                 self.assertEqual(*bodies)
 
 
-class BehaviorTests(unittest.TestCase):
+class ContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.compiler = shlex.split(os.environ.get('CXX', ''))
@@ -67,6 +74,8 @@ class BehaviorTests(unittest.TestCase):
                 result = checker.check(example, standard, 'pass', self.compiler)
                 self.assertTrue(result['passed'], result.get('error'))
 
+
+class BehaviorTests(ContractTests):
     def test_reservations_conserve_capacity(self):
         self.run_contract('13-cas-budget', r"""
 #include <vector>
@@ -89,11 +98,11 @@ int main() {
         self.run_contract('14-mailbox', r"""
 int main() {
     Mailbox box;
-    auto result = std::async(std::launch::async, [&] { return process(box); });
     for (int i = 0; i < 20; ++i) box.send(Credit{2});
     box.send(Debit{41});
     box.send(Debit{4});
     box.send(Stop{});
+    auto result = std::async(std::launch::async, [&] { return process(box); });
     return result.get() != 36 || box.send(Stop{}) || box.send(Credit{1});
 }
 """)
@@ -103,7 +112,9 @@ int main() {
 int main() {
     StopGate gate;
     auto a = std::async(std::launch::async, [&] { return gate.wait(); });
-    auto b = std::async(std::launch::async, [&] { return gate.wait(); });
+    std::future<bool> b;
+    try { b = std::async(std::launch::async, [&] { return gate.wait(); }); }
+    catch (...) { gate.request(); throw; }
     gate.request();
     return !(a.get() && b.get() && gate.wait());
 }
