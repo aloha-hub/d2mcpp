@@ -1,0 +1,44 @@
+// d2mcpp: https://github.com/mcpp-community/d2mcpp
+// license: Apache-2.0
+// file: src/cpp14/tests/10-shared-lock/0.cpp
+// Exercise/练习: cpp14 | 10-shared-lock | 一致快照 - shared_lock
+// Tips/提示: 读路径共享，更新独占，保持两个字段在同一把锁下。
+// Docs/文档: https://en.cppreference.com/w/cpp/thread/shared_lock
+// https://github.com/mcpp-community/d2mcpp/blob/main/book/src/cpp14/10-shared-lock.md
+// Auto-Checker/自动检测命令: d2x checker cpp14-10-shared-lock-0
+
+// 1. 读路径共享，更新独占，保持两个字段在同一把锁下。
+import std;
+import d2x;
+
+class Quote {
+    mutable std::shared_timed_mutex gate;
+    int version = 0;
+    int price = 0;
+public:
+    void update(int p) {
+        std::D2X_YOUR_ANSWER<std::shared_timed_mutex> lock(gate);
+        ++version;
+        price = p;
+    }
+    std::pair<int, int> read() const {
+        std::D2X_YOUR_ANSWER<std::shared_timed_mutex> lock(gate);
+        return {version, price};
+    }
+};
+
+bool run_case() {
+    Quote q;
+    q.update(10);
+    auto f = std::async(std::launch::async, [&] { return q.read(); });
+    q.update(20);
+    auto s = f.get();
+    return (s == std::make_pair(1, 10) || s == std::make_pair(2, 20))
+        && q.read() == std::make_pair(2, 20);
+}
+
+int main() {
+    d2x::check(run_case(), "run_case()");
+    d2x::wait(); // 2. 全部通过后删除本行。
+    return 0;
+}

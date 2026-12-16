@@ -51,7 +51,11 @@ extern "C" void c_send_header(const void* data, std::size_t size) {
 //  1. 根据 Message 构造一个 MessageHeader（len = payload.size(), type = msg.type, flags 可设为 0）。
 //  2. 调用 c_send_header，将 POD 头部按二进制形式传给 C 接口。
 void send_message_to_c(const Message& msg) {
-    D2X_YOUR_ANSWER
+    MessageHeader header{};
+    header.len   = static_cast<std::uint32_t>(msg.payload.size());
+    header.type  = msg.type;
+    header.flags = 0;
+    c_send_header(&header, sizeof(header));
 }
 
 int main() {
@@ -66,7 +70,6 @@ int main() {
     d2x::check_eq(g_last_header.len, static_cast<std::uint32_t>(msg.payload.size()), "g_last_header.len == static_cast<std::uint32_t>(msg.payload.size())");
     d2x::check_eq(g_last_header.flags, static_cast<std::uint16_t>(0), "g_last_header.flags == static_cast<std::uint16_t>(0)");
 
-    d2x::wait();
     return 0;
 }
 

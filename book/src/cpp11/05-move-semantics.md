@@ -162,7 +162,7 @@ Buffer b = process(Buffer());  // 临时实参又一次构造
 
 ### 不要滥用 std::move (尤其是返回局部对象时)
 
-直接 `return localObj;` 时, 编译器有 **NRVO / RVO** (具名 / 非具名返回值优化), 能直接在调用方栈帧上构造对象, **连一次移动都不需要**. 主动写 `return std::move(localObj);` 反而会**抑制 NRVO**, 使得编译器只能走移动, 性能反而更差
+对于满足条件的同类型局部对象，`return localObj;` 允许具名返回值优化（NRVO）。编译器可以直接在结果对象的存储中构造它。写 `return std::move(localObj);` 会阻止 NRVO。实际选择移动或复制取决于可用的构造函数。
 
 ```cpp
 Buffer good() {
@@ -172,11 +172,34 @@ Buffer good() {
 
 Buffer bad() {
     Buffer b;
-    return std::move(b); // 不推荐: 抑制 NRVO, 强制走移动
+    return std::move(b); // 不推荐: 阻止 NRVO
 }
 ```
 
-类似的, **传值参数**已经是个新对象, 在函数内部把它进一步传出去时才考虑 `std::move`. 对**const 对象**用 `std::move` 也是无效的, `std::move` 出来的还是 const 右值引用, 重载决议会回退到拷贝构造
+对按值参数，确认后面不再使用原值时可以显式移动。对 `const T` 使用 `std::move` 会得到 `const T&&`，通常无法绑定 `T&&` 移动构造函数。若有可用的 `const T&` 拷贝构造，可能转而拷贝，否则调用可能无法编译。
+
+### C++17 的纯右值直接构造
+
+把返回式换成同类型纯右值，尝试禁用所有拷贝和移动。以下程序在 C++14 应被拒绝，C++17 起直接在结果位置构造 Ticket。析构函数仍须可访问且未被删除。
+
+<!-- cpp-check: std=c++17 reject=c++14 mode=run diagnostic="deleted" -->
+```cpp
+struct Ticket {
+    int id;
+    explicit Ticket(int n) : id(n) {}
+    Ticket(const Ticket&) = delete;
+    Ticket(Ticket&&) = delete;
+};
+
+Ticket issue() { return Ticket{8}; }
+
+int main() {
+    Ticket t = issue();
+    return t.id != 8;
+}
+```
+
+若改成 `Ticket t{8}; return t;`，就回到可选的 NRVO。即使某个编译器通常能优化，也要有可用的移动或拷贝路径，此例会编译失败。
 
 ## 三、练习代码
 

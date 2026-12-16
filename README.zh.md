@@ -73,9 +73,11 @@ d2x checker                  # 编辑 -> 保存 -> 自动检测 -> 推进
 [环境准备与排错](docs/environment.zh.md) · [使用说明](https://mcpp-community.github.io/d2mcpp/base/chapter_1.html)
 
 
+[模板学习路线与两书页码对照](book/src/base/reading-map.md) · [中文 PDF 构建](docs/pdf.md)
+
 ## 并发编程实战
 
-新增独立的[并发模块](book/src/concurrency/00-overview.md)：11 个主题，覆盖线程管理、同步、内存模型、并发容器、线程池、并行算法和调试，配套练习与参考答案。
+新增独立的[并发模块](book/src/concurrency/00-overview.md)：16 个主题，覆盖线程管理、同步、内存模型、并发容器、线程池、并行算法和调试，配套练习与参考答案。
 
 ```bash
 mcpp test -p src/concurrency

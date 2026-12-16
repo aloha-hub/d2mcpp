@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**2026/12/16 · Templates, modern library facilities and concurrency protocols**
+
+Added 16 bilingual lessons and exercises, a reading map for both books, standard-specific checks and a Chinese PDF build.
+
+- Book · [2026/12/16](./base/reading-map.md)
+- Code · [2026/12/16](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests)
+
 **Proxy types and thread-safe const (Items 6 / 16) - final two chapters**
 
 Adds proxy types with the explicitly typed initializer idiom (the `vector<bool>` trap) and thread-safe const member functions (mutable cache races, atomic vs mutex). All 42 Items of the book are now covered.

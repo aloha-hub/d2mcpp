@@ -1,5 +1,7 @@
 # 规则与版本速查
 
+[模板路线与两书页码对照](./reading-map.md)
+
 课程练习统一使用 C++23。章节所属目录表示主要讲解的标准，不代表其中所有标准库设施、教学对照和 STL 实现片段都能在那个旧标准下编译。代码旁的版本标注优先；模板化简写、实现宏与缺陷修正也要分别检查。
 
 推荐先阅读[模板基础](../cpp11/19-template-basics.md)和[模板类型推导](../cpp11/24-template-type-deduction.md)，再学习[右值引用](../cpp11/04-rvalue-references.md)、[移动](../cpp11/05-move-semantics.md)、[完美转发](../cpp11/20-perfect-forwarding.md)与 [SFINAE](../cpp11/21-sfinae.md)。已有章节地址保留，便于按练习编号查找。
@@ -12,6 +14,8 @@
 | enable_if_t、make_unique、非成员 cbegin/cend | C++14 |
 | 类型萃取 _v、标准 void_t、constexpr lambda、折叠、inline 变量、CTAD | C++17 |
 | 聚合允许公有非虚基类 | C++17 |
+| index_sequence、shared_timed_mutex、shared_lock | C++14 |
+| if 初始化语句、同类型纯右值直接构造、optional、variant、string_view、apply、invoke | C++17 |
 | 自动聚合 CTAD、bind_front、constexpr bind、jthread | C++20 |
 | user-declared 构造使类失去聚合资格；[=] 隐式捕获 this 被弃用 | C++20 |
 | bind_back、隐式移动对 return (local) 的值类别影响 | C++23 |

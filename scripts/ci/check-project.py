@@ -21,6 +21,9 @@ docs = [ROOT / name for name in ['README.md', 'README.zh.md', 'README.zh.hant.md
         'book/src/base/chapter_1.md', 'book/en/src/base/chapter_1.md',
         'docs/environment.md', 'docs/environment.zh.md']]
 environment_docs = set(docs)
+docs += [ROOT / 'docs/pdf.md']
+for base in ('book/src', 'book/en/src'):
+    docs.append(ROOT / base / 'base/reading-map.md')
 docs += sorted((ROOT / 'book/src/concurrency').glob('*.md'))
 docs += sorted((ROOT / 'book/en/src/concurrency').glob('*.md'))
 docs += [ROOT / 'docs/concurrency.md', ROOT / 'book/src/SUMMARY.md', ROOT / 'book/en/src/SUMMARY.md']

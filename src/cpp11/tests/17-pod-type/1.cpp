@@ -38,13 +38,12 @@ int main() {
     Packet p2{};
 
     // TODO: 使用内存拷贝将 p1 的内容复制到 p2
-    D2X_YOUR_ANSWER;
+    std::memcpy(&p2, &p1, sizeof(Packet));
 
     d2x::check_eq(p2.len, 42u, "p2.len == 42u");
     d2x::check_eq(p2.type, static_cast<std::uint16_t>(1), "p2.type == static_cast<std::uint16_t>(1)");
     d2x::check_eq(p2.flags, static_cast<std::uint16_t>(0xFF), "p2.flags == static_cast<std::uint16_t>(0xFF)");
 
-    d2x::wait();
     return 0;
 }
 

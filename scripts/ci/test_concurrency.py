@@ -23,7 +23,10 @@ def examples(language='zh'):
 class SourceParityTests(unittest.TestCase):
     def test_bilingual_examples_and_reference_answers_share_the_implementation(self):
         chinese, english = examples(), examples('en')
-        self.assertEqual(len(chinese), 11)
+        topics = {p.name for p in (ROOT / 'solutions/tests/concurrency').iterdir() if p.is_dir()}
+        self.assertEqual(set(chinese), topics)
+        self.assertTrue({'11-call-once', '12-shared-future', '13-cas-budget',
+                         '14-mailbox', '15-cooperative-stop'} <= topics)
         self.assertEqual(chinese.keys(), english.keys())
         for slug, marked in chinese.items():
             with self.subTest(topic=slug):
@@ -63,6 +66,48 @@ class BehaviorTests(unittest.TestCase):
             with self.subTest(standard=standard):
                 result = checker.check(example, standard, 'pass', self.compiler)
                 self.assertTrue(result['passed'], result.get('error'))
+
+    def test_reservations_conserve_capacity(self):
+        self.run_contract('13-cas-budget', r"""
+#include <vector>
+int main() {
+    std::atomic<int> left{101};
+    std::vector<std::future<int>> workers;
+    for (int i = 0; i < 4; ++i)
+        workers.push_back(std::async(std::launch::async, [&] {
+            int count = 0;
+            while (reserve(left, 3)) ++count;
+            return count;
+        }));
+    int total = 0;
+    for (auto& worker : workers) total += worker.get();
+    return total != 33 || left.load() != 2 || reserve(left, -1);
+}
+""")
+
+    def test_mailbox_drains_and_rejects_after_stop(self):
+        self.run_contract('14-mailbox', r"""
+int main() {
+    Mailbox box;
+    auto result = std::async(std::launch::async, [&] { return process(box); });
+    for (int i = 0; i < 20; ++i) box.send(Credit{2});
+    box.send(Debit{41});
+    box.send(Debit{4});
+    box.send(Stop{});
+    return result.get() != 36 || box.send(Stop{}) || box.send(Credit{1});
+}
+""")
+
+    def test_stop_releases_multiple_waiters(self):
+        self.run_contract('15-cooperative-stop', r"""
+int main() {
+    StopGate gate;
+    auto a = std::async(std::launch::async, [&] { return gate.wait(); });
+    auto b = std::async(std::launch::async, [&] { return gate.wait(); });
+    gate.request();
+    return !(a.get() && b.get() && gate.wait());
+}
+""")
 
     def test_early_notification_and_concurrent_wait(self):
         self.run_contract('03-synchronization', r'''

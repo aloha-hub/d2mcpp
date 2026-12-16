@@ -8,7 +8,7 @@ Concurrency organizes overlapping tasks; parallelism uses execution resources at
 
 This module follows the eleven chapters of Anthony Williams, *C++ Concurrency in Action, Second Edition*, using the supplied Wang Gaofei translation as a reading reference. Explanations and exercises are newly written for this project. Experimental TS facilities such as future continuations and executors are not portable C++17/20/23 interfaces.
 
-Read 00–05 for the foundations, then 04 before 06. Chapters 07–10 cover decomposition, a draining thread pool, parallel algorithm contracts, and testing. Each chapter corresponds to the book chapter with its number plus one. Prerequisites: references, lambdas, RAII, move semantics, exceptions, and containers.
+Read 00–05 for the foundations, then 04 before 06. Chapters 07–10 cover decomposition, a draining thread pool, parallel algorithm contracts, and testing. For 00-10 add one to get the second edition chapter. In the 527-page Chen translation, Chapter 10 covers testing. See the [reading map](../base/reading-map.md). Lessons 11-15 extend the course with retryable initialization, shared results, CAS, message passing and cooperative stop. Prerequisites: references, lambdas, RAII, move semantics, exceptions, and containers.
 
 The worker writes `result`; the main thread reads only after a successful join. Thread completion synchronizes with that return, so this ordinary integer is safe. `hardware_concurrency()` is only a hint and may be zero; resource limits and task size also matter.
 

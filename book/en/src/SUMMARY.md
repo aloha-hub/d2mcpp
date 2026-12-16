@@ -7,6 +7,7 @@
 - [Preface](./base/chapter_0.md)
 - [Usage Guide](./base/chapter_1.md)
 - [Rules and standard versions](./base/language-rules.md)
+- [Template path and reading map](./base/reading-map.md)
 
 # C++11 Core Language Features
 
@@ -54,6 +55,9 @@
 - [atomic for Concurrency, volatile for Special Memory (translation pending)](./cpp11/41-atomic-vs-volatile.md)
 - [Proxy Types and auto (translation pending)](./cpp11/42-auto-proxy-types.md)
 - [Thread-safe const Member Functions (translation pending)](./cpp11/43-const-thread-safe.md)
+- [Inspecting types with decltype and is_same](./cpp11/44-inspect-types.md)
+- [Dependent names with typename and template](./cpp11/45-dependent-names.md)
+- [Tag dispatch for forwarding interfaces](./cpp11/46-tag-dispatch.md)
 
 # C++14 Core Language Features
 
@@ -65,6 +69,9 @@
 - [Generic Lambda with Parameter Pack (translation pending)](./cpp14/05-generic-lambda-pack.md)
 - [Relaxed constexpr (translation pending)](./cpp14/06-relaxed-constexpr.md)
 - [decltype with auto&& (translation pending)](./cpp14/07-decltype-auto-forward.md)
+- [Factories and initialization with make_unique](./cpp14/08-make-unique.md)
+- [Projecting tuples with index_sequence](./cpp14/09-index-sequence.md)
+- [Consistent snapshots with shared_lock](./cpp14/10-shared-lock.md)
 
 # C++17 Core Language Features
 
@@ -80,6 +87,11 @@
 - [constexpr Lambda (translation pending)](./cpp17/09-constexpr-lambda.md)
 - [Numeric Literals (translation pending)](./cpp17/10-numeric-literals.md)
 - [explicit operator bool (translation pending)](./cpp17/11-explicit-bool.md)
+- [Missing values, if initializers and optional](./cpp17/12-optional-init.md)
+- [Borrowed strings with string_view](./cpp17/13-string-view.md)
+- [Expression detection with void_t and if constexpr](./cpp17/14-detection.md)
+- [Calling members with apply and invoke](./cpp17/15-apply-invoke.md)
+- [Typed messages with variant and visit](./cpp17/16-variant.md)
 
 # Concurrency in practice
 
@@ -94,6 +106,11 @@
 - [A thread pool with futures and draining shutdown](./concurrency/08-thread-pool.md)
 - [Execution policies and parallel reduction](./concurrency/09-parallel-algorithms.md)
 - [Testing logical races and debugging](./concurrency/10-testing-debugging.md)
+- [One successful initialization with call_once](./concurrency/11-call-once.md)
+- [One publication and multiple readers with shared_future](./concurrency/12-shared-future.md)
+- [Conditional reservations with compare_exchange](./concurrency/13-cas-budget.md)
+- [A single-consumer mailbox and state machine](./concurrency/14-mailbox.md)
+- [Cooperative stop and blocked waits](./concurrency/15-cooperative-stop.md)
 
 # Additional Resources
 

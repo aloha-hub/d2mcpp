@@ -193,3 +193,26 @@ d2x checker move-semantics-2
 - [d2mcpp Tutorial Repository](https://github.com/mcpp-community/d2mcpp)
 - [Tutorial Video List](https://space.bilibili.com/65858958/lists/5208246)
 - [Tutorial Support Tool - xlings](https://github.com/openxlings/xlings)
+
+## Returning a prvalue in C++17
+
+Returning a named local permits NRVO. Applying std::move to it prevents NRVO. In contrast, since C++17 a same-type prvalue directly initializes the result object. The following program is rejected in C++14. The destructor must still be accessible and non-deleted.
+
+<!-- cpp-check: std=c++17 reject=c++14 mode=run diagnostic="deleted" -->
+```cpp
+struct Ticket {
+    int id;
+    explicit Ticket(int n) : id(n) {}
+    Ticket(const Ticket&) = delete;
+    Ticket(Ticket&&) = delete;
+};
+
+Ticket issue() { return Ticket{8}; }
+
+int main() {
+    Ticket t = issue();
+    return t.id != 8;
+}
+```
+
+Try returning a named local instead. NRVO is optional and the deleted constructors make that form ill-formed.

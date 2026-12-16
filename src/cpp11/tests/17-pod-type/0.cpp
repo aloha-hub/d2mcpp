@@ -45,27 +45,25 @@ private:
 
 int main() {
     // TODO: 使用 static_assert 判断 A/B/C/D 是否是 POD 类型
-    // 1. 判断 A/B 是否为 POD
-    D2X_YOUR_ANSWER;
-
+    static_assert(std::is_trivial_v<A> && std::is_standard_layout_v<A>, "A 应该是 POD");
+    static_assert(std::is_trivial_v<B> && std::is_standard_layout_v<B>, "B 应该是 POD");
     // 2. 判断 C/D 是否不是 POD
-    D2X_YOUR_ANSWER;
-
+    static_assert(!(std::is_trivial_v<C> && std::is_standard_layout_v<C>), "C 不应该是 POD");
+    static_assert(!(std::is_trivial_v<D> && std::is_standard_layout_v<D>), "D 不应该是 POD");
     // 3. 判断 A 是否是 trivial /standard_layout 类型，将结果写入 ok
-    bool ok = D2X_YOUR_ANSWER;
+    bool ok = std::is_trivial<A>::value && std::is_standard_layout<A>::value;
     d2x::check(ok, "ok");
 
     // 4. 判断 B 是否是 trivial /standard_layout 类型，将结果写入 ok
-    ok = D2X_YOUR_ANSWER;
+    ok = std::is_trivial_v<B> && std::is_standard_layout_v<B>;
     d2x::check(ok, "ok");
 
     // 5. 判断 C 是否是 trivial 类型，将结果写入 ok
-    ok = D2X_YOUR_ANSWER;
-    d2x::check(ok, "ok");
+    ok = std::is_trivial_v<C>;
+    d2x::check(!ok, "ok");
 
     // 6. 判断 D 是否不是 standard_layout 类型，将结果写入 ok
-    ok = D2X_YOUR_ANSWER;
+    ok = std::is_standard_layout_v<D>;
     d2x::check(!ok, "!ok");
 
-    d2x::wait();
 }

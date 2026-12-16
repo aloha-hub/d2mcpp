@@ -7,6 +7,7 @@
 - [序言](./base/chapter_0.md)
 - [使用说明](./base/chapter_1.md)
 - [规则与版本速查](./base/language-rules.md)
+- [模板学习路线与两书对照](./base/reading-map.md)
 
 # C++11核心语言特性
 
@@ -54,6 +55,9 @@
 - [并发用 atomic, 特殊内存才用 volatile](./cpp11/41-atomic-vs-volatile.md)
 - [代理类与显式类型初始化](./cpp11/42-auto-proxy-types.md)
 - [让 const 成员函数线程安全](./cpp11/43-const-thread-safe.md)
+- [验证推导结果 - decltype 与 is_same](./cpp11/44-inspect-types.md)
+- [依赖名消歧 - typename 与 template](./cpp11/45-dependent-names.md)
+- [标签分发 - tag dispatch](./cpp11/46-tag-dispatch.md)
 
 # C++14核心语言特性
 
@@ -65,6 +69,9 @@
 - [泛型 lambda 与参数包](./cpp14/05-generic-lambda-pack.md)
 - [放宽的 constexpr - relaxed constexpr](./cpp14/06-relaxed-constexpr.md)
 - [对 auto&& 形参使用 decltype](./cpp14/07-decltype-auto-forward.md)
+- [工厂与初始化 - make_unique](./cpp14/08-make-unique.md)
+- [按下标展开元组 - index_sequence](./cpp14/09-index-sequence.md)
+- [一致快照 - shared_lock](./cpp14/10-shared-lock.md)
 
 # C++17核心语言特性
 
@@ -80,6 +87,11 @@
 - [constexpr lambda](./cpp17/09-constexpr-lambda.md)
 - [数字字面量 - binary literals and digit separators](./cpp17/10-numeric-literals.md)
 - [显式布尔转换 - explicit operator bool](./cpp17/11-explicit-bool.md)
+- [缺省值与零 - if 初始化和 optional](./cpp17/12-optional-init.md)
+- [借用字符串 - string_view](./cpp17/13-string-view.md)
+- [检测惯用法 - void_t 与 if constexpr](./cpp17/14-detection.md)
+- [统一调用 - apply 与 invoke](./cpp17/15-apply-invoke.md)
+- [有类型的消息 - variant 与 visit](./cpp17/16-variant.md)
 
 # 并发编程实战
 
@@ -94,6 +106,11 @@
 - [线程池、异常传递与排空退出](./concurrency/08-thread-pool.md)
 - [执行策略与并行归约](./concurrency/09-parallel-algorithms.md)
 - [并发测试、逻辑竞争与调试](./concurrency/10-testing-debugging.md)
+- [一次成功与失败重试 - call_once](./concurrency/11-call-once.md)
+- [一次发布，多个读者 - shared_future](./concurrency/12-shared-future.md)
+- [用 CAS 防止超卖 - compare_exchange](./concurrency/13-cas-budget.md)
+- [单消费者信箱 - 消息与状态机](./concurrency/14-mailbox.md)
+- [协作取消 - 让等待者退出](./concurrency/15-cooperative-stop.md)
 
 # 其他
 

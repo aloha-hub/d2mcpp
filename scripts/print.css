@@ -1,0 +1,63 @@
+@page {
+  size: A4;
+  margin: 18mm 17mm 19mm;
+  @top-left { content:"d2mcpp   /   MODERN C++"; color:#13736f; font:bold 8pt Arial; }
+  @top-right { content:"动手学现代 C++"; color:#495f73; font:9pt "PingFang SC","Noto Sans CJK SC",sans-serif; }
+  @bottom-left { content:"mcpp-community   /   d2mcpp"; color:#647b8d; font:8pt Arial; }
+  @bottom-right { content:counter(page); color:#12364f; font:bold 10pt Arial; }
+}
+@page :first {
+  margin:0;
+  @top-left {content:none} @top-right {content:none}
+  @bottom-left {content:none} @bottom-right {content:none}
+}
+* { box-sizing:border-box; print-color-adjust:exact }
+body { margin:0; font:10.6pt/1.65 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; color:#22394c; overflow-wrap:anywhere }
+.cover { height:296.9mm; background:#113149; color:white; padding:26mm 21mm; position:relative }
+.brand,.label,.credits,.standards { white-space:pre; font:600 10pt Menlo,"Noto Sans CJK SC",monospace; letter-spacing:1pt }
+.brand { color:#6fdbd5; font-size:14pt }
+.coverTitle { margin-top:38mm; font-weight:750; font-size:42pt; letter-spacing:-1pt; line-height:1.35 }
+.subtitle { font-size:22pt; margin-top:2mm }
+.standards { color:#fac577; font-size:15pt; margin:10mm 0 15mm }
+.edition { margin-top:17mm; color:#fff; font-size:13pt; white-space:pre }
+.credits { border-top:1px solid #528396; margin-top:8mm; padding-top:5mm; color:#a4dcd9 }
+.label { color:#047974; margin:0 0 3mm; font-size:9pt }
+.toc,article {break-before:page}
+.entry { display:flex; height:9.45mm; align-items:center; border-bottom:1px solid #d6e2e5; text-decoration:none; font-size:10.6pt; color:#173349 }
+.num,.folio {font:600 9pt Menlo,monospace; width:31mm; color:#097671}
+.topic {flex:1}
+.folio {width:10mm; text-align:right}
+h1,h2,h3,h4,summary,.label {break-after:avoid; line-height:1.42}
+h1 {margin:0 0 4mm; font-size:21pt; color:#0f334b; border-bottom:2px solid #117d77; padding-bottom:3mm}
+h2 {font-size:15pt; margin:5mm 0 2mm; color:#0a6769}
+h3 {font-size:12pt; margin:4mm 0 1.5mm; color:#193e56}
+h4 {font-size:11pt; margin:3mm 0 1mm}
+p,ul,ol {margin:1.8mm 0; orphans:2; widows:2}
+li {margin:.6mm 0}
+ul,ol {padding-left:6mm}
+a {color:#05736f; text-decoration:none}
+code {font-family:Menlo,Consolas,monospace; font-size:.91em; color:#105978}
+pre {background:#f0f5f8; padding:2.6mm 3.2mm; border-left:2.4px solid #68a6b9; margin:2.8mm 0; break-inside:avoid; white-space:pre-wrap; font-size:8.8pt; line-height:1.48; tab-size:4; orphans:3; widows:3; box-decoration-break:clone}
+pre.long {break-inside:auto}
+pre code {font-size:inherit; color:#1c3349; white-space:inherit; word-break:break-word}
+.hljs-keyword,.hljs-type,.hljs-meta {color:#66409b}
+.hljs-string,.hljs-literal {color:#006950}
+.hljs-title,.hljs-built_in {color:#03538c}
+.hljs-number {color:#a13c20}
+.hljs-comment {color:#536b7d}
+blockquote {margin:2mm 0; padding:.6mm 3.5mm; background:#eef8f6; border-left:3px solid #16857e; font-size:9.6pt}
+table {width:100%; margin:2.5mm 0; font-size:9.5pt; border-collapse:collapse; line-height:1.48}
+th,td {text-align:left; padding:1.6mm 2.2mm; border-bottom:1px solid #cbd9df}
+tr {break-inside:avoid}
+th {color:white; background:#204960}
+tr:nth-child(even) {background:#f2f7f8}
+img {display:block; max-width:100%; max-height:130mm; margin:3mm auto}
+.lab,.notice {margin:4mm 0 0; border-top:2px solid #16857e; padding:3mm 4mm; background:#edf8f6; font-size:9.8pt; break-inside:avoid}
+.lab strong,.notice b {color:#076762}
+.lab code {font-weight:bold}
+.notice {background:white; padding-left:0; padding-right:0}
+
+.ending {break-inside:avoid}
+[data-topic="reading-map"] td {padding:1.35mm 2mm}
+[data-topic="reading-map"] td a {white-space:nowrap}
+[data-topic="10-testing-debugging"] pre.long {line-height:1.36}

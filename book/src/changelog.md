@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**2026/12/16 · 模板、现代标准库与并发协议**
+
+新增 16 节双语课程与配套练习，补充两书页码对照、按版本编译检查与中文 PDF 构建。
+
+- Book · [2026/12/16](./base/reading-map.md)
+- Code · [2026/12/16](https://github.com/mcpp-community/d2mcpp/tree/main/solutions/tests)
+
 **代理类与 const 线程安全（Item 6 / 16）—— 补齐最后两章**
 
 新增代理类与显式类型初始化（`vector<bool>` 陷阱、`static_cast` 惯用法）与让 const 成员函数线程安全（mutable 缓存竞争、atomic vs mutex）。至此原书 42 个 Item 已全部覆盖。

@@ -73,10 +73,10 @@ xlings install d2x mcpp -y   # d2x: exercise framework CLI | mcpp: C++ build & t
 ```bash
 d2x install d2mcpp           # download the course, toolchain auto-configured
 cd d2mcpp
-mcpp test -p solutions       # verify the environment: 119 reference answers, all green
+mcpp test -p solutions       # verify the environment: 135 reference answers, all green
 ```
 
-> `solutions/` is a real mcpp package, so this compiles and runs all 119 reference
+> `solutions/` is a real mcpp package, so this compiles and runs all 135 reference
 > answers — an unambiguous green tick that your toolchain is ready.
 
 <details>
@@ -137,6 +137,8 @@ d2x status                   # progress overview
 <a href="https://hellogithub.com/en/repository/mcpp-community/d2mcpp" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=7877f7cb12e940a5a432d49c19a360df&claim_uid=aNLTSv91Awj8ruX&theme=dark" alt="Featured｜HelloGitHub" style="width: 250px; height: 54px;" width="250" height="54" /></a>
 
 
+[Template path and reading map](base/reading-map.md)
+
 ## Concurrency in practice
 
-[Open the independent module](concurrency/00-overview.md): 11 topics and exercises covering lifetime, synchronization, memory ordering, containers, a thread pool, and testing.
+[Open the independent module](concurrency/00-overview.md): 16 topics and exercises covering lifetime, synchronization, memory ordering, containers, a thread pool, and testing.

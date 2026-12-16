@@ -30,13 +30,15 @@
 
 | 类型 | 语义 | 复制 | 开销 |
 | --- | --- | --- | --- |
-| `unique_ptr<T>` | 独占所有权 | 禁止 | 与裸指针相同 |
+| `unique_ptr<T>` | 独占所有权 | 禁止 | 常见无状态删除器实现可与裸指针等大 |
 | `shared_ptr<T>` | 共享所有权(引用计数) | 允许 | 一个控制块 + 原子计数 |
 | `weak_ptr<T>` | 观察, 不影响生命周期 | 允许 | 与 `shared_ptr` 同属一个控制块 |
 
 ## 一、unique_ptr: 独占所有权
 
 ### 基本用法
+
+下例使用 C++14 的 [make_unique](../cpp14/08-make-unique.md)。C++11 可直接写 `std::unique_ptr<std::string> p(new std::string("hi"));`。
 
 ```cpp
 auto p = std::make_unique<std::string>("hi");
@@ -97,7 +99,7 @@ p.reset(new Stock());
 注意两点:
 
 - 删除器是 `unique_ptr` 的**第二模板参数**, 因此它会影响类型
-- 删除器若是有状态的函数对象, 会让 `unique_ptr` 变大; **无捕获的 lambda** 不占空间, 优先用它
+- 删除器若是有状态的函数对象, 会让 `unique_ptr` 变大; **无捕获的 lambda** 常可被压缩，具体大小由实现决定, 优先用它
 
 ### 数组版本
 
@@ -203,6 +205,46 @@ Car& Car::operator=(Car&&) noexcept = default;
 `unique_ptr` 的销毁需要 `delete` 指向的对象, 而 `delete` 需要**完整类型**。在头文件处 `EngineImpl` 还不完整, 所以析构必须放到 `.cpp` 里。写 `= default` 也一样 —— **位置**才是关键
 
 移动赋值可能销毁目标的旧对象；移动构造没有旧目标对象，但构造清理语义也可能要求实例化子对象析构。因此把相关默认特殊成员定义放到 Impl 完整的实现文件中，是稳妥写法。
+
+### 跨翻译单元验证（条款 22）
+
+把下面三个文件分开编译。客户代码只看到前置声明，它仍可销毁和移动对象。若把析构函数的默认定义移回类内，客户翻译单元可能在实例化默认删除器时报出不完整类型。显式声明析构后还应按接口需要声明移动操作。
+
+<!-- cpp-check: std=c++11 files=split mode=run -->
+```cpp
+// file: meter.hpp
+#pragma once
+#include <memory>
+class Meter {
+    struct State;
+    std::unique_ptr<State> state;
+public:
+    Meter();
+    ~Meter();
+    Meter(Meter&&) noexcept;
+    Meter& operator=(Meter&&) noexcept;
+    int read() const;
+};
+// file: meter.cpp
+#include "meter.hpp"
+struct Meter::State { int value = 42; };
+Meter::Meter() : state(new State) {}
+Meter::~Meter() = default;
+Meter::Meter(Meter&&) noexcept = default;
+Meter& Meter::operator=(Meter&&) noexcept = default;
+int Meter::read() const { return state->value; }
+// file: client.cpp
+#include "meter.hpp"
+#include <utility>
+int main() {
+    Meter a, b;
+    Meter c(std::move(a));
+    b = std::move(c);
+    return b.read() != 42;
+}
+```
+
+移动赋值会先处理 b 旧有的资源。不要对已经移空的 a、c 调用这个只适用于持有状态对象的 `read`。
 
 ### 收益
 
