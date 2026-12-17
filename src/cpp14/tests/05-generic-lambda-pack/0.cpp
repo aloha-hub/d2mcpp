@@ -60,6 +60,7 @@ int main() {
     d2x::check_eq(call_with_1_2(sum), 3, "sum(1,2) == 3");
 
    // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

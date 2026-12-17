@@ -27,7 +27,7 @@ import d2x;
 
 // 只对整型开放: 用 enable_if 把非整型的候选「关掉」
 template<typename T>
-std::enable_if_t<D2X_YOUR_ANSWER, std::string>       // 提示: 条件是「T 是整型」
+std::enable_if_t<std::is_integral_v<T>, std::string>       // 提示: 条件是「T 是整型」
 classify(T) {
     return "integral";
 }

@@ -68,7 +68,7 @@ int main() {
     const int&& cr = 5;             // ok: 只能绑右值
     d2x::check_eq(cr, 5, "cr == 5");
 
-    d2x::wait();
+   // d2x::wait();
 
     return 0;
 }

@@ -35,7 +35,8 @@ void sink(int&&)       { ++rvalue_calls; }
 // 1. 转发引用: 把实参原样交给 sink
 template<typename T>
 void relay(T&& x) {
-    D2X_YOUR_ANSWER;   // 提示: 保持 x 的值类别交给 sink, 不要 lost const/引用性
+    sink(std::forward<T>(x));
+    //D2X_YOUR_ANSWER;   // 提示: 保持 x 的值类别交给 sink, 不要 lost const/引用性
 }
 
 int main() {
@@ -55,7 +56,7 @@ int main() {
     relay(std::move(a));
     d2x::check_eq(rvalue_calls, 2, "rvalue_calls == 2");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

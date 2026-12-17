@@ -53,6 +53,7 @@ template<>
 struct TypeName<void> {
     static const char* name() { return "void"; }
 };
+
 int main() {
 
     // 1. 全特化: int 命中专用版本
@@ -75,7 +76,7 @@ int main() {
     //    (在下面补上 `template<> struct TypeName<void> { ... }`, 返回 "void")
     d2x::check(std::string(TypeName<void>::name()) == "void", "TypeName<void> == \"void\"");
 
-    // d2x::wait();
+    //d2x::wait();
 
     return 0;
 }

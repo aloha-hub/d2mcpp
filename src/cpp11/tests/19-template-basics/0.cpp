@@ -67,7 +67,7 @@ int main() {
     v.push_back(1);
     d2x::check_eq(v.size(), 1u, "v.size() == 1");
 
-   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
