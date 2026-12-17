@@ -77,6 +77,8 @@ d2x checker                  # 编辑 -> 保存 -> 自动检测 -> 推进
 
 [专题指南](book/src/base/labs.md) · [18 节模板课](book/src/templates/00-template-basics.md) · [8 个综合项目](book/src/projects/00-smart-pointer.md) · [中文 PDF](output/pdf/d2mcpp-zh.pdf)
 
+[30 道进阶练习](book/src/base/advanced.md) · [独立练习册 PDF](output/pdf/d2mcpp-labs-zh.pdf)
+
 ```bash
 d2x checker templates-00-template-basics-0
 mcpp test -p solutions projects/

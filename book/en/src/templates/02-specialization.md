@@ -76,9 +76,75 @@ The primary `remove_extent` preserves its input. Two partial specializations pee
 
 Declare the full specialization before the first use that would trigger implicit instantiation. Function templates cannot be partially specialized. Consider overloads when a function needs different behavior for different argument shapes.
 
+## Advanced lab · Resolve overlapping partial specializations
+
+A dashboard has two independent layout rules. Narrow screens use `Compact` to omit field names. Integer readings wrapped in `Metres<T>` need a unit. Imagine writing just these two specializations. Can the compiler pick a unique rule for eight metres on a narrow screen?
+
+| Arguments | Matches style | Matches unit | Desired output |
+| --- | --- | --- | --- |
+| `int, Full` | No | No | `value=8` |
+| `int, Compact` | Yes | No | `8` |
+| `Metres<int>, Full` | No | Yes | `length=8 m` |
+| `Metres<int>, Compact` | Yes | Yes | `8m` |
+
+The last row calls for partial ordering. The style rule accepts plain integers. The unit rule accepts the full layout. Each accepts arguments the other excludes, so neither one wins.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <string>
+#include <type_traits>
+
+struct Full {};
+struct Compact {};
+template<class T> struct Metres { T value; };
+
+template<class T, class Style>
+struct Label {
+    static std::string show(T n) { return "value=" + std::to_string(n); }
+};
+
+template<class T>
+struct Label<T, Compact> {
+    static std::string show(T n) { return std::to_string(n); }
+};
+
+template<class T, class Style>
+struct Label<Metres<T>, Style> {
+    static std::string show(Metres<T> m) {
+        return "length=" + std::to_string(m.value) + " m";
+    }
+};
+
+template<class T>
+struct Label<Metres<T>, Compact> {
+    static std::string show(Metres<T> m) {
+        return std::to_string(m.value) + "m";
+    }
+};
+
+bool run_case() {
+    using ShortLabel = Label<Metres<int>, Compact>;
+    static_assert(std::is_same<decltype(&ShortLabel::show),
+                  std::string (*)(Metres<int>)>::value, "accept a tagged value");
+    return Label<int, Full>::show(8) == "value=8"
+        && Label<int, Compact>::show(8) == "8"
+        && Label<Metres<int>, Full>::show({8}) == "length=8 m"
+        && ShortLabel::show({8}) == "8m"
+        && Label<Metres<long>, Compact>::show({0L}) == "0m";
+}
+
+int main() { return !run_case(); }
+```
+
+**Reproduce the ambiguity.** Temporarily remove the final specialization. Locate the first use that needs `ShortLabel::show` and follow the diagnostic back to the two competing definitions. Swapping their declaration order leaves the ambiguity intact.
+
+`Label<Metres<T>, Compact>` constrains both dimensions. Every match also satisfies both earlier rules, making this pattern more specialized. The zero reading uses `long` to catch a fix that explicitly specializes only `int`. Each specialization supplies its own `show` because members of the primary template do not carry over automatically.
+
 ## IV. Practice
 
 - 0 - [Extract the array bound and map a four-element char array to a single column.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/02-specialization/0.cpp)
+- 1 - [Match compact labels, readings with units and the intersection of those two rules.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/02-specialization/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/templates/tests/02-specialization/0.cpp`
 

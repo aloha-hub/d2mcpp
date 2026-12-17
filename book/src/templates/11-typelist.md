@@ -78,9 +78,79 @@ struct _Meta_concat_<_List<_Items1...>, _List<_Items2...>> {
 
 `Types<A..., Types<B...>>` 会把整个右列表当作一列。此时两个输入各两列，结果却只有三列。检查类型相等比单独数列更能揭示这种错误。
 
+## 进阶实验 · 重复列中定位第一个匹配项
+
+同一行有两列 `Value`，校正程序只能改第一列。类型列表记录列名，`std::array` 保存实际文本。让编译器根据类型找位置，运行期只需访问对应元素。`sizeof...(Fields)` 把行长和列数绑定在一起。
+
+递归约定很简单。每次查找返回相对于**当前列表**的下标，找不到就返回当前列表的长度。空列表只有缺失这一种结果。首项命中时同样返回 0，当前列表的长度可以区分这两种情况。
+
+| 查找目标 | 递归终点 | 逐层返回的结果 |
+| --- | --- | --- |
+| `Sensor` | 首项命中 | `0` |
+| `Value` | 跳过 `Sensor` 后命中 | `1 + 0` |
+| `Unit` | 跳过四列到达空表 | `1 + 1 + 1 + 1 + 0` |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <array>
+#include <cstddef>
+#include <string>
+#include <type_traits>
+
+template<class... Ts> struct Schema {};
+
+template<class Key, class List> struct First;
+
+template<class Key>
+struct First<Key, Schema<>> : std::integral_constant<std::size_t, 0> {};
+
+template<class Key, class... Tail>
+struct First<Key, Schema<Key, Tail...>>
+    : std::integral_constant<std::size_t, 0> {};
+
+template<class Key, class Head, class... Tail>
+struct First<Key, Schema<Head, Tail...>>
+    : std::integral_constant<std::size_t, 1 + First<Key, Schema<Tail...>>::value> {};
+
+template<class Key, class... Fields>
+std::string* lookup(Schema<Fields...>, std::array<std::string, sizeof...(Fields)>& row) {
+    constexpr auto i = First<Key, Schema<Fields...>>::value;
+    return i < row.size() ? &row[i] : nullptr;
+}
+
+struct Sensor;
+struct Time;
+struct Value;
+struct Unit;
+
+bool run_case() {
+    using Row = Schema<Sensor, Value, Value, Time>;
+    static_assert(First<Sensor, Row>::value == 0, "head");
+    static_assert(First<Value, Row>::value == 1, "first occurrence");
+    static_assert(First<Time, Row>::value == 3, "last");
+    static_assert(First<Unit, Row>::value == 4, "one past the end");
+    static_assert(First<Unit, Schema<>>::value == 0, "empty schema");
+    std::array<std::string, 4> row{{"A", "5", "6", "noon"}};
+    std::array<std::string, 0> empty{};
+    auto cell = lookup<Value>(Row{}, row);
+    if (cell != &row[1]) return false;
+    *cell = "8";
+    return row[1] == "8" && row[2] == "6" && !lookup<Unit>(Row{}, row)
+        && !lookup<Sensor>(Schema<>{}, empty);
+}
+
+int main() { return !run_case(); }
+```
+
+**为什么要把 `Key` 写两次？** `First<Key, Schema<Key, Tail...>>` 要求目标与首列类型相同。这条偏特化比任意 `Head` 的规则更具体，命中时无需继续实例化尾部查找。
+
+若误把空表结果写成无符号的 `-1`，递归时加 1 会绕回 0，缺失的列可能指向最后一格。先看 `Unit` 对应的两条断言。再检查 `i < row.size()`，避免给缺失列构造无效的元素引用。成功时返回的指针依赖原行的生命期。
+
 ## 四、练习代码
 
 - 0 - [计算列表长度，拼接两个类型包并保留顺序与重复项。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/11-typelist/0.cpp)
+- 1 - [递归求首个匹配位置，缺失时返回列数，取地址前检查下标。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/11-typelist/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/templates/tests/11-typelist/0.cpp`
 

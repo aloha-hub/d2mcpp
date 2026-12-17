@@ -213,9 +213,104 @@ int main() { return !run_case(); }
 
 这是单账户教学模拟，固定口令和本地会话只用于演示状态迁移。银行信任唯一终端，`paid` 只表示模拟扣款。一次最多一个请求在途，等待回复期间无法取消。未实现超时、持久化、重复请求去重或出钞失败补偿。
 
+## 进阶实验 · 回复丢失后，怎样重试同一笔请求？
+
+终端提交取款 20，银行已经扣款，终端却没有读到回复。再次发送时，两种身份需要分开。每次投递都要创建新的 `promise`，因为它只能完成一次。同一笔业务的 `(终端, 编号)` 则必须保持不变，让银行识别它已经处理过这笔请求。这里仍采用单账户模型，所有操作都由银行顺序执行。
+
+### 先预测历史回执，再核对当前余额
+
+| 请求 | 返回内容 | 当前余额 | 记录数 |
+|---|---|---:|---:|
+| 终端 1，编号 7，取 20 | 成功，回执被丢弃 | 30 | 1 |
+| 终端 1，编号 8，取 40 | 拒绝，余额 30 | 30 | 2 |
+| 终端 2，编号 7，取 10 | 成功，余额 20 | 20 | 3 |
+| 终端 1，编号 7，改取 25 | 编号冲突，不返回余额 | 20 | 3 |
+| 终端 1，编号 7，重试取 20 | 成功，原余额 30 | 20 | 3 |
+| 终端 1，编号 8，重试取 40 | 拒绝，原余额 30 | 20 | 3 |
+
+接回上面的银行循环时，先给取款消息加上终端号和请求号，将取款回复改为 `Receipt`，再由银行调用 `process`。为了确定地模拟丢失回复，这里用同步的 `send` 代替传输，并在第一次调用后直接丢掉 future。注意第三行，另一台终端可以独立分配编号 7。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <cstddef>
+#include <future>
+#include <map>
+#include <optional>
+#include <utility>
+
+enum class Decision { paid, refused, conflict };
+struct Receipt {
+    Decision decision;
+    std::optional<int> balance_after;
+};
+struct Withdrawal { int terminal, number, amount; };
+
+class Ledger {
+    using Key = std::pair<int, int>;
+    struct Record { int amount; Receipt receipt; };
+    std::map<Key, Record> history;
+    int balance = 50;
+public:
+    Receipt process(Withdrawal w) {
+        Key id{w.terminal, w.number};
+        auto found = history.find(id);
+        if (found != history.end()) {
+            const auto& past = found->second;
+            if (past.amount != w.amount)
+                return {Decision::conflict, std::nullopt};
+            return past.receipt;
+        }
+
+        bool ok = w.amount > 0 && w.amount <= balance;
+        int next = ok ? balance - w.amount : balance;
+        Receipt answer{ok ? Decision::paid : Decision::refused, next};
+        history.emplace(id, Record{w.amount, answer});  // may allocate
+        balance = next;  // commit only after recording the decision
+        return answer;
+    }
+    int current() const { return balance; }
+    std::size_t records() const { return history.size(); }
+};
+
+bool run_case() {
+    Ledger bank;
+    auto send = [&](Withdrawal w) {
+        std::promise<Receipt> reply;  // fresh on every attempt
+        auto result = reply.get_future();
+        reply.set_value(bank.process(w));
+        return result;
+    };
+    auto expect = [&](Withdrawal w, Decision d, std::optional<int> after) {
+        auto receipt = send(w).get();
+        return receipt.decision == d && receipt.balance_after == after;
+    };
+    using D = Decision;
+    (void)send({1, 7, 20});  // discard the first reply
+    if (bank.current() != 30 || bank.records() != 1) return false;
+    if (!expect({1, 8, 40}, D::refused, 30)) return false;
+    if (!expect({2, 7, 10}, D::paid, 20)) return false;
+    if (!expect({1, 7, 25}, D::conflict, std::nullopt)) return false;
+    if (!expect({1, 7, 20}, D::paid, 30)) return false;
+    if (!expect({1, 8, 40}, D::refused, 30)) return false;
+    if (bank.current() != 20 || bank.records() != 3) return false;
+    if (!expect({1, 9, -1}, D::refused, 20)) return false;
+    if (!expect({1, 10, 20}, D::paid, 0)) return false;
+    return expect({1, 10, 20}, D::paid, 0)
+        && bank.current() == 0 && bank.records() == 5;
+}
+
+int main() { return !run_case(); }
+```
+
+**把查重放在余额判断之前。** 命中后先核对原金额。若不一致就返回冲突，保留原记录。金额一致直接返回上次的回执，包括当时的余额和拒绝结果。试着用当前余额重新生成回执，第五行就会从 30 变成 20。最后一笔取完余额再重试，还能检出先检查余额导致的误拒绝。
+
+第一次处理时先计算新余额，再插入记录，最后给整数余额赋值。若分配记录失败，扣款尚未发生。这个顺序依赖单线程处理，记录只保留在内存中且会持续增长。进程重启、过早清理旧记录或真实出钞设备的重复动作，都超出了这段模拟能保证的范围。
+
 ## 四、练习代码
 
 - 0 - [补齐金额检查、回复交付、认证迁移、取款前置条件和取消复位。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/07-atm/0.cpp)
+- 1 - [用终端与请求编号共同查重，检查金额冲突，重放原回执并避免重复扣款。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/07-atm/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/projects/tests/07-atm/0.cpp`
 

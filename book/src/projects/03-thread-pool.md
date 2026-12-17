@@ -170,9 +170,105 @@ int main() { return !run_case(); }
 
 按值保存后按右值调用，借用需用 `std::ref` 并保证寿命。被拒绝前参数可能已被移动。结果要能存入 `future`，引用结果须指向长寿命对象。队列无界，关闭不取消任务。禁止工作线程销毁本池，或占满线程再等待同池子任务。
 
+## 进阶实验 · 取消任务时，谁负责唤醒 future？
+
+上面的 `close` 会排空队列。如果用户撤销了整批计算，我们还可以约定只取消未领取的工作。把调度器中的队列单独拿出来，让测试先替工作线程领取两项，再触发取消，最后才启动线程执行。这样能稳定重现“已经出队，还没开始”这个很短的时间窗口。
+
+| 取消时的状态 | 谁拥有任务 | 调用者观察到的结果 |
+|---|---|---|
+| 已领取 | 工作线程的局部变量或待交付的句柄 | 原任务的值或异常 |
+| 仍排队 | 取消函数移出的链表 | `future_error`，错误码为 `broken_promise` |
+| 取消后才提交 | 拒绝提交 | `submit` 同步抛出异常 |
+
+### 划定取消边界
+
+`claim` 与 `cancel_pending` 争用同一把锁。先拿走任务就有权执行，即便还没调用它。取消先拿到锁时，先关闭入口，再通过 `splice` 将整条链表转交局部变量。离开锁后再销毁任务，这样捕获对象的析构函数不会占着队列锁运行。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <chrono>
+#include <future>
+#include <list>
+#include <mutex>
+#include <stdexcept>
+#include <utility>
+
+class Pending {
+    using Job = std::packaged_task<int()>;
+    std::mutex mutex;
+    std::list<Job> jobs;
+    bool closed = false;
+public:
+    std::future<int> submit(Job job) {
+        auto result = job.get_future();
+        std::lock_guard lock(mutex);
+        if (closed) throw std::logic_error("closed");
+        jobs.push_back(std::move(job));
+        return result;
+    }
+
+    Job claim() {
+        std::lock_guard lock(mutex);
+        if (jobs.empty()) return {};
+        auto job = std::move(jobs.front());
+        jobs.pop_front();
+        return job;
+    }
+
+    void cancel_pending() {
+        std::list<Job> discarded;
+        {
+            std::lock_guard lock(mutex);
+            closed = true;
+            discarded.splice(discarded.end(), jobs);
+        }
+        // Abandon pending shared states outside the critical section.
+    }
+};
+
+bool run_case() {
+    using Job = std::packaged_task<int()>;
+    Pending queue;
+    auto failed = queue.submit(Job([]() -> int { throw std::domain_error("task"); }));
+    auto result = queue.submit(Job([] { return 42; }));
+    bool ran = false;
+    auto lost = queue.submit(Job([&] { ran = true; return 0; }));
+    auto first = queue.claim();
+    auto second = queue.claim();
+    if (!first.valid() || !second.valid()) return false;
+
+    queue.cancel_pending();
+    queue.cancel_pending();
+    if (queue.claim().valid() || lost.wait_for(std::chrono::seconds{0}) != std::future_status::ready)
+        return false;
+    try { (void)lost.get(); return false; }
+    catch (const std::future_error& e) {
+        if (e.code() != std::future_errc::broken_promise) return false;
+    }
+    try { (void)queue.submit(Job([] { return 1; })); return false; }
+    catch (const std::logic_error&) {}
+
+    if (result.wait_for(std::chrono::seconds{0}) != std::future_status::timeout) return false;
+    auto worker = std::async(std::launch::async,
+        [a = std::move(first), b = std::move(second)]() mutable { a(); b(); });
+    worker.get();
+    try { (void)failed.get(); }
+    catch (const std::domain_error&) { return result.get() == 42 && !ran; }
+    return false;
+}
+
+int main() { return !run_case(); }
+```
+
+**逐个核对共享状态。** 第三项被销毁时还未执行，关联的 future 会就绪。`wait_for(std::chrono::seconds{0})` 只查询当前状态，随后用 `get` 核对具体错误码。第二项仍在局部变量里，直到启动工作线程才产生 42。第一项抛出的异常由任务包装器保存，所以同一线程仍能继续执行第二项。
+
+这里的 `claim` 是非阻塞操作。接回上面的等待循环时，取消后还得广播唤醒空闲线程，并等待已领取的工作结束。`broken_promise` 也可能来自意外丢失的任务。如果调用者要区分主动取消与程序错误，就应显式传递取消结果。
+
 ## 四、练习代码
 
 - 0 - [实现等待谓词、一次性调用、提取 future 和移动任务。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/03-thread-pool/0.cpp)
+- 1 - [转移已领取任务，锁内摘下待取消队列，在 future 上识别被放弃的结果。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/03-thread-pool/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/projects/tests/03-thread-pool/0.cpp`
 

@@ -98,9 +98,72 @@ This branch compares the expected and current bit patterns. Even default sequent
 
 A finite generation can wrap. Bound the number of updates during the lifetime of a snapshot. Compare the head and generation in one atomic operation. A tag cannot revive freed storage, so protect the node before reading its successor. Conversely, reinserting a live node can cause logical ABA even with no deallocation.
 
+## Advanced lab · Break a two-bit generation tag in four updates
+
+How many tag bits suffice? With two bits we can follow an entire cycle by hand. Reserve the low three bits for indices A through D, numbered 1 through 4. A reader saves the initial head and successor B, then pauses. First trace the unguarded history.
+
+| Writer action | Stack, top first | (Tag, head) | Encoding |
+| --- | --- | --- | --- |
+| Initial | A B C | (0, A) | 1 |
+| Pop A | B C | (1, B) | 10 |
+| Pop B | C | (2, C) | 19 |
+| Push D | D C | (3, D) | 28 |
+| Push A again | A D C | (0, A) | 1 |
+
+The reader's CAS now succeeds, restoring a removed B and losing the actual successor D. Replay with a rule that forbids crossing from 3 to 0 while a snapshot survives. The old reader attempts CAS, fails, and drops its snapshot. Only then may the writer retry pushing A. A fresh reader pops A using its current successor D.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <atomic>
+
+unsigned advance(unsigned old, unsigned id) {
+    const unsigned tag = ((old >> 3) + 1u) & 3u;
+    return (tag << 3) | id;
+}
+
+bool replace_head(std::atomic<unsigned>& head, unsigned id, bool snapshots_active) {
+    unsigned old = head.load();
+    unsigned next = advance(old, id);
+    if (snapshots_active && (next >> 3) == 0) return false;
+    return head.compare_exchange_strong(old, next);
+}
+
+bool replay(bool guard_wrap) {
+    const unsigned a = 1, b = 2, c = 3, d = 4;
+    std::atomic<unsigned> head{a};
+    unsigned expected = head.load();
+    const unsigned stale = advance(expected, b);
+    if (!replace_head(head, b, guard_wrap) || head.load() != 10 ||
+        !replace_head(head, c, guard_wrap) || head.load() != 19 ||
+        !replace_head(head, d, guard_wrap) || head.load() != 28)
+        return false;
+    const bool pushed = replace_head(head, a, guard_wrap);
+    const bool accepted = head.compare_exchange_strong(expected, stale);
+    if (!guard_wrap) return pushed && accepted && head.load() == 10;
+
+    if (pushed || accepted || expected != 28 || head.load() != 28) return false;
+    if (!replace_head(head, a, false) || head.load() != a) return false;
+    unsigned fresh = head.load();
+    return head.compare_exchange_strong(fresh, advance(fresh, d)) &&
+           head.load() == 12;
+}
+
+bool run_case() {
+    return replay(false) && replay(true);
+}
+
+int main() { return !run_case(); }
+```
+
+**Diagnosing a reproduction.** The first run must accept the erroneous update and the second must reject it. Merely reaching A again cannot distinguish the histories. Check the returned expectation of 28 on failure and the fresh reader's final write of 12, encoding (1, D).
+
+This single-thread script serializes reader entry and exit and supplies `snapshots_active` as a fact. In a concurrent implementation a reader could enter between checking a separate counter and attempting CAS. Coordinate registration with wraparound or prove that fewer than a full cycle of successful updates can occur during any snapshot's lifetime. Preventing wrap still leaves node lifetime to protect.
+
 ## IV. Practice
 
 - 0 - [Pack a generation and a two-bit index, decode the observed index after failure and retry with a new generation.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/19-aba-reclamation/0.cpp)
+- 1 - [Advance the tag modulo four and block a wrap while a snapshot is outstanding.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/19-aba-reclamation/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/concurrency/tests/19-aba-reclamation/0.cpp`
 

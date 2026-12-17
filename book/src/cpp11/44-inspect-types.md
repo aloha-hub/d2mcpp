@@ -65,9 +65,56 @@ struct _NO_SPECIALIZATIONS_OF_TYPE_TRAITS is_same : bool_constant<__is_same(_Ty1
 
 再试 `const int a[3]{}`。`auto b = a` 得到 `const int*`，`auto& c = a` 保留 `const int (&)[3]`。只验证第一个元素的值无法发现长度信息已经丢失。
 
+## 进阶实验 · 一对括号决定能否写回原对象
+
+表格编辑器需要用同一个函数读取只读记录、修改普通记录。设计要求有两条。普通记录的返回值必须能写回，常量记录的返回值只能读。先手算 `frozen` 这一行，判断哪些类型会随对象的常量性改变。
+
+| 观察点 | 普通记录 | 常量记录 | 推导依据 |
+| --- | --- | --- | --- |
+| `decltype(row.id)` | `int` | `int` | 未加括号的成员访问取成员声明 |
+| `decltype((row.id))` | `int&` | `const int&` | 整个表达式为左值，保留常量性 |
+| `auto saved = row.id` | `int` | `int` | 按值保存，复制当前值 |
+
+尾置返回类型可以使用形参名。`T&` 在遇到常量记录时把 `const` 推入 T，同时拒绝将临时记录直接传进来。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <type_traits>
+#include <utility>
+
+struct Record { int id; };
+
+template<class T>
+auto read_id(T& row) -> decltype((row.id)) {
+    return row.id;
+}
+
+bool run_case() {
+    Record row{7};
+    const Record& frozen = row;
+    static_assert(std::is_same<decltype(frozen.id), int>::value,
+                  "declared member type");
+    static_assert(std::is_same<decltype(read_id(frozen)), const int&>::value,
+                  "preserve const");
+    static_assert(std::is_same<decltype(read_id(row)), int&>::value,
+                  "preserve lvalue");
+    int backup = read_id(row);
+    read_id(row) = 9;
+    return &read_id(frozen) == &row.id && backup == 7 && frozen.id == 9;
+}
+
+int main() { return !run_case(); }
+```
+
+**推演与排错**　`backup` 接收副本，后续写入只会改变原字段。`frozen` 引用同一条记录，所以它看到 9。先去掉返回类型中的外层括号，观察哪条断言首先失败。若只比较初始值 7，错误版本也能读对。地址检查则进一步排除了返回另一个对象引用的实现。
+
+这里刻意没有接受右值。若改为转发引用并返回子对象的引用，调用结束后还要检查外层对象能否继续存活。对照[引用折叠和转发](../templates/09-perfect-forwarding.md)。
+
 ## 四、练习代码
 
 - 0 - [分别写出形参、具名表达式和按值副本的类型。](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/44-inspect-types/0.cpp)
+- 1 - [用返回类型保留可写性，区分成员声明与访问表达式。](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp11/tests/44-inspect-types/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/cpp11/tests/44-inspect-types/0.cpp`
 

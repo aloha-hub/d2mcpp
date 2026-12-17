@@ -111,9 +111,99 @@ bool run_case() {
 int main() { return !run_case(); }
 ```
 
+## 进阶实验 · 整批入队，失败后原样重试
+
+日志系统把一条记录的头和正文放在同一个批次里。逐条调用 `push` 会给其他生产者插队的机会，关闭还可能让半条记录留在队中。现在约定 `offer` 在拿到锁后立即判定，成功时整批转移所有权，失败时调用者保留全部节点。`try_pop` 返回空只表示当时没有元素。
+
+| 步骤 | 生产者 A 先拿锁的轨迹 | 队列（容量 3） |
+| --- | --- | --- |
+| 1 | 已有一项，A 提交 1、2 | 0, 1, 2 |
+| 2 | B 提交 3、4，空间为零 | 0, 1, 2 |
+| 3 | 消费者取走 0，B 再试仍缺一个空位 | 1, 2 |
+| 4 | 消费者取走 1，B 整批接到尾部 | 2, 3, 4 |
+
+动手前先给失败分类。关闭优先于其他检查。开放时空批次和超过总容量的批次永远不会成功，只有暂时缺空间才值得稍后重试。用容量减已用空间，再和批量比较，可以避开无符号加法溢出。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <cstddef>
+#include <future>
+#include <list>
+#include <mutex>
+#include <optional>
+
+enum class Admission { accepted, invalid, full, closed };
+
+class BatchQueue {
+    std::mutex mutex_;
+    std::list<int> items_;
+    const std::size_t limit_ = 3;
+    bool closed_ = false;
+public:
+    Admission offer(std::list<int>& batch) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (closed_) return Admission::closed;
+        if (batch.empty() || batch.size() > limit_) return Admission::invalid;
+        if (batch.size() > limit_ - items_.size()) return Admission::full;
+        items_.splice(items_.end(), batch);
+        return Admission::accepted;
+    }
+
+    std::optional<int> try_pop() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (items_.empty()) return std::nullopt;
+        int value = items_.front();
+        items_.pop_front();
+        return value;
+    }
+
+    void close() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        closed_ = true;
+    }
+};
+
+bool run_case() {
+    using A = Admission;
+    BatchQueue q;
+    std::list<int> empty, big{1, 2, 3, 4}, first{0}, a{1, 2}, b{3, 4};
+    if (q.offer(empty) != A::invalid || q.offer(big) != A::invalid ||
+        big != std::list<int>{1, 2, 3, 4} || q.offer(first) != A::accepted ||
+        !first.empty()) return false;
+
+    auto other = std::async(std::launch::async, [&] { return q.offer(a); });
+    auto right = q.offer(b);
+    auto left = other.get();
+    const bool a_won = left == A::accepted;
+    if ((a_won ? right : left) != A::full || (!a_won && right != A::accepted))
+        return false;
+    auto& retry = a_won ? b : a;
+    int win = a_won ? 1 : 3, lose = a_won ? 3 : 1;
+    if (!(a_won ? a : b).empty() || retry != std::list<int>{lose, lose + 1})
+        return false;
+
+    if (q.try_pop() != 0 || q.offer(retry) != A::full ||
+        q.try_pop() != win || q.offer(retry) != A::accepted ||
+        !retry.empty()) return false;
+    q.close();
+    return q.offer(big) == A::closed && q.try_pop() == win + 1 &&
+           q.try_pop() == lose && q.try_pop() == lose + 1 && !q.try_pop();
+}
+
+int main() { return !run_case(); }
+```
+
+**检查所有权。** 两个请求都想用掉最后两个位置，锁内的 `splice` 决定谁成功。测试在 `get()` 后才查看 A 的链表，并按胜者选择期望值。若两个请求都失败，先查恰好装满时用了哪个比较符。若重试后顺序颠倒，检查拼接位置和重试前保留的节点。
+
+两个链表都用默认分配器，整表拼接无需逐个分配或移动元素。改用有状态的分配器时要先保证两者相等。调用期间生产者须独占自己的批次。若改回条件变量等待，不同批次需要的空位不同，只唤醒一个装不下的大批次可能让可执行的小批次一直沉睡。
+
 ## 动手练习
 
-补全[练习 0](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/05-lock-based-queue/0.cpp)中的 `D2X_YOUR_ANSWER`，通过检查后删除 `d2x::wait()`。
+- 0 - [实现有界队列，在关闭时唤醒等待者并排空已有元素。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/05-lock-based-queue/0.cpp)
+- 1 - [区分无效批次和暂时满队，成功时把全部节点接到队尾。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/05-lock-based-queue/1.cpp)
+
+依次补全两个练习中的 `D2X_YOUR_ANSWER`，每题通过检查后删除该题的 `d2x::wait()`。
 
 ```bash
 mcpp test -p src/concurrency 05-lock-based-queue

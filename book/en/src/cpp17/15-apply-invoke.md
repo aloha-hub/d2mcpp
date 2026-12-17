@@ -66,9 +66,56 @@ Read get, expansion, forward and invoke in turn. Compare the [C++14 projection](
 
 References do not extend lifetime. Moving a tuple to consume a unique pointer typically makes the task single-use.
 
+## Advanced lab · Move a payload while preserving receiver identity
+
+Task storage can borrow an inbox while owning a payload. Start with a synchronous call to isolate ownership.
+
+| Field | Stored type | Access through an rvalue tuple |
+| --- | --- | --- |
+| Receiver | `Inbox&` | Reference collapsing retains an lvalue |
+| Payload | `unique_ptr<int>` | An rvalue reference initializes the by-value parameter |
+
+make_tuple unwraps std::ref. apply passes the elements with their corresponding categories to invoke.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <tuple>
+#include <functional>
+#include <memory>
+#include <utility>
+#include <type_traits>
+
+struct Inbox {
+    int sum = 0;
+    int accept(std::unique_ptr<int> payload) {
+        if (!payload) return -1;
+        sum += *payload;
+        return sum;
+    }
+};
+
+bool run_case() {
+    Inbox box;
+    auto args = std::make_tuple(std::ref(box), std::make_unique<int>(8));
+    using Bundle = decltype(args);
+    static_assert(std::is_same_v<std::tuple_element_t<0, Bundle>, Inbox&>);
+    static_assert(!std::is_copy_constructible_v<Bundle>);
+    auto deliver = &Inbox::accept;
+    int first = std::apply(deliver, std::move(args));
+    if (first != 8 || box.sum != 8 || std::get<1>(args)) return false;
+    return std::apply(deliver, std::move(args)) == -1 && box.sum == 8;
+}
+
+int main() { return !run_case(); }
+```
+
+**Second call**　The first parameter initialization consumes the pointer. The second call sees a null payload, returns minus one and leaves the sum at eight. This uses the unique_ptr contract and the explicit null check. Without ref a copy could receive the addition. For asynchronous work ensure receiver lifetime, as in the [pool](../projects/03-thread-pool.md).
+
 ## IV. Practice
 
 - 0 - [Preserve the receiver and unpack arguments before retrieving the member reference.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp17/tests/15-apply-invoke/0.cpp)
+- 1 - [Deliver a unique payload exactly once and update the original inbox.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp17/tests/15-apply-invoke/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/cpp17/tests/15-apply-invoke/0.cpp`
 

@@ -75,9 +75,73 @@ _NODISCARD _CONSTEXPR17 auto begin(const _Container& _Cont) noexcept(noexcept(_C
 
 把左侧转换为 `void` 能避免选中用户定义的逗号运算符。SFINAE 只处理替换直接语境中的失败，实例化其他模板时触发的错误仍可能终止编译。
 
+## 进阶实验 · 按优先级读取队列长度
+
+监控端要同时读取新旧队列。约定待处理数在 `0` 到 `INT_MAX` 之间，`-1` 表示没有可用接口。新接口 `pending()` 优先于旧接口 `count()`。有的旧队列恰好也有同名的通知函数，返回 `void`。
+
+把过程拆成两个问题。先在返回类型中检查完整的转换表达式，移除替换失败的候选。随后比较剩下的重载。`Rank<2>` 继承 `Rank<1>`，后者又继承 `Rank<0>`。传入 `Rank<2>{}` 时，精确匹配优先，其次是到较近基类的转换。
+
+| 对象 | 第 2 级 | 第 1 级 | 最终调用 |
+| --- | --- | --- | --- |
+| `Modern` | 可用 | 可用 | 第 2 级，返回 0 |
+| `Legacy` | `void` 无法转成 `int` | 可用 | 第 1 级，返回 3 |
+| `MutableOnly` | 需要非常量对象 | 缺少成员 | 第 0 级，返回 -1 |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <type_traits>
+
+template<int N> struct Rank : Rank<N - 1> {};
+template<> struct Rank<0> {};
+
+template<class T>
+auto pending(const T& q, Rank<2>) -> decltype(static_cast<int>(q.pending())) {
+    return static_cast<int>(q.pending());
+}
+
+template<class T>
+auto pending(const T& q, Rank<1>) -> decltype(static_cast<int>(q.count())) {
+    return static_cast<int>(q.count());
+}
+
+template<class T>
+int pending(const T&, Rank<0>) { return -1; }
+
+struct Modern {
+    mutable int reads;
+    short pending() const { ++reads; return 0; }
+    int count() const { return 42; }
+};
+
+struct Legacy {
+    void pending() const {}
+    int count() const { return 3; }
+};
+
+struct MutableOnly { int pending() { return 5; } };
+
+bool run_case() {
+    Modern q{0};
+    using Start = Rank<2>;
+    static_assert(std::is_same<decltype(pending(q, Start{})), int>::value,
+                  "normalize the result");
+    return pending(q, Start{}) == 0 && q.reads == 1
+        && pending(Legacy{}, Start{}) == 3
+        && pending(MutableOnly{}, Start{}) == -1 && pending(7, Start{}) == -1;
+}
+
+int main() { return !run_case(); }
+```
+
+**如何定位硬错误？** 只把第 2 级的返回类型改成 `decltype(q.pending(), int{})`。此时 `Legacy` 的通知函数也通过探测，等到编译函数体中的强制转换时才报错。看诊断指向声明还是函数体，就能判断失败是否发生在替换的直接语境中。
+
+`reads` 最后等于 1，说明探测没有执行成员函数。这个接口只检查表达式是否合法，实际数值范围仍由队列保证。若读数可能超过 `int` 上限，就需要在转换前额外检查。
+
 ## 四、练习代码
 
 - 0 - [在尾置返回类型中检查 clear 调用，丢弃其返回值并产生 bool 类型。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/06-sfinae/0.cpp)
+- 1 - [构建三级标签，依次探测常量对象的 pending 和 count 能否转换为 int。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/06-sfinae/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/templates/tests/06-sfinae/0.cpp`
 

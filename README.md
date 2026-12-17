@@ -77,6 +77,8 @@ The first run may take a few minutes. Errors in unfinished exercises are expecte
 
 [Lab guide](book/en/src/base/labs.md) · [18 template lessons](book/en/src/templates/00-template-basics.md) · [8 projects](book/en/src/projects/00-smart-pointer.md) · [Chinese PDF](output/pdf/d2mcpp-zh.pdf)
 
+[30 advanced labs](book/en/src/base/advanced.md) · [Chinese workbook](output/pdf/d2mcpp-labs-zh.pdf)
+
 ```bash
 d2x checker templates-00-template-basics-0
 mcpp test -p solutions projects/

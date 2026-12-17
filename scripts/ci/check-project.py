@@ -23,7 +23,7 @@ docs = [ROOT / name for name in ['README.md', 'README.zh.md', 'README.zh.hant.md
 environment_docs = set(docs)
 docs += [ROOT / 'docs/pdf.md']
 for base in ('book/src', 'book/en/src'):
-    docs.extend(ROOT / base / 'base' / page for page in ('reading-map.md', 'labs.md'))
+    docs.extend(ROOT / base / 'base' / page for page in ('reading-map.md', 'labs.md', 'advanced.md'))
     source = ROOT / base
     summary = (source / 'SUMMARY.md').read_text(encoding='utf-8')
     for module in ('templates', 'concurrency', 'projects'):

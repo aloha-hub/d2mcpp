@@ -65,9 +65,56 @@ This Clang branch uses an intrinsic. The public value tests identity, even when 
 
 Try const int a[3]{}. A value copy with auto produces a pointer. An auto& binding preserves the array bound.
 
+## Advanced lab · Writable member access through decltype
+
+A table editor must update an ordinary row and only read a const row. Predict the two return types before compiling.
+
+| Observation | Mutable row | Const row | Rule |
+| --- | --- | --- | --- |
+| `decltype(row.id)` | `int` | `int` | Unparenthesized member access takes the declaration |
+| `decltype((row.id))` | `int&` | `const int&` | Lvalue access retains qualification |
+| `auto saved = row.id` | `int` | `int` | Copy the current value |
+
+The trailing return type can name the parameter. T absorbs const in the second call. The lvalue parameter also rejects a temporary record.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <type_traits>
+#include <utility>
+
+struct Record { int id; };
+
+template<class T>
+auto read_id(T& row) -> decltype((row.id)) {
+    return row.id;
+}
+
+bool run_case() {
+    Record row{7};
+    const Record& frozen = row;
+    static_assert(std::is_same<decltype(frozen.id), int>::value,
+                  "declared member type");
+    static_assert(std::is_same<decltype(read_id(frozen)), const int&>::value,
+                  "preserve const");
+    static_assert(std::is_same<decltype(read_id(row)), int&>::value,
+                  "preserve lvalue");
+    int backup = read_id(row);
+    read_id(row) = 9;
+    return &read_id(frozen) == &row.id && backup == 7 && frozen.id == 9;
+}
+
+int main() { return !run_case(); }
+```
+
+**Trace**　The backup remains seven after the write. The alias observes nine. Remove the outer parentheses from the return type and inspect the first failed assertion. Address identity checks which object was returned.
+
+A forwarding interface accepting a temporary would also require a lifetime argument. Review [forwarding](../templates/09-perfect-forwarding.md).
+
 ## IV. Practice
 
 - 0 - [Supply the declared parameter, named expression and copy types.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp11/tests/44-inspect-types/0.cpp)
+- 1 - [Preserve mutability and distinguish a member declaration from an expression.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp11/tests/44-inspect-types/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/cpp11/tests/44-inspect-types/0.cpp`
 

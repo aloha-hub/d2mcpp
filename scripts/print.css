@@ -64,3 +64,28 @@ img {display:block; max-width:100%; max-height:130mm; margin:3mm auto}
 
 /* Keep the eight project rows together in the study guide. */
 [data-topic="labs"] h2:last-of-type {break-before:page}
+
+/* The book and its practice volume share chapter IDs and source files. */
+.experiment {border-top:1px solid #68a6b9; padding-top:3mm; color:#80411b}
+.jump {display:block; font-weight:600; margin-top:1.3mm}
+.workbook .cover {background:#143e43}
+.workbook .brand,.workbook .standards {color:#ffcb81}
+.workbook .how {font-size:10pt; line-height:1.65}
+.workbook .toc .how:last-of-type {margin-bottom:6mm}
+.workbook .label {letter-spacing:.5pt}
+.workbook .question {font-size:11pt}
+.workbook .source {border-left:3px solid #d1983a; padding:1.6mm 3mm; background:#fffaee; margin:2mm 0}
+.workbook .source code {display:block; color:#63420b}
+.workbook pre {font-size:8.65pt; line-height:1.46}
+.workbook mark {color:#702e04; background:#ffe3ac; font-weight:bold}
+.answer {break-inside:avoid; font-size:10pt; color:#046865; margin-top:3mm}
+.answer .line {height:9.5mm; border-bottom:1px solid #95b4b7; color:#496a75; font:9pt/10mm Menlo,monospace}
+.answer .check {margin-top:3mm; color:#2b414f; white-space:pre}
+
+.workbook .checkpoint {display:block; break-after:avoid; color:#136666; font-size:9.5pt; margin-top:3mm; white-space:pre}
+.workbook .prompt {color:#1f3e52; margin-top:5mm; font-size:9.7pt}
+.workbook .answer .line {height:9mm}
+.workbook .toc .entry {height:10.2mm}
+/* The overlapping hazard guards make this particular test longer. */
+.workbook [data-topic="20-hazard-pointers"] .ending pre {line-height:1.31; font-size:8.5pt}
+.workbook [data-topic="20-hazard-pointers"] .answer .line {height:8mm}

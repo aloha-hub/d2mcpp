@@ -85,9 +85,78 @@ In `view_interface`, `_Cast` asserts the inheritance and view requirements befor
 
 The base subobject must belong to an actual instance of the target derived class. Private construction and destruction with friendship limit standalone objects and slicing here. Avoid calling derived operations from base constructors before the required members are ready.
 
+## Advanced lab · Wait for a complete derived type
+
+Logs and numeric series both need a preview of their first few entries. The base handles iteration and copying. Each derived class provides `value_type`, `size()` and `read(i)`. Before placing `using Item = typename Derived::value_type;` at class scope, trace the definition of `Message`.
+
+1. At `Message : Preview<Message>` the compiler needs to instantiate the base. `Message` is still incomplete. Its `value_type` declaration has yet to appear.
+2. The base can declare `auto take(...) const` and defer return type deduction. C++14 supports this for ordinary functions.
+3. The call `m.take(2)` in `run_case` instantiates the member body. Now `Message::value_type` is available. The local container and the return type both become `std::vector<char>`.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <cstddef>
+#include <string>
+#include <type_traits>
+#include <vector>
+
+template<class Derived>
+class Preview {
+    friend Derived;
+    Preview() = default;
+    Preview(const Preview&) = default;
+    ~Preview() = default;
+public:
+    auto take(std::size_t limit) const {
+        using Item = typename Derived::value_type;
+        const auto& source = static_cast<const Derived&>(*this);
+        std::vector<Item> result;
+        for (std::size_t i = 0; i < limit && i < source.size(); ++i)
+            result.push_back(source.read(i));
+        return result;
+    }
+};
+
+struct Message : Preview<Message> {
+    using value_type = char;
+    std::string text;
+    explicit Message(std::string s) : text(s) {}
+    std::size_t size() const { return text.size(); }
+    char read(std::size_t i) const { return text[i]; }
+};
+
+struct Readings : Preview<Readings> {
+    using value_type = short;
+    short data[2];
+    Readings() : data{4, 9} {}
+    std::size_t size() const { return 2; }
+    short read(std::size_t i) const { return data[i]; }
+};
+
+bool run_case() {
+    Message m("log");
+    const Readings r;
+    auto chars = m.take(2);
+    auto nums = r.take(9);
+    static_assert(std::is_same<decltype(chars), std::vector<char>>::value, "text");
+    static_assert(std::is_same<decltype(nums), std::vector<short>>::value, "samples");
+    m.text[0] = 'X';
+    return chars == std::vector<char>{'l', 'o'} && nums == std::vector<short>{4, 9}
+        && r.take(0).empty() && Message("").take(3).empty();
+}
+
+int main() { return !run_case(); }
+```
+
+**Check instantiation timing.** Lift `using Item` to the line below `public:` and locate the base instantiation in the diagnostic. An explicit `std::vector<typename Derived::value_type> take(...)` also brings the lookup forward. The keyword `typename` identifies a type name but cannot make an undeclared member visible.
+
+`Readings` receives a request for nine entries. The second loop condition limits the read to two. Because a preview copies its elements, the first character remains `'l'` after the source changes. A view would require a new lifetime agreement with the source.
+
 ## IV. Practice
 
 - 0 - [Pass Word to its base, recover a const derived reference and check the exclusive upper bound.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/12-crtp/0.cpp)
+- 1 - [Deduce the result of take and recover both the element type and a const derived reference inside its body.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/12-crtp/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/templates/tests/12-crtp/0.cpp`
 

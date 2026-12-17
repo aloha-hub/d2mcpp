@@ -94,9 +94,96 @@ int main() { return !run_case(); }
 
 真实工作循环常等待 `stopped || !queue.empty()`。立即丢弃还是排空已接收任务，取决于醒来后先检查哪一项。取消不能强行打断任意阻塞 I/O，对外部操作还要提供超时或专用取消入口。
 
+## 进阶实验 · 停止请求与分块结果提交
+
+索引器按块生成摘要。关闭页面后，希望调用 `request()` 返回时，结果列表就固定下来。若只在每轮开始检查一次，已经开始的计算仍可能在关闭后追加结果。为此把计算和提交拆开，计算使用局部临时值，提交与停止共用一把锁。
+
+| 停止请求在锁内生效的时刻 | 会调用计算函数吗 | 处理结果 |
+| --- | --- | --- |
+| 第一次检查之前 | 否 | `skipped` |
+| 第一次检查之后、提交之前 | 会，甚至可能尚未开始 | `discarded` |
+| 提交之后 | 已完成 | `committed`，已提交的结果保留 |
+
+先固定中间这条最容易漏测的路径。在计算函数中启动另一个线程请求停止，等它完成才返回 5。若持锁调用计算函数，工作线程等待停止线程，停止线程又在等同一把锁。两个临界区的边界要保留。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <future>
+#include <mutex>
+#include <vector>
+
+enum class Step { skipped, discarded, committed };
+
+class ChunkLog {
+    std::mutex mutex_;
+    bool stopped_ = false;
+    std::vector<int> results_;
+public:
+    bool request() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        const bool first = !stopped_;
+        stopped_ = true;
+        return first;
+    }
+
+    template<class Compute>
+    Step process(Compute compute) {
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (stopped_) return Step::skipped;
+        }
+        const int local = compute();
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (stopped_) return Step::discarded;
+        results_.push_back(local);
+        return Step::committed;
+    }
+
+    std::vector<int> snapshot() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return results_;
+    }
+};
+
+bool run_case() {
+    ChunkLog log;
+    if (log.process([] { return 3; }) != Step::committed) return false;
+    bool first = false;
+    auto middle = log.process([&] {
+        auto stop = std::async(std::launch::async, [&] { return log.request(); });
+        first = stop.get();
+        return 5;
+    });
+    int calls = 0;
+    auto late = log.process([&] { ++calls; return 7; });
+    if (!first || log.request() || middle != Step::discarded ||
+        late != Step::skipped || calls != 0 || log.snapshot() != std::vector<int>{3})
+        return false;
+
+    ChunkLog race;
+    auto worker = std::async(std::launch::async, [&] {
+        return race.process([] { return 11; });
+    });
+    race.request();
+    auto at_stop = race.snapshot();
+    Step outcome = worker.get();
+    return race.snapshot() == at_stop &&
+           (outcome == Step::committed ? at_stop == std::vector<int>{11}
+                                       : at_stop.empty());
+}
+
+int main() { return !run_case(); }
+```
+
+**按记录排查。** 若列表中出现 5，检查第二次判断和 `push_back` 是否处于同一个临界区。若 `calls` 非零，说明晚到的工作仍在做无用计算。最后一次竞争允许三种结果，只要求停止返回后的快照不再变化，并与工作线程的返回值一致。
+
+这里假定计算正常返回。丢弃局部值无法撤销计算中已经发出的网络请求，副作用需要单独设计提交协议。`request()` 也没有等待计算结束，必须在销毁日志或回调引用的对象之前等所有工作线程退出。
+
 ## 四、练习代码
 
 - 0 - [持锁保存停止状态，唤醒全部等待者并处理晚到的等待。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/15-cooperative-stop/0.cpp)
+- 1 - [识别首次停止请求，区分未处理、丢弃和已提交的分块。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/15-cooperative-stop/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/concurrency/tests/15-cooperative-stop/0.cpp`
 

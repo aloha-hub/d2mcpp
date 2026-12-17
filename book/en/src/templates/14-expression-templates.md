@@ -85,9 +85,81 @@ The dereference helper in `zip_transform_view` likewise fetches current input el
 
 Copying nodes only copies lightweight descriptions. The arrays and counter must survive every read. Use valid indices and sums representable by `int`. Repeated reads repeat the computation, so caching may help.
 
+## Advanced lab · Protect unread elements during in-place reversal
+
+Readings arrive in chronological order. The export needs the newest first. `Reversed<E>` remaps indices and holds its child `E` by value. At the bottom, `Samples<N>` still borrows the original array. If the destination is that same array, the two access paths alias each other.
+
+Suppose we assign `out[i] = expr[i]` directly. Follow the reads and writes for input `{7, 2, 3}`.
+
+| Output index | Source index | Array after a direct write | Value read when staging writes |
+| --- | --- | --- | --- |
+| 0 | 2 | `{3, 2, 3}` | 3 |
+| 1 | 1 | `{3, 2, 3}` | 2 |
+| 2 | 0 | `{3, 2, 3}` | 7 |
+
+By the third read the first write has overwritten the original `7`. The expression below stays lazy until `evaluate` computes the complete result and assigns it to the destination.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <array>
+#include <cstddef>
+#include <type_traits>
+
+template<std::size_t N>
+struct Samples {
+    static constexpr std::size_t size = N;
+    const std::array<int, N>& data;
+    int operator[](std::size_t i) const { return data[i]; }
+};
+
+template<class E>
+struct Reversed {
+    static constexpr std::size_t size = E::size;
+    E child;
+    int operator[](std::size_t i) const { return child[size - 1 - i]; }
+};
+
+template<class E>
+auto backwards(E e) { return Reversed<E>{e}; }
+
+template<std::size_t N, class E>
+void evaluate(std::array<int, N>& out, const E& expr) {
+    static_assert(N == E::size, "input and destination lengths must match");
+    std::array<int, N> snapshot{};
+    for (std::size_t i = 0; i < N; ++i)
+        snapshot[i] = expr[i];
+    out = snapshot;
+}
+
+bool run_case() {
+    std::array<int, 3> a{{1, 2, 3}}, b{};
+    auto reverse = backwards(Samples<3>{a});
+    auto twice = backwards(reverse);
+    static_assert(std::is_same<decltype(twice),
+                  Reversed<Reversed<Samples<3>>>>::value, "nested nodes");
+    a[0] = 7;
+    evaluate(b, twice);
+    if (b != a) return false;
+    evaluate(a, reverse);
+    if (a != std::array<int, 3>{{3, 2, 7}}) return false;
+    evaluate(a, reverse);
+    std::array<int, 0> empty{};
+    evaluate(empty, backwards(Samples<0>{empty}));
+    return a == b && empty.empty();
+}
+
+int main() { return !run_case(); }
+```
+
+**Isolate interference between reads and writes.** Remove the temporary and write directly. Two reversals compose to the identity mapping, so the separate destination `b` still passes. The first in-place reversal fails. That difference helps distinguish an indexing mistake from corruption caused by aliasing.
+
+Each evaluation uses extra space for `N` integers. Swapping opposite ends would save space for reversal alone. Staging also works for other read orders. An empty array skips the loop, so the unsigned subtraction `size - 1 - i` never runs in that case. The extent check validates shapes. The source must still outlive evaluation.
+
 ## IV. Practice
 
 - 0 - [Store both subexpressions during composition and add matching elements only on access.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/14-expression-templates/0.cpp)
+- 1 - [Map indices through the reverse node, check the extent and stage all reads before writing back.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/14-expression-templates/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/templates/tests/14-expression-templates/0.cpp`
 

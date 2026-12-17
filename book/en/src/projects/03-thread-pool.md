@@ -170,9 +170,105 @@ A future gates the first job on the only worker. Three jobs must still be queued
 
 Stored values are invoked as rvalues. Use `std::ref` for borrowing and keep the referent alive. Rejection may occur after arguments have moved. Results must be suitable for `future` and references must outlive their use. The queue is unbounded. Close drains accepted work. Never destroy the pool from a worker or let every worker block on its own pool's children.
 
+## Advanced lab · Who wakes the future when work is cancelled?
+
+The original `close` drains the queue. A user retracting a batch may want to cancel only unclaimed work. Isolate the scheduler queue and let the test claim two jobs on behalf of a worker, cancel the rest, then launch the worker. This reproduces the brief interval between dequeue and execution every time.
+
+| State at cancellation | Who owns the job | Observable outcome |
+|---|---|---|
+| Claimed | Worker or a handle awaiting dispatch | Original value or exception |
+| Still queued | Local list in the cancellation function | `future_error` with `broken_promise` |
+| Submitted after cancellation | Submission rejected | Synchronous exception from `submit` |
+
+### Locate the cancellation boundary
+
+`claim` and `cancel_pending` compete for the same mutex. A claimed job retains the right to execute even before invocation. If cancellation wins, it closes admission and uses `splice` to transfer the list to a local variable. Destroying jobs after unlocking keeps destructors of captured objects outside the queue lock.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <chrono>
+#include <future>
+#include <list>
+#include <mutex>
+#include <stdexcept>
+#include <utility>
+
+class Pending {
+    using Job = std::packaged_task<int()>;
+    std::mutex mutex;
+    std::list<Job> jobs;
+    bool closed = false;
+public:
+    std::future<int> submit(Job job) {
+        auto result = job.get_future();
+        std::lock_guard lock(mutex);
+        if (closed) throw std::logic_error("closed");
+        jobs.push_back(std::move(job));
+        return result;
+    }
+
+    Job claim() {
+        std::lock_guard lock(mutex);
+        if (jobs.empty()) return {};
+        auto job = std::move(jobs.front());
+        jobs.pop_front();
+        return job;
+    }
+
+    void cancel_pending() {
+        std::list<Job> discarded;
+        {
+            std::lock_guard lock(mutex);
+            closed = true;
+            discarded.splice(discarded.end(), jobs);
+        }
+        // Abandon pending shared states outside the critical section.
+    }
+};
+
+bool run_case() {
+    using Job = std::packaged_task<int()>;
+    Pending queue;
+    auto failed = queue.submit(Job([]() -> int { throw std::domain_error("task"); }));
+    auto result = queue.submit(Job([] { return 42; }));
+    bool ran = false;
+    auto lost = queue.submit(Job([&] { ran = true; return 0; }));
+    auto first = queue.claim();
+    auto second = queue.claim();
+    if (!first.valid() || !second.valid()) return false;
+
+    queue.cancel_pending();
+    queue.cancel_pending();
+    if (queue.claim().valid() || lost.wait_for(std::chrono::seconds{0}) != std::future_status::ready)
+        return false;
+    try { (void)lost.get(); return false; }
+    catch (const std::future_error& e) {
+        if (e.code() != std::future_errc::broken_promise) return false;
+    }
+    try { (void)queue.submit(Job([] { return 1; })); return false; }
+    catch (const std::logic_error&) {}
+
+    if (result.wait_for(std::chrono::seconds{0}) != std::future_status::timeout) return false;
+    auto worker = std::async(std::launch::async,
+        [a = std::move(first), b = std::move(second)]() mutable { a(); b(); });
+    worker.get();
+    try { (void)failed.get(); }
+    catch (const std::domain_error&) { return result.get() == 42 && !ran; }
+    return false;
+}
+
+int main() { return !run_case(); }
+```
+
+**Check each shared state.** Destroying the uninvoked third task makes its future ready. `wait_for(std::chrono::seconds{0})` only queries the current state, then `get` reveals the specific error code. The second task is still held locally and produces 42 only after worker launch. The first task stores its exception in its shared state, allowing that same worker to execute the second task.
+
+Here `claim` is nonblocking. In the original wait loop cancellation must also wake idle workers, and the owner must wait for claimed jobs to finish. Accidental task loss can also produce `broken_promise`. Use an explicit cancellation result if callers need to distinguish the two causes.
+
 ## IV. Practice
 
 - 0 - [Implement the wait predicate, one-shot invocation, future retrieval and task transfer.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/03-thread-pool/0.cpp)
+- 1 - [Move claimed jobs, detach the cancelled queue under lock and identify abandoned results through futures.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/03-thread-pool/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/projects/tests/03-thread-pool/0.cpp`
 

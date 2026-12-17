@@ -132,9 +132,125 @@ int main() { return !run_case(); }
 
 If object construction throws, `new Block(...)` releases the allocation. Dereferencing an empty handle is invalid. The counter assumes no overflow and provides no synchronization. Cycles can leak. Prefer `std::make_shared` in applications and consider `std::weak_ptr` for back references.
 
+## Advanced lab · Can a bookmark outlive its document?
+
+A bookmark may stay in the address bar after a document closes. An editor that already acquired the document should be able to finish. A later click on the same bookmark must yield an empty handle. Keep the single-threaded model and put the document in an `optional` so its lifetime can end while the block is still allocated.
+
+### Trace both counts
+
+`strong` counts handles that own the document. Each nonempty bookmark holds one weak reference. All owners together hold one more, retained until document destruction finishes. Even if a document releases a bookmark during destruction, the block survives that call.
+
+| After the operation | strong | weak | Document |
+|---|---:|---:|---|
+| Create the window | 1 | 1 | Page 1 |
+| Create a and copy it into b | 1 | 3 | Page 1 |
+| Lock b for editing and close the window | 1 | 3 | Page 1 |
+| Change the page and lock a for reading | 2 | 3 | Page 8 |
+| Leave the inner scope | 0 | 1 | Destroyed |
+| Destroy a | — | — | Block freed |
+
+This example keeps only move construction and `lock()` for acquiring an existing document. The private constructor adopts a reference that has already been counted, so a successful lock increments exactly once. Predict the order of destruction from the table.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <cstddef>
+#include <optional>
+#include <utility>
+
+struct Counts { int objects = 0, blocks = 0; };
+
+struct Document {
+    Counts& log;
+    int page = 1;
+    explicit Document(Counts& c) : log(c) {}
+    ~Document() { ++log.objects; }
+};
+
+struct Block {
+    std::size_t strong = 1, weak = 1;  // one implicit weak reference
+    Counts& log;
+    std::optional<Document> doc;
+    explicit Block(Counts& c) : log(c), doc(std::in_place, c) {}
+    ~Block() { ++log.blocks; }
+    void drop_weak() {
+        if (--weak == 0) delete this;
+    }
+};
+
+class Owner {
+    friend class Bookmark;
+    Block* p;
+    explicit Owner(Block* b) : p(b) {}  // adopt an already counted reference
+public:
+    explicit Owner(Counts& log) : p(new Block(log)) {}
+    Owner(const Owner&) = delete;
+    Owner& operator=(const Owner&) = delete;
+    Owner(Owner&& rhs) noexcept : p(std::exchange(rhs.p, nullptr)) {}
+    ~Owner() { reset(); }
+    void reset() {
+        auto b = std::exchange(p, nullptr);
+        if (b && --b->strong == 0) {
+            b->doc.reset();
+            b->drop_weak();
+        }
+    }
+    Document* get() const { return p ? &*p->doc : nullptr; }
+};
+
+class Bookmark {
+    Block* p;
+public:
+    explicit Bookmark(const Owner& owner) : p(owner.p) {
+        if (p) ++p->weak;
+    }
+    Bookmark(const Bookmark& rhs) : p(rhs.p) {
+        if (p) ++p->weak;
+    }
+    Bookmark& operator=(const Bookmark&) = delete;
+    ~Bookmark() { if (p) p->drop_weak(); }
+    Owner lock() const {
+        if (!p || p->strong == 0) return Owner(nullptr);
+        ++p->strong;
+        return Owner(p);
+    }
+};
+
+bool run_case() {
+    Counts c;
+    {
+        Owner window(c);
+        Bookmark a(window);
+        {
+            Bookmark b(a);
+            auto editing = b.lock();
+            if (!editing.get() || editing.get() != window.get()) return false;
+            window.reset();
+            Bookmark empty(window);
+            if (empty.lock().get() || c.objects != 0) return false;
+            editing.get()->page = 8;
+            auto reading = a.lock();
+            if (!reading.get() || reading.get()->page != 8) return false;
+        }
+        if (c.objects != 1 || c.blocks != 0 || a.lock().get()) return false;
+    }
+    if (c.blocks != 1) return false;
+    Owner alone(c);  // no bookmarks
+    alone.reset();
+    return c.objects == 2 && c.blocks == 2;
+}
+
+int main() { return !run_case(); }
+```
+
+**Use two probes to identify the bug.** The inner scope releases `reading` first, then the last strong reference in `editing` and finally `b`. Delaying document destruction until block deletion would leave `objects` at zero here. Forgetting the implicit weak release would leave `blocks` at zero after the last bookmark disappears. The second document has no bookmarks and exercises both releases in one `reset()`.
+
+Here `delete this` relies on a block allocated with `new`. No member may be accessed after deletion. Concurrent code also needs an atomic increment conditional on a nonzero count. Even two separate atomic operations leave room for the last owner to exit between them.
+
 ## IV. Practice
 
 - 0 - [Implement copy counting, move transfer, assignment by swap and final release.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/00-smart-pointer/0.cpp)
+- 1 - [Separate document and block destruction, copy weak references and acquire ownership only while live.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/00-smart-pointer/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/projects/tests/00-smart-pointer/0.cpp`
 

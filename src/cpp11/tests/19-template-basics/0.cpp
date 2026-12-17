@@ -53,7 +53,7 @@ int main() {
     Box<int> bi { 42 };
     d2x::check_eq(bi.get(), 42, "bi.get() == 42");
 
-    D2X_YOUR_ANSWER bs { std::string("hello") };   // 提示: 装字符串的盒子, T 该写什么?
+    Box<std::string> bs { std::string("hello") };   // 提示: 装字符串的盒子, T 该写什么?
     d2x::check(bs.get() == "hello", "bs.get() == \"hello\"");
 
     // 3. 不同实例化是不同类型
@@ -67,7 +67,7 @@ int main() {
     v.push_back(1);
     d2x::check_eq(v.size(), 1u, "v.size() == 1");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

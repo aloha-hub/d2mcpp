@@ -85,9 +85,78 @@ int main() { return !run_case(); }
 
 向下转换要求基类子对象确实属于目标派生对象。这里用私有构造、析构和友元限制独立构造及切片。不要在基类构造时调用依赖尚未初始化成员的派生操作。
 
+## 进阶实验 · 等派生类完整后再读取嵌套类型
+
+日志和数值序列都需要截取前几项作预览。基类负责遍历和复制，派生类提供 `value_type`、`size()` 和 `read(i)`。想直接在基类里写 `using Item = typename Derived::value_type;`？先沿着 `Message` 的定义顺序走一遍。
+
+1. 编译器读到 `Message : Preview<Message>`，需要实例化基类。此时 `Message` 仍不完整，连 `value_type` 的声明都还没读到。
+2. 基类声明 `auto take(...) const` 时可以暂缓推导返回类型。C++14 允许普通函数使用这种写法。
+3. 在 `run_case` 中调用 `m.take(2)` 时，成员函数体被实例化。此时 `Message::value_type` 已经可见，局部容器和返回类型都确定为 `std::vector<char>`。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <cstddef>
+#include <string>
+#include <type_traits>
+#include <vector>
+
+template<class Derived>
+class Preview {
+    friend Derived;
+    Preview() = default;
+    Preview(const Preview&) = default;
+    ~Preview() = default;
+public:
+    auto take(std::size_t limit) const {
+        using Item = typename Derived::value_type;
+        const auto& source = static_cast<const Derived&>(*this);
+        std::vector<Item> result;
+        for (std::size_t i = 0; i < limit && i < source.size(); ++i)
+            result.push_back(source.read(i));
+        return result;
+    }
+};
+
+struct Message : Preview<Message> {
+    using value_type = char;
+    std::string text;
+    explicit Message(std::string s) : text(s) {}
+    std::size_t size() const { return text.size(); }
+    char read(std::size_t i) const { return text[i]; }
+};
+
+struct Readings : Preview<Readings> {
+    using value_type = short;
+    short data[2];
+    Readings() : data{4, 9} {}
+    std::size_t size() const { return 2; }
+    short read(std::size_t i) const { return data[i]; }
+};
+
+bool run_case() {
+    Message m("log");
+    const Readings r;
+    auto chars = m.take(2);
+    auto nums = r.take(9);
+    static_assert(std::is_same<decltype(chars), std::vector<char>>::value, "text");
+    static_assert(std::is_same<decltype(nums), std::vector<short>>::value, "samples");
+    m.text[0] = 'X';
+    return chars == std::vector<char>{'l', 'o'} && nums == std::vector<short>{4, 9}
+        && r.take(0).empty() && Message("").take(3).empty();
+}
+
+int main() { return !run_case(); }
+```
+
+**验证实例化时机。** 把 `using Item` 提到 `public:` 下一行，查看编译器指向的基类实例化位置。显式写成 `std::vector<typename Derived::value_type> take(...)` 也会把查询提前。`typename` 只能说明名字代表类型，无法让尚未声明的成员提前可见。
+
+`Readings` 请求九项，第二个循环条件把读取限制在两项。预览复制了元素，因此修改原消息后，结果仍以 `'l'` 开头。若打算返回视图，就要重新约定源对象的生存期。
+
 ## 四、练习代码
 
 - 0 - [让 Word 传入自身类型，在基类中恢复常量派生引用并检查下标上界。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/12-crtp/0.cpp)
+- 1 - [让 take 推导返回类型，在函数体中取出元素类型并恢复常量派生引用。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/12-crtp/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/templates/tests/12-crtp/0.cpp`
 

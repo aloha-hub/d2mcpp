@@ -144,9 +144,119 @@ The predicate overload of `wait` loops until its condition holds. Notifications 
 
 By-value send may consume the argument even on rejection. Moves must be nonthrowing. Moves and destructors must avoid reentering the channel under its lock. Removal order does not guarantee completion order with multiple receivers. This queue is unbounded. Close and wait for every user before destruction.
 
+## Advanced lab · Drain or cancel while preserving unsent messages
+
+Reduce the channel to one slot so a sender must also wait when it is full. Normal closure leaves the last packet available to a receiver. Cancellation discards the packet still in the slot. The first stop request wins, so a later call cannot reverse a promise already made to a receiver.
+
+### When does the sender give up ownership?
+
+`send(Packet&)` borrows a nonempty unique pointer. The caller must avoid concurrent access to it during the call. A sender moves the pointer only after checking under lock that the slot is open and empty. On rejection the caller can send the same packet elsewhere. Cancellation leaves a packet already taken by a receiver alone.
+
+| State | Sender | Receiver |
+|---|---|---|
+| Open and empty | Install packet | Wait |
+| Open and full | Wait | Take packet |
+| Closed normally | Keep argument and return failure | Take any last packet, then report drained |
+| Cancelled | Keep argument and return failure | Report cancelled |
+
+Cancellation moves the pending packet to a local variable for destruction outside the lock. Both kinds of waiter share a condition variable, so broadcast on each change and let every thread recheck its own condition.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <condition_variable>
+#include <future>
+#include <memory>
+#include <mutex>
+#include <utility>
+#include <variant>
+
+enum class Stop { drained, cancelled };
+using Packet = std::unique_ptr<int>;
+using Result = std::variant<Packet, Stop>;
+
+class Slot {
+    enum class State { open, closed, cancelled };
+    State state = State::open;
+    std::mutex mutex;
+    std::condition_variable changed;
+    Packet pending;
+public:
+    bool send(Packet& p) {
+        if (!p) return false;
+        std::unique_lock lock(mutex);
+        changed.wait(lock, [&] { return !pending || state != State::open; });
+        if (state != State::open) return false;
+        pending = std::move(p);
+        lock.unlock();
+        changed.notify_all();
+        return true;
+    }
+
+    Result receive() {
+        std::unique_lock lock(mutex);
+        changed.wait(lock, [&] { return pending || state != State::open; });
+        if (!pending)
+            return state == State::cancelled ? Stop::cancelled : Stop::drained;
+        auto p = std::move(pending);
+        lock.unlock();
+        changed.notify_all();
+        return Result{std::move(p)};
+    }
+
+    void stop(Stop how) {
+        Packet discard;
+        {
+            std::lock_guard lock(mutex);
+            if (state != State::open) return;  // first stop wins
+            if (how == Stop::cancelled) {
+                state = State::cancelled;
+                discard = std::move(pending);
+            } else {
+                state = State::closed;
+            }
+        }
+        changed.notify_all();
+    }
+};
+
+bool run_case() {
+    Slot normal;
+    auto a = std::make_unique<int>(1);
+    if (!normal.send(a) || a) return false;
+    normal.stop(Stop::drained);
+    normal.stop(Stop::cancelled);
+    auto value = std::get<Packet>(normal.receive());
+    if (!value || *value != 1 || std::get<Stop>(normal.receive()) != Stop::drained)
+        return false;
+
+    Slot full;
+    auto b = std::make_unique<int>(2), c = std::make_unique<int>(3);
+    if (!full.send(b) || b) return false;
+    auto sender = std::async(std::launch::async, [&] { return full.send(c); });
+    full.stop(Stop::cancelled);
+    if (sender.get() || !c || *c != 3) return false;
+    if (std::get<Stop>(full.receive()) != Stop::cancelled) return false;
+
+    Slot empty;
+    auto receiver = std::async(std::launch::async, [&] { return empty.receive(); });
+    empty.stop(Stop::cancelled);
+    empty.stop(Stop::drained);
+    return std::get<Stop>(receiver.get()) == Stop::cancelled
+        && !empty.send(c) && c && *c == 3;
+}
+
+int main() { return !run_case(); }
+```
+
+**Allow both schedules.** The full slot already holds 2 and has no receiver. Sending 3 therefore cannot succeed. The sender might wait and be awakened, or first check the predicate after cancellation. Both paths must preserve 3. The main thread waits for `sender.get()` before inspecting the pointer to avoid concurrent access.
+
+The final case leaves the slot empty for a receiver. The test asserts observable outcomes without assuming that another thread has already blocked. Remove the stop condition from either predicate on paper and trace why even a broadcast would leave that waiter unable to pass its next check.
+
 ## IV. Practice
 
 - 0 - [Move payloads, wait for data or closure, detect drainage, broadcast and forward to the visitor.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/06-messaging/0.cpp)
+- 1 - [Let both wait predicates observe shutdown, transfer ownership only on success and discard pending data on cancellation.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/06-messaging/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/projects/tests/06-messaging/0.cpp`
 

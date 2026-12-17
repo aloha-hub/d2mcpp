@@ -68,9 +68,66 @@ These aliases represent distinct class types. Two bool values could not distingu
 
 bool and characters also count as integral. This example assumes representable IDs and valid names. Validate external inputs. Use [SFINAE](./21-sfinae.md) to remove a candidate.
 
+## Advanced lab · Equal lengths, different traversal costs
+
+A log slice can live in an array or a singly linked list. A linear walk yields the right lengths for both. Make the dispatch choice observable by counting explicit increments.
+
+1. Use iterator_traits so a raw pointer is accepted.
+2. A forward iterator tag converts to the input tag. Walk a forward list one step at a time.
+3. A random access tag matches the subtraction overload exactly.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <iterator>
+#include <forward_list>
+#include <vector>
+#include <cstddef>
+#include <type_traits>
+
+struct Cost { std::ptrdiff_t length; int increments; };
+
+template<class It>
+Cost measure(It first, It last, std::input_iterator_tag) {
+    Cost c{0, 0};
+    for (; first != last; ++first) { ++c.length; ++c.increments; }
+    return c;
+}
+
+template<class It>
+Cost measure(It first, It last, std::random_access_iterator_tag) {
+    return {last - first, 0};
+}
+
+template<class It>
+Cost distance_cost(It first, It last) {
+    using Category = typename std::iterator_traits<It>::iterator_category;
+    return measure(first, last, Category{});
+}
+
+bool run_case() {
+    const std::vector<int> v{2, 3, 5};
+    const std::forward_list<int> f{2, 3, 5};
+    auto a = distance_cost(v.begin(), v.end());
+    auto b = distance_cost(f.begin(), f.end());
+    auto c = distance_cost(f.end(), f.end());
+    int raw[] = {3, 4};
+    auto d = distance_cost(raw, raw + 2);
+    return a.length == 3 && a.increments == 0
+        && b.length == 3 && b.increments == 3
+        && c.length == 0 && c.increments == 0
+        && d.length == 2 && d.increments == 0;
+}
+
+int main() { return !run_case(); }
+```
+
+**Trace**　The vector yields {3, 0}, the list {3, 3}, and the empty range {0, 0}. Always passing the input tag preserves lengths while failing the vector cost check. This probe counts explicit increments. It cannot measure time. Require reachable endpoints and representable counts. Prefer std::distance for ordinary use.
+
 ## IV. Practice
 
 - 0 - [Decay the classification type and construct the correct tag.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp11/tests/46-tag-dispatch/0.cpp)
+- 1 - [Dispatch by iterator category and verify both length and increment count.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp11/tests/46-tag-dispatch/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/cpp11/tests/46-tag-dispatch/0.cpp`
 

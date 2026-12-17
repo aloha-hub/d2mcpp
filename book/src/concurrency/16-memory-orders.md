@@ -104,9 +104,77 @@ inline void _Check_load_memory_order(const memory_order _Order) noexcept {
 
 只判断 `p != nullptr` 不能把与地址无关的读取变成数据依赖。不要靠一次测试跑通来削弱内存序。`yield` 只给调度器提示，正确性依赖原子协议，完成时间没有上界。顺序一致也无法把多个独立操作合并成事务。
 
+## 进阶实验 · 两位生产者，谁能读到完整结果
+
+两个线程各写一个普通整数，只写一次。谁先发现两个值都准备好了，谁就能读出总和。约定输入为小正整数，和可表示，0 表示尚未齐全。能否只用一个原子位图，让每位生产者都无需等待？
+
+| 位图的修改顺序 | 普通写入 | `fetch_or` 写出的值 | 随后的 `poll` |
+| --- | --- | --- | --- |
+| A 先 | `values_[0] = 15` | 01 | 可能看到 01，也可能看到 11 |
+| B 后 | `values_[1] = 27` | 11 | 必须看到 11 |
+
+1. 读改写操作读取修改顺序中紧邻的前值，因此第二次置位保留了第一次的位。
+2. 第二次读改写属于第一次 release 开头的**释放序列**，它自己也执行 release。读到 11 的 acquire 与两次发布都同步，两个普通写入都先行发生于求和。
+3. 第二位发布者的读取排在自己的置位之后。写读一致性排除了退回 01 的可能，所以至少有一人得到总和。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <atomic>
+#include <future>
+
+constexpr auto mark = std::memory_order_release;
+constexpr auto inspect = std::memory_order_acquire;
+constexpr unsigned both = 1u | 2u;
+static_assert(mark == std::memory_order_release, "publish without acquiring");
+static_assert(inspect == std::memory_order_acquire, "receive both writes");
+static_assert(both == 3u, "require both producers");
+
+class PairSum {
+    int values_[2] = {};
+    std::atomic<unsigned> ready_{0};
+public:
+    int poll() const {
+        if (ready_.load(inspect) != both) return 0;
+        return values_[0] + values_[1];
+    }
+
+    template<unsigned I>
+    int publish(int value) {
+        static_assert(I < 2, "one slot per producer");
+        values_[I] = value;
+        ready_.fetch_or(1u << I, mark);
+        return poll();
+    }
+};
+
+bool run_case() {
+    PairSum left, right;
+    if (left.poll() != 0 || left.publish<0>(12) != 0 ||
+        left.publish<1>(30) != 42 || right.publish<1>(6) != 0 ||
+        right.publish<0>(4) != 10) return false;
+
+    PairSum joint;
+    auto producer = std::async(std::launch::async, [&] {
+        return joint.publish<0>(15);
+    });
+    const int b = joint.publish<1>(27);
+    const int a = producer.get();
+    return (a == 0 || a == 42) && (b == 0 || b == 42) &&
+           (a == 42 || b == 42) && joint.poll() == 42;
+}
+
+int main() { return !run_case(); }
+```
+
+**检查论证。** 若把置位拆成 load 再 store，双方可能都从 00 出发，最后只剩一位。即便强制第二次 store 写出 11，跨线程的普通原子 store 也接不上第一位发布者的释放序列。不能凭掩码相同就读取普通数据。
+
+测试在 `get()` 之前就执行 B 的读取，并固定两种串行顺序作为对照。静态断言拦截会让普通访问失去同步的答案。此设计只用一轮，两个读者都可能得到 42。若求和后要扣款一次，还需要单独选出唯一执行者。重置位图前也必须确保旧读者已退出。
+
 ## 四、练习代码
 
 - 0 - [为计数、双向交换、发布和回执读取分别选择满足协议的最弱内存序。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/16-memory-orders/0.cpp)
+- 1 - [选取发布位图和读取结果所需的最弱内存序，要求两个完成位齐全。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/16-memory-orders/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/concurrency/tests/16-memory-orders/0.cpp`
 

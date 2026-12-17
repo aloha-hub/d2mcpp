@@ -137,9 +137,116 @@ int main() { return !run_case(); }
 
 只允许一个活动的 `Guard`，包括同一线程内的嵌套。多个读者要各自占用保护槽，扫描者要检查全部槽。保护对象的寿命不保证内容可并发修改，也不能阻止同一活节点被重新插入。销毁容器前必须结束所有访问。
 
+## 进阶实验 · 两个读者如何共享退休列表
+
+先把真实地址换成永不复用的正整数。0 表示空槽，`scan` 返回此刻允许释放的编号集合，误删会表现为集合不匹配。这样可以安全地练习错误交错。每个读者选一个固定的槽，构造守卫时用 CAS 试占空槽，失败者不能碰原有读者的记录。
+
+| 动作 | 槽 0 | 槽 1 | 扫描可释放 |
+| --- | --- | --- | --- |
+| A 保护 1，写者发布 2 | 1 | 空 | 无 |
+| B 迟到，尝试保护旧的 1，复核失败 | 1 | 空 | 无 |
+| B 改为保护 2，写者发布 3 再发布 4 | 1 | 2 | 3 |
+| B 退出 | 1 | 空 | 2 |
+| A 退出 | 空 | 空 | 1 |
+
+判断能否删除时先说出量词。只要**存在**一个槽保护这个编号就要保留它，删除要求**所有**槽都不匹配。最后让两个槽同时指向 4，验证只清掉一个槽时保护仍在。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <atomic>
+#include <future>
+#include <set>
+
+class Pins {
+    std::atomic<unsigned> source_{1}, first_{0}, second_{0};
+    std::set<unsigned> retired_;
+public:
+    unsigned candidate() const { return source_.load(); }
+
+    class Guard {
+        std::atomic<unsigned>& slot_;
+        bool active_ = false;
+    public:
+        Guard(Pins& pins, bool second, unsigned id)
+            : slot_(second ? pins.second_ : pins.first_) {
+            unsigned empty = 0;
+            if (!id || !slot_.compare_exchange_strong(empty, id)) return;
+            if (pins.candidate() == id) active_ = true;
+            else slot_.store(0);
+        }
+        Guard(const Guard&) = delete;
+        Guard& operator=(const Guard&) = delete;
+        bool active() const { return active_; }
+        ~Guard() { if (active_) slot_.store(0); }
+    };
+
+    void replace(unsigned fresh) {
+        retired_.insert(candidate());
+        source_.store(fresh);
+    }
+
+    std::set<unsigned> scan() {
+        const unsigned a = first_.load(), b = second_.load();
+        std::set<unsigned> freed;
+        for (unsigned id : retired_)
+            if (id != a && id != b) freed.insert(id);
+        for (unsigned id : freed) retired_.erase(id);
+        return freed;
+    }
+};
+
+bool run_case() {
+    using Guard = Pins::Guard;
+    using IDs = std::set<unsigned>;
+    Pins p;
+    const unsigned stale = p.candidate();
+    {
+        Guard a(p, false, stale);
+        if (!a.active()) return false;
+        {
+            Guard duplicate(p, false, stale);
+            if (duplicate.active()) return false;
+        }
+        p.replace(2);
+        Guard late(p, true, stale);
+        if (late.active()) return false;
+        {
+            Guard b(p, true, p.candidate());
+            if (!b.active()) return false;
+            auto writer = std::async(std::launch::async, [&] {
+                p.replace(3);
+                p.replace(4);
+                return p.scan();
+            });
+            if (writer.get() != IDs{3}) return false;
+        }
+        if (p.scan() != IDs{2}) return false;
+    }
+    if (p.scan() != IDs{1} || !p.scan().empty()) return false;
+    {
+        Guard left(p, false, 4);
+        {
+            Guard right(p, true, 4);
+            if (!left.active() || !right.active()) return false;
+            p.replace(5);
+        }
+        if (!p.scan().empty()) return false;
+    }
+    return p.scan() == IDs{4};
+}
+
+int main() { return !run_case(); }
+```
+
+**按首个异常集合定位。** 第一次扫描若多出 1，可能是申请同槽失败的守卫析构时清掉了 A 的记录。B 若无法再次申请槽 1，先看复核失败时有没有立即撤销发布。此时 `late` 还活着，等到析构才撤销会太晚。
+
+这里每次只试一次，失败后由调用者重新读源。每个有效守卫保持在同一槽，直到最后一次访问之后才清除。默认顺序一致序下，若读者复核成功后源才被替换，后续扫描就能看到尚未撤销的保护。两个槽无需同时读取，但禁止在保护中途迁槽。写者串行操作退休列表，`get()` 之后才交回写权限。
+
 ## 四、练习代码
 
 - 0 - [先公布候选地址，再复核来源，让扫描只删除未受保护的退休对象。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/20-hazard-pointers/0.cpp)
+- 1 - [复核候选编号，按槽的所有权清理，并保留任一读者仍在保护的编号。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/20-hazard-pointers/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/concurrency/tests/20-hazard-pointers/0.cpp`
 

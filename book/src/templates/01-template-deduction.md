@@ -66,9 +66,59 @@ _NODISCARD constexpr size_t size(const _Ty (&)[_Size]) noexcept {
 
 标准原生数组的界必须大于零。指针无法提供这个界，不能传给此函数。移除返回类型上的 `&` 再编译，观察赋值表达式与静态断言各自的诊断。
 
+## 进阶实验 · 只让采样行决定类型
+
+采样器把读数存成 `short`，调用者习惯用 `-1` 表示缺测。若第三个形参直接写成 `T fallback`，编译器从第一项推出 `short`，又从 `-1` 推出 `int`。两次推导发生冲突，即使这个数完全放得进 `short`，调用也无法成立。
+
+C++11 中可以自己写一个保留原类型的 `Identity`。在 `typename Identity<T>::type` 中，`::` 左侧属于**非推导语境**。这个位置只使用其他形参已经确定的 `T`。`typename` 告诉编译器接下来要用的是类型。
+
+| 调用中的行和后备值 | 第一项推出的 `T, N` | 确定形参类型后发生的转换 |
+| --- | --- | --- |
+| `levels, -1` | `short, 2` | `int` 转成 `short` |
+| `labels, "?"` | `std::string, 1` | 字符串字面量用于构造字符串 |
+| `none, 9` | `short, 0` | `9` 转成 `short`，没有可读元素 |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <array>
+#include <cstddef>
+#include <string>
+#include <type_traits>
+
+template<class T>
+struct Identity { using type = T; };
+
+template<class T, std::size_t N>
+T sample_or(const std::array<T, N>& row, std::size_t i,
+            typename Identity<T>::type fallback) {
+    return i < N ? row[i] : fallback;
+}
+
+bool run_case() {
+    const std::array<short, 2> levels{{4, 8}};
+    std::array<std::string, 1> labels{{"live"}};
+    std::array<short, 0> none{};
+    static_assert(std::is_same<decltype(sample_or(levels, 1, -1)), short>::value,
+                  "the row determines the type");
+    static_assert(std::is_same<decltype(sample_or(labels, 1, "?")),
+                               std::string>::value, "return an owned string");
+    return sample_or(levels, 1, -1) == 8 && sample_or(levels, 2, -1) == -1
+        && sample_or(none, 0, 9) == 9 && sample_or(labels, 0, "?") == "live"
+        && sample_or(labels, 1, "?") == "?";
+}
+
+int main() { return !run_case(); }
+```
+
+**排查推导冲突。** 将第三个形参改回 `T`，先读编译器列出的两个候选类型。临时写成 `sample_or<short>(levels, 1, -1)` 可以固定 `T`，验证问题出在推导阶段。再把模板恢复为上面的形式，让调用者省去显式类型。
+
+这里按值返回，避免把局部后备值的引用带出函数。代价是即便下标有效，进入函数前也要初始化 `fallback`。非推导语境依然允许普通隐式转换，数值超出范围时需要另作检查。
+
 ## 四、练习代码
 
 - 0 - [用数组引用保留长度，返回从零开始编号的最后一个元素。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/01-template-deduction/0.cpp)
+- 1 - [用非推导语境接收后备值，越界时按元素类型返回它。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/01-template-deduction/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/templates/tests/01-template-deduction/0.cpp`
 

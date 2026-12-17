@@ -100,9 +100,87 @@ int main() { return !run_case(); }
 
 宽度按 `char` 单元计算，示例采用 ASCII，不负责 Unicode 显示宽度。`string_view` 只在调用期间借用文本。输入数组的长度固定，但缺少的聚合初始化项会成为空视图。若某列必填，可在字段策略里增加非空检查。
 
+## 进阶实验 · 报告第一个超长字段
+
+批量导出失败时，操作员要知道该改哪一列。这里统一采用左对齐、空格填充，把项目的返回值改成 C++17 的 `std::variant`。成功时交付完整字符串，超长时给出从 0 开始的列号、允许长度和实际长度。错误对象只保存数字，可以独立于输入文本使用。
+
+`i` 记录已经成功追加的列数。一次调用开始时，它也刚好是当前列下标。对 `Export<2, 0, 3>`，一元右折叠展开为 `append(2) && (append(0) && append(3))`。内建逻辑与先求左侧的值，遇到 `false` 就停止。
+
+| 输入 | 实际尝试的列宽 | 返回值 |
+| --- | --- | --- |
+| `"A", "", "123"` | 2、0、3 | `"A 123"` |
+| `"ABC", "x", "1234"` | 2 | `Overflow{0, 2, 3}` |
+| `"B", "x", "1234"` | 2、0 | `Overflow{1, 0, 1}` |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <array>
+#include <cstddef>
+#include <string>
+#include <string_view>
+#include <variant>
+
+struct Overflow {
+    std::size_t column, limit, actual;
+};
+
+template<std::size_t... Widths>
+struct Export {
+    static_assert(sizeof...(Widths) <= 32 && ((Widths <= 200) && ...));
+    using Cells = std::array<std::string_view, sizeof...(Widths)>;
+    using Result = std::variant<std::string, Overflow>;
+
+    static Result format(const Cells& cells) {
+        std::string row;
+        std::size_t i = 0;
+        Overflow error{};
+        [[maybe_unused]] auto append = [&](std::size_t width) {
+            auto text = cells[i];
+            if (text.size() > width) {
+                error = {i, width, text.size()};
+                return false;
+            }
+            row.append(text);
+            row.append(width - text.size(), ' ');
+            ++i;
+            return true;
+        };
+        if ((append(Widths) && ...)) return row;
+        return error;
+    }
+};
+
+bool run_case() {
+    using Line = Export<2, 0, 3>;
+    static_assert(std::variant_size_v<Line::Result> == 2);
+    const auto good = Line::format({"A", "", "123"});
+    const auto first = Line::format({"ABC", "x", "1234"});
+    const auto middle = Line::format({"B", "x", "1234"});
+    const auto last = Line::format({"CD", "", "1234"});
+    const auto empty = Export<>::format({});
+    const auto* a = std::get_if<Overflow>(&first);
+    const auto* b = std::get_if<Overflow>(&middle);
+    const auto* c = std::get_if<Overflow>(&last);
+    const auto* text = std::get_if<std::string>(&good);
+    const auto* zero = std::get_if<std::string>(&empty);
+    return text && *text == "A 123" && zero && zero->empty()
+        && a && a->column == 0 && a->limit == 2 && a->actual == 3
+        && b && b->column == 1 && b->limit == 0 && b->actual == 1
+        && c && c->column == 2 && c->limit == 3 && c->actual == 4;
+}
+
+int main() { return !run_case(); }
+```
+
+**定位错位的列号。** 若把成功分支的 `++i` 移到读取处，写成 `cells[i++]`，失败时记录的就成了下一列。若改用一元逗号折叠，非空包会继续处理后面的字段，空包则产生无法用作条件的 `void`。用首列和中间列同时超长的输入分别检查列号与实际长度。
+
+还有两个不同的空输入。零宽字段照样占用一个下标，只能接收空文本。`Export<>` 则没有任何字段，空包的 `&&` 折叠结果是 `true`，因此得到成功的空字符串。局部 `row` 在失败时直接销毁，调用者拿不到半行数据。
+
 ## 四、练习代码
 
 - 0 - [先验证宽度并计算填充量，再折叠总宽与逐列写入结果，确保超长时整行失败。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/17-template-project/0.cpp)
+- 1 - [用 variant 返回整行或超长信息，用逻辑与折叠停在第一个失败的字段。](https://github.com/mcpp-community/d2mcpp/blob/main/src/templates/tests/17-template-project/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/templates/tests/17-template-project/0.cpp`
 
@@ -116,7 +194,7 @@ d2x checker templates-17-template-project-0
 
 ## 特性演进
 
-回看[类型列表](./11-typelist.md)、[策略对象](./13-policy-based-design.md)与[列偏移](./16-compile-time-computation.md)。扩展练习可以让失败结果携带首个超长列的下标，并为首列和末列分别补测试。
+回看[类型列表](./11-typelist.md)、[策略对象](./13-policy-based-design.md)与[列偏移](./16-compile-time-computation.md)。还可以把字段策略与错误报告结合起来，让必填列区分内容缺失和文本超长。
 
 ## 五、其他
 

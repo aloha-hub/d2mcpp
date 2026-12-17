@@ -127,9 +127,85 @@ public:
 
 Exclude the wrapper itself from the forwarding constructor to preserve copy construction from mutable lvalues. Each nonempty target needs an allocation. Targets must be copyable and constructible from an rvalue. Only value and `void` results are supported. Copying a reference capture still borrows the original object. Check its lifetime.
 
+## Advanced lab · What if the second callback fails to copy?
+
+The opening and closing hooks must come from the same configuration. With sequential assignment, a failed copy of `close` can leave a new `open` paired with an old `close`. Even a strong exception guarantee for each wrapper leaves a gap between the two assignments.
+
+### Choose which copy fails
+
+Use `std::function` in place of the wrapper above to isolate the caller. Each counter stores progress by value and borrows a failure switch by reference. Turn on a switch only after both configurations exist so the fault occurs during replacement.
+
+1. Construct a local `next`. Members copy in declaration order. If the second throws, C++ automatically destroys the completed copy of the first.
+2. Once both copies exist, perform two nonthrowing swaps. The old callbacks leave with the local object. The first step can still throw out of the replacement function.
+3. Invoke both original callbacks after failure to check that they resume from their previous counts. A pair of nonempty wrappers could still belong to different versions.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <functional>
+#include <utility>
+
+struct CopyError {};
+struct Counter {
+    int value;
+    bool& fail;
+    Counter(int start, bool& flag) : value(start), fail(flag) {}
+    Counter(const Counter& rhs) : value(rhs.value), fail(rhs.fail) {
+        if (fail) throw CopyError{};
+    }
+    int operator()() { return ++value; }
+};
+
+struct Hooks {
+    std::function<int()> open, close;
+
+    void replace(const Hooks& source) {
+        Hooks next = source;  // both copies may throw
+        open.swap(next.open);
+        close.swap(next.close);
+    }
+};
+
+bool run_case() {
+    bool first = false, second = false;
+    Hooks active{Counter(0, first), Counter(10, second)};
+    Hooks proposed{Counter(20, first), Counter(30, second)};
+    if (active.open() != 1 || active.close() != 11) return false;
+
+    second = true;  // copy of the first target succeeds
+    try { active.replace(proposed); return false; }
+    catch (const CopyError&) {}
+    if (active.open() != 2 || active.close() != 12) return false;
+
+    second = false;
+    first = true;
+    try { active.replace(proposed); return false; }
+    catch (const CopyError&) {}
+    if (active.open() != 3 || active.close() != 13) return false;
+
+    first = false;
+    active.replace(proposed);
+    active.replace(active);
+    if (active.open() != 21 || active.close() != 31) return false;
+    if (proposed.open() != 21 || proposed.close() != 31) return false;
+    active.replace(Hooks{});
+    if (active.open || active.close) return false;
+    try { (void)active.open(); }
+    catch (const std::bad_function_call&) { return true; }
+    return false;
+}
+
+int main() { return !run_case(); }
+```
+
+Expect `(2, 12)` and `(3, 13)` after the two failures. Sequential assignment would already give `(21, 12)` on the first attempt. After successful replacement and self-replacement, both configurations independently return `(21, 31)` on their first call. Only the failure switches are shared. Finally, an empty configuration clears both hooks.
+
+Revisit `operator=(Function other) noexcept` above. Copying the argument to initialize the by-value parameter can throw before entry. The body only swaps. This example preserves the original configuration on failure in a single thread. Concurrent readers need synchronization, and external side effects of a target's copy constructor cannot be undone automatically.
+
 ## IV. Practice
 
 - 0 - [Implement invocation and cloning, copy independent state and forward arguments.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/01-function/0.cpp)
+- 1 - [Copy the whole pair before committing with two nonthrowing swaps.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/01-function/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/projects/tests/01-function/0.cpp`
 

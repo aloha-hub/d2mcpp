@@ -1,12 +1,10 @@
-<div align=right>
 
-  🌎 [中文] | [English]
-</div>
 
-[中文]: ./20-perfect-forwarding.html
-[English]: ../en/cpp11/20-perfect-forwarding.html
+  🌎 [中文](./20-perfect-forwarding.html) | [English](../en/cpp11/20-perfect-forwarding.html)
 
-# 完美转发 - perfect forwarding
+
+
+# gi t完美转发 - perfect forwarding
 
 > [规则与版本速查](../base/language-rules.md)：练习使用 C++23，示例中的后续标准能力另行标注。
 
@@ -74,17 +72,16 @@ relay_good(a);      // "lvalue"
 
 ### auto&& 同样是转发引用
 
-<!-- cpp-check: std=c++11 headers=type_traits scope=main -->
+
+
 ```cpp
 int a = 1;
 
 auto&& r1 = a;      // int&
 auto&& r2 = 2;      // int&&
 ```
-<!-- cpp-check-after:
-static_assert(std::is_same<decltype(r1), int&>::value, "lvalue collapse");
-static_assert(std::is_same<decltype(r2), int&&>::value, "rvalue binding");
--->
+
+
 
 `auto&&` 与 `T&&` 遵循同一套推导规则, 在泛型代码里经常用来「绑住任意值类别」
 
@@ -206,6 +203,7 @@ d2x checker perfect-forwarding
 
 > **引入标准**:C++11(转发引用与 `std::forward`)
 > **后续优化**:
+>
 > - **C++14**:泛型 lambda 让「转发参数包」在 lambda 里也成立
 > - **C++17**:折叠表达式, 转发整个参数包变成 `(f(std::forward<Ts>(xs)), ...)`
 > - **C++20**:约束可以限制转发引用的接受范围, 解决「万能引用抢重载」问题

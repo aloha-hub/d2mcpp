@@ -73,9 +73,56 @@ using index_sequence_for = make_index_sequence<sizeof...(_Types)>;
 
 示例对普通值做拷贝，不能直接复制独占指针。传入 `reference_wrapper` 时 `make_tuple` 还会解包为引用。展开保证参数位置，实参求值先后顺序另有规则，不要在投影表达式里修改同一计数器。
 
+## 进阶实验 · 参数位置与执行顺序
+
+把第 0、1、2 列依次写进日志，同时修改每个原始字段。把操作直接放进一次普通函数调用的实参列表，不能依赖它们按列号求值。C++14 还没有折叠表达式，可以在初始化列表中展开。
+
+**在纸上展开**　当 `I...` 是 `0, 1, 2` 时，数组由一个起始 0 和三个形如 `(void 操作, 0)` 的元素组成。列表元素按从左到右的顺序求值。每次调用执行一次副作用，再用内建逗号运算符得到整数 0。显式转换为 void 还排除了用户自定义的逗号运算符。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <tuple>
+#include <utility>
+#include <array>
+#include <string>
+#include <cstddef>
+
+template<class Tuple, class F, std::size_t... I>
+void visit(Tuple& t, F& fn, std::index_sequence<I...>) {
+    int ordered[] = {0, (static_cast<void>(fn(std::get<I>(t))), 0)...};
+    (void)ordered;
+}
+
+template<class... T, class F>
+void audit(std::tuple<T...>& t, F& fn) {
+    visit(t, fn, std::index_sequence_for<T...>{});
+}
+
+bool run_case() {
+    auto fields = std::make_tuple(12, 3L, 9u);
+    std::string trace;
+    auto log = [&](auto& x) {
+        trace += std::to_string(x) + "/";
+        ++x;
+    };
+    audit(fields, log);
+    std::tuple<> empty;
+    audit(empty, log);
+    return trace == "12/3/9/" && fields == std::make_tuple(13, 4L, 10u);
+}
+
+int main() { return !run_case(); }
+```
+
+**边界检查**　`I...` 为空时，起始的 0 仍然让数组有一个元素。把 `auto& x` 改成 `auto x`，日志照常记录原始数字，最后的元组检查却会失败。这两个检查分别验证执行顺序与写回语义。
+
+C++17 中，可用 `(static_cast<void>(fn(std::get<I>(t))), ...)` 替换数组技巧。逗号折叠允许空包。若中途访问抛出异常，之前已写入的字段不会自动回滚。
+
 ## 四、练习代码
 
 - 0 - [展开 get 表达式并从类型包生成完整下标序列。](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp14/tests/09-index-sequence/0.cpp)
+- 1 - [按列访问不同类型的元素，记录原值后原地递增，并兼容空包。](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp14/tests/09-index-sequence/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/cpp14/tests/09-index-sequence/0.cpp`
 

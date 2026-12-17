@@ -61,9 +61,66 @@ _NODISCARD_SMART_PTR_ALLOC _CONSTEXPR23 unique_ptr<_Ty> make_unique(_Types&&... 
 
 `make_unique<int[3]>` 被禁用。若资源需要自定义释放操作，选择带删除器的 `unique_ptr`。C++17 改变函数实参求值的交错规则，旧标准中多个裸资源实参之间的异常隐患不能原样套到新标准上。
 
+## 进阶实验 · 连接替换失败时保留旧资源
+
+客户端已有活跃连接，重新连接可能在握手阶段抛异常。目标是替换失败后旧连接仍可用。把“构造候选”和“交给调用方”分开，异常只需清理候选对象。
+
+| 时刻 | active | 候选对象 | live |
+| --- | --- | --- | --- |
+| 初始连接就绪 | 旧 | 无 | 1 |
+| 新连接开始握手 | 旧 | 局部指针持有 | 2 |
+| 握手抛异常并离开函数 | 旧 | 已析构 | 1 |
+| 再次成功并完成赋值 | 新 | 所有权已转移 | 1 |
+
+先预测 `active = connect(live, false)` 中赋值运算符有没有机会执行。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <memory>
+#include <stdexcept>
+#include <utility>
+
+struct Channel {
+    int& live;
+    explicit Channel(int& n) : live(n) { ++live; }
+    ~Channel() { --live; }
+    Channel(const Channel&) = delete;
+    Channel& operator=(const Channel&) = delete;
+};
+
+std::unique_ptr<Channel> connect(int& n, bool ok) {
+    auto candidate = std::make_unique<Channel>(n);
+    if (!ok) throw std::runtime_error("handshake");
+    return candidate;
+}
+
+bool run_case() {
+    int live = 0;
+    auto active = connect(live, true);
+    auto* original = active.get();
+    try { active = connect(live, false); return false; }
+    catch (const std::runtime_error&) {}
+    if (live != 1 || active.get() != original) return false;
+    auto next = connect(live, true);
+    if (live != 2) return false;
+    active = std::move(next);
+    if (live != 1 || next || !active) return false;
+    active.reset();
+    return live == 0;
+}
+
+int main() { return !run_case(); }
+```
+
+**排错**　右侧没有成功返回，因而没有调用移动赋值。只看 `live == 1` 仍不足以证明旧连接存活，还要核对旧对象的地址。成功路径中，`return candidate` 允许返回值优化或隐式移动。对调用方已有的具名 `next`，则要显式表达转移。
+
+不要先 `active.reset()` 再握手，那会提前放弃旧连接。`live` 的引用只用于测试，它比所有连接活得久。此处测试资源替换，网络握手用布尔值模拟。
+
 ## 四、练习代码
 
 - 0 - [分别构造重复值、显式列表和运行期长度数组。](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp14/tests/08-make-unique/0.cpp)
+- 1 - [创建候选连接，握手成功后才转移所有权，检查异常路径的存活数。](https://github.com/mcpp-community/d2mcpp/blob/main/src/cpp14/tests/08-make-unique/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/cpp14/tests/08-make-unique/0.cpp`
 

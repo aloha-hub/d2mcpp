@@ -171,9 +171,110 @@ Hold the sink after it receives A. This leaves exactly two slots for B and C. No
 
 Capacity counts queued records. A second batch may be in flight. String sizes and copies held by blocked callers need separate budgets. The sink must not retain a batch reference, make a blocking call back into this logger or join itself. End external calls before destruction. The destructor only waits. Call `finish` explicitly to observe errors.
 
+## Advanced lab · Implement flush with a queue marker
+
+The queue can be empty while the consumer is still writing the first line of a batch it just took. A caller wants confirmation for all records so far while keeping the logger open. Represent each `flush` by a marker carrying a `promise<void>` in the same FIFO as ordinary records. When the consumer reaches it, the outcome of every preceding write is known.
+
+### Advance the head by hand
+
+For precise observation, one thread alternates between producer and consumer roles. Each `step` takes one item. After a write fails, remember the first exception, skip subsequent text and keep processing every marker.
+
+| Item removed | Output so far | Future resolved on this step |
+|---|---|---|
+| Marker for an empty prefix | Empty | empty succeeds |
+| A | A | None |
+| First marker | A | first succeeds |
+| B throws during write | A | None |
+| Second marker | A | second receives the exception |
+| C and the third marker in two steps | A | third receives the same exception |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <chrono>
+#include <exception>
+#include <future>
+#include <queue>
+#include <string>
+#include <utility>
+#include <variant>
+
+struct WriteError {};
+class Stream {
+    using Marker = std::promise<void>;
+    using Item = std::variant<std::string, Marker>;
+    std::queue<Item> items;
+    std::exception_ptr failure;
+public:
+    void log(std::string s) { items.emplace(std::move(s)); }
+
+    std::future<void> flush() {
+        Marker ack;
+        auto result = ack.get_future();
+        items.emplace(std::move(ack));
+        return result;
+    }
+
+    template<class Sink>
+    bool step(Sink& write) {  // process one item in FIFO order
+        if (items.empty()) return false;
+        auto item = std::move(items.front());
+        items.pop();
+        if (auto ack = std::get_if<Marker>(&item)) {
+            if (failure) ack->set_exception(failure);
+            else ack->set_value();
+        } else if (!failure) {
+            try { write(std::get<std::string>(item)); }
+            catch (...) { failure = std::current_exception(); }
+        }
+        return true;
+    }
+};
+
+bool run_case() {
+    auto ready = [](std::future<void>& f) {
+        return f.wait_for(std::chrono::seconds{0}) == std::future_status::ready;
+    };
+    std::string output;
+    auto write = [&](const std::string& line) {
+        if (line == "B") throw WriteError{};
+        output += line;
+    };
+    Stream stream;
+    auto empty = stream.flush();
+    stream.log("A");
+    auto first = stream.flush();
+    stream.log("B");
+    auto second = stream.flush();
+    stream.log("C");
+    auto third = stream.flush();
+
+    if (!stream.step(write) || !ready(empty) || !output.empty()) return false;
+    empty.get();
+    if (!stream.step(write) || output != "A" || ready(first)) return false;
+    if (!stream.step(write) || !ready(first) || ready(second)) return false;
+    while (stream.step(write)) {}
+    first.get();  // B failed later
+    auto failed = [&](std::future<void>& f) {
+        if (!ready(f)) return false;
+        try { f.get(); }
+        catch (const WriteError&) { return true; }
+        return false;
+    };
+    return failed(second) && failed(third) && output == "A";
+}
+
+int main() { return !run_case(); }
+```
+
+**Why delay `first.get()`?** Retrieving the first result after B failed must still succeed. One global last-error variable consulted by callers could let a later failure overwrite an earlier success. Exiting at B would also deprive pending markers of the original write exception.
+
+In the threaded logger, enqueue markers and records under the same lock. At a marker, finish the preceding batch and wait for the output function to return before acknowledging it. On failure, close admission and resolve every outstanding marker. Success here means that the output function returned normally. If the destination buffers data, include its own flush operation in the acknowledgement condition.
+
 ## IV. Practice
 
 - 0 - [Exchange the batch, implement the space predicate and wake all producers on close.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/05-async-logger/0.cpp)
+- 1 - [Give each marker its own future and acknowledge it in FIFO order with success or the first write exception.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/05-async-logger/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/projects/tests/05-async-logger/0.cpp`
 

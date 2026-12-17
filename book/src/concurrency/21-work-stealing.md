@@ -130,9 +130,96 @@ int main() { return !run_case(); }
 
 示例只接收非空且正常返回的任务，排空阶段没有新提交。这时所有队列只会缩小，两个线程都结束后才能认为任务全部执行完。若任务会再提交子任务，需要跟踪排队及运行中的工作，并设计唤醒与关闭协议。锁竞争和任务迁移也有成本。
 
+## 进阶实验 · 队列都空了，为什么还不能退出
+
+递归遍历一棵树时，处理父节点才能发现子节点。只有根任务由外部提供，其余任务都由已领取的任务产生。令 `pending` 等于**排队数加运行数**。领取把一项从左边移到右边，总和不变。完成父任务并产生 k 个子任务时，总数变化为 k − 1。
+
+| 事件 | 排队 | 运行 | 未完成 | 空闲者应该怎么做 |
+| --- | --- | --- | --- | --- |
+| A 领取根任务 1 | 空 | A 持有 1 | 1 | B 返回 `idle` |
+| A 完成 1 并发布 2、3 | 2, 3 | 空 | 2 | 允许窃取 |
+| B 窃取 2，A 本地领取并完成 3 | 空 | B 持有 2 | 1 | A 返回 `idle` |
+| B 完成 2 并发布 4 | 4 | 空 | 1 | A 可窃取 4 |
+| A 完成 4 | 空 | 空 | 0 | 两者都返回 `done` |
+
+把一次领取和一次完成分开测试，不需要让线程反复轮询。两个工作者各自至多持有一个任务。任务编号用互不重复的正数，零表示没有运行中的任务。为集中验证终止判定，两个队列和计数器共用一把锁。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <cstddef>
+#include <future>
+#include <list>
+#include <mutex>
+
+class TaskTree {
+    std::mutex mutex_;
+    std::list<int> queues_[2];
+    int running_[2] = {};
+    std::size_t pending_ = 1;
+public:
+    enum { busy = -2, done = -1, idle = 0 };
+    TaskTree() { queues_[0].push_back(1); }
+
+    int claim(bool worker) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (running_[worker]) return busy;
+        auto& local = queues_[worker];
+        auto& peer = queues_[!worker];
+        if (local.empty() && peer.empty())
+            return pending_ == 0 ? done : idle;
+        if (!local.empty()) {
+            running_[worker] = local.back();
+            local.pop_back();
+        } else {
+            running_[worker] = peer.front();
+            peer.pop_front();
+        }
+        return running_[worker];
+    }
+
+    bool finish(bool worker, int id, std::list<int> children) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (id <= 0 || running_[worker] != id) return false;
+        for (int child : children) if (child <= 0) return false;
+        pending_ = pending_ - 1 + children.size();
+        auto& q = queues_[worker];
+        q.splice(q.end(), children);
+        running_[worker] = 0;
+        return true;
+    }
+};
+
+bool run_case() {
+    TaskTree tree;
+    const bool a = false, b = true;
+    if (tree.claim(a) != 1 || tree.claim(a) != TaskTree::busy ||
+        tree.claim(b) != TaskTree::idle || tree.finish(b, 1, {}) ||
+        tree.finish(a, 1, {2, 0}) || !tree.finish(a, 1, {2, 3}) ||
+        tree.finish(a, 1, {})) return false;
+
+    auto thief = std::async(std::launch::async, [&] { return tree.claim(b); });
+    int local = tree.claim(a);
+    if (thief.get() != 2 || local != 3 || tree.finish(b, 3, {}) ||
+        !tree.finish(a, 3, {}) || tree.claim(a) != TaskTree::idle)
+        return false;
+    if (!tree.finish(b, 2, {4}) || tree.claim(a) != 4 ||
+        tree.claim(b) != TaskTree::idle || !tree.finish(a, 4, {}))
+        return false;
+    return tree.claim(a) == TaskTree::done && tree.claim(b) == TaskTree::done;
+}
+
+int main() { return !run_case(); }
+```
+
+**排查提前退出。** 若根任务刚被领取就返回 `done`，检查是否在领取时扣掉了未完成数。若最后始终 `idle`，检查发布子任务时是否忘了减去父任务。测试中的窃取者和所有者从两端领取，无论谁先加锁都应分别拿到 2 和 3。
+
+先在调用方构造子任务链表，持锁校验归属与编号，再把计数变化、拼接和清除运行标记作为一次提交。这里假定总量可表示，每个领取者最终报告完成。真实调度器还要处理异常退出、唤醒空闲者和终止广播。若允许外部继续提交，只有关闭入口后才能用零判定终止。
+
 ## 四、练习代码
 
 - 0 - [实现本地从尾部取、窃取从头部取，并从对应的同一端删除任务。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/21-work-stealing/0.cpp)
+- 1 - [区分暂时空闲与全部完成，校验领取者并在提交子任务时更新未完成数。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/21-work-stealing/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/concurrency/tests/21-work-stealing/0.cpp`
 

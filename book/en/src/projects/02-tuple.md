@@ -109,9 +109,83 @@ MSVC STL uses `tuple_element` to locate the layer and overloads to distinguish c
 
 Indices must be compile-time constants. A reference into a temporary tuple can dangle. Repeated by-value moves of the tail can take quadratic work. `decay_t` converts arrays to pointers, so the tuple does not extend their lifetime.
 
+## Advanced lab · When is lookup by type unambiguous?
+
+In `Tuple<int, int, P>` the pointer has a unique type. For `int` the first match gives no evidence that the caller meant the first column. Offer lookup by type only when there is exactly one match. Index lookup remains available for repeated types.
+
+### Separate declared types from expression types
+
+1. Keep the `head/tail` layout in a simple aggregate. Compare each declared element type with `is_same` and sum the results. The initial zero makes the fold valid even for an empty tuple. A duplicate gives 2 and a missing type gives 0.
+2. `decay_t<Row>` removes the outer reference and const qualification for `Matches`. Element types still require exact equality. Unparenthesized `decltype(row.head)` reads the member's declared type.
+3. Parenthesize the returned member so `decltype(auto)` deduces a reference from the expression. Forward at every level because the named parameter `row` is an lvalue inside the function.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <cstddef>
+#include <memory>
+#include <type_traits>
+#include <utility>
+
+template<class... T> struct Tuple;
+template<> struct Tuple<> {};
+template<class H, class... T> struct Tuple<H, T...> {
+    H head;
+    Tuple<T...> tail;
+};
+
+template<class Key, class Row> struct Matches;
+template<class Key, class... T>
+struct Matches<Key, Tuple<T...>> {
+    static constexpr std::size_t count =
+        (std::size_t{0} + ... + std::is_same_v<Key, T>);
+};
+
+template<class Key, class Row,
+         std::enable_if_t<Matches<Key, std::decay_t<Row>>::count == 1, int> = 0>
+decltype(auto) column(Row&& row) {
+    if constexpr (std::is_same_v<Key, decltype(row.head)>)
+        return (std::forward<Row>(row).head);
+    else
+        return column<Key>(std::forward<Row>(row).tail);
+}
+
+// Detect whether overload resolution can form column<Key>(row).
+template<class Key, class Row, class = void>
+struct HasColumn : std::false_type {};
+template<class Key, class Row>
+struct HasColumn<Key, Row, std::void_t<decltype(column<Key>(std::declval<Row>()))>>
+    : std::true_type {};
+
+bool run_case() {
+    using P = std::unique_ptr<int>;
+    using Row = Tuple<int, int, P>;
+    static_assert(!HasColumn<int, Tuple<>&>::value);
+    static_assert(!HasColumn<int, Row&>::value);
+    static_assert(!HasColumn<long, Row&>::value);
+    static_assert(HasColumn<P, Row&>::value);
+    Row row{1, {2, {std::make_unique<int>(3), {}}}};
+    const auto& view = row;
+    static_assert(std::is_same_v<decltype(column<P>(view)), const P&>);
+    static_assert(std::is_same_v<decltype(column<P>(std::move(row))), P&&>);
+    auto& slot = column<P>(row);
+    if (!slot) return false;
+    *slot = 9;
+    auto owner = column<P>(std::move(row));
+    return owner && *owner == 9 && !slot && row.head == 1 && row.tail.head == 2;
+}
+
+int main() { return !run_case(); }
+```
+
+**How can a passing test check an invalid call?** `HasColumn` places the call in the substitution context of `void_t`. A failed constraint leaves no viable overload, discarding the specialization and selecting the primary template with value `false`. A `static_assert` inside the function body could cause a hard error during return type deduction instead.
+
+Putting `std::move(row)` in `decltype` moves nothing. The final initialization transfers the pointer to `owner` by move construction. The earlier reference `slot` still names the original third column, now empty. This named tuple stays alive throughout the test. A reference to a member of a temporary tuple could dangle by the next statement.
+
 ## IV. Practice
 
 - 0 - [Expand the tail pack, forward the tuple and factory arguments and preserve member references.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/02-tuple/0.cpp)
+- 1 - [Count exact matches, constrain the overload and preserve references through recursion.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/02-tuple/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/projects/tests/02-tuple/0.cpp`
 

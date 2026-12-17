@@ -127,9 +127,85 @@ public:
 
 转发构造函数排除本类，否则可抢走非常量左值的复制。示例每个非空目标分配一次，要求目标可复制且可从右值构造，只支持值或 `void` 返回。复制引用捕获仍然借用原对象，调用前要检查生命周期。
 
+## 进阶实验 · 第二个回调复制失败时怎么办？
+
+开始和结束回调必须来自同一版配置。逐一赋值时，如果 `open` 已替换而 `close` 复制失败，下次调用会把新旧两版拼起来。即使每个包装器单独赋值都能提供强异常保证，两个赋值连在一起仍会留下这个缺口。
+
+### 让失败发生在指定位置
+
+用 `std::function` 扮演上面的包装器，便于单独检验调用方。计数器按值保存进度，按引用借用两个故障开关。只在构造完两套回调后打开开关，这样异常一定来自替换时的复制。
+
+1. 先构造局部对象 `next`。成员按声明顺序复制，若第二项抛出，C++ 会自动销毁第一项已完成的副本。
+2. 两个副本都就绪后，调用两次不抛异常的 `swap`。旧回调随局部对象一起析构。整个替换函数仍可能在第一步抛出。
+3. 失败后调用两个旧回调，观察它们能否在原进度上继续。只检查包装器是否非空无法识别版本混用。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <functional>
+#include <utility>
+
+struct CopyError {};
+struct Counter {
+    int value;
+    bool& fail;
+    Counter(int start, bool& flag) : value(start), fail(flag) {}
+    Counter(const Counter& rhs) : value(rhs.value), fail(rhs.fail) {
+        if (fail) throw CopyError{};
+    }
+    int operator()() { return ++value; }
+};
+
+struct Hooks {
+    std::function<int()> open, close;
+
+    void replace(const Hooks& source) {
+        Hooks next = source;  // both copies may throw
+        open.swap(next.open);
+        close.swap(next.close);
+    }
+};
+
+bool run_case() {
+    bool first = false, second = false;
+    Hooks active{Counter(0, first), Counter(10, second)};
+    Hooks proposed{Counter(20, first), Counter(30, second)};
+    if (active.open() != 1 || active.close() != 11) return false;
+
+    second = true;  // copy of the first target succeeds
+    try { active.replace(proposed); return false; }
+    catch (const CopyError&) {}
+    if (active.open() != 2 || active.close() != 12) return false;
+
+    second = false;
+    first = true;
+    try { active.replace(proposed); return false; }
+    catch (const CopyError&) {}
+    if (active.open() != 3 || active.close() != 13) return false;
+
+    first = false;
+    active.replace(proposed);
+    active.replace(active);
+    if (active.open() != 21 || active.close() != 31) return false;
+    if (proposed.open() != 21 || proposed.close() != 31) return false;
+    active.replace(Hooks{});
+    if (active.open || active.close) return false;
+    try { (void)active.open(); }
+    catch (const std::bad_function_call&) { return true; }
+    return false;
+}
+
+int main() { return !run_case(); }
+```
+
+失败两次后，旧回调应依次给出 `(2, 12)`、`(3, 13)`。若改回逐个赋值，第一次就会看到 `(21, 12)`。成功替换并自替换后，两套回调各自首次返回 `(21, 31)`，说明只有故障开关共享。最后测试空配置会移除两项。
+
+回看上文 `operator=(Function other) noexcept`。复制实参以初始化按值形参可能在进入函数体之前抛出，函数体只负责交换。这里保证的是单线程下替换失败后原配置不变。并发读取还要同步，回调复制构造函数对外部对象的副作用也无法自动撤销。
+
 ## 四、练习代码
 
 - 0 - [实现模型调用和克隆，让包装器复制独立状态并转发参数。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/01-function/0.cpp)
+- 1 - [先复制整组回调，再用两次不抛异常的交换完成替换。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/01-function/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/projects/tests/01-function/0.cpp`
 

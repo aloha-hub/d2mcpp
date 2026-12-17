@@ -1,5 +1,7 @@
 # Labs and project guide
 
+[30 advanced exercises and checker commands](./advanced.md)
+
 Use the standard chapters to study individual language rules. Follow a lab sequence to combine them. Each link opens a separate exercise with a reference implementation. Existing exercise IDs remain valid.
 
 ## Template programming · 18 lessons

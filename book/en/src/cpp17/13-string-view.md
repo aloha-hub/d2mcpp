@@ -67,9 +67,58 @@ substr on a view combines an offset and length. substr on a string produces an o
 
 Assigning the result of string::substr directly to a view borrows a temporary. Slice a view of the original and keep it valid. data need not be terminated at the slice boundary.
 
+## Advanced lab · Parsing a port from a bounded view
+
+The first column of `8080,443` ends at a comma. Accept decimal digits with optional leading zeros and a port in [1,65535]. Whitespace is significant.
+
+| Input | Conversion | Extra check |
+| --- | --- | --- |
+| First four bytes | Stops exactly at the end | Validate the port |
+| Entire record | Converts a prefix | Reject the remaining comma |
+| 65536 | Fits typical unsigned types | Reject outside the range |
+| Very long number | May exceed the numeric type | Inspect ec first |
+
+Handle the empty view before computing the end pointer. Check both members of the conversion result.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <charconv>
+#include <string_view>
+#include <optional>
+#include <system_error>
+
+std::optional<unsigned> parse_port(std::string_view text) {
+    if (text.empty()) return std::nullopt;
+    unsigned port = 0;
+    const char* end = text.data() + text.size();
+    auto result = std::from_chars(text.data(), end, port);
+    if (result.ec != std::errc{} || result.ptr != end)
+        return std::nullopt;
+    if (port == 0 || port > 65535) return std::nullopt;
+    return port;
+}
+
+bool run_case() {
+    std::string_view record = "8080,443";
+    return parse_port(record.substr(0, 4)) == 8080
+        && parse_port("1") == 1 && parse_port("65535") == 65535
+        && !parse_port(record) && !parse_port(" 80")
+        && !parse_port("0") && !parse_port("65536")
+        && !parse_port("999999999999999999999999999999")
+        && !parse_port(std::string_view("8\0x", 3))
+        && !parse_port({});
+}
+
+int main() { return !run_case(); }
+```
+
+**Diagnosis**　Dropping the pointer check accepts a numeric prefix and an embedded zero. Passing an explicit length of three preserves that byte. The returned optional owns its number. Use a variant if callers need different error categories.
+
 ## IV. Practice
 
 - 0 - [Return a slice and preserve an independent copy before the edit.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp17/tests/13-string-view/0.cpp)
+- 1 - [Respect the view boundary and reject trailing bytes, empty input, overflow and invalid ports.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp17/tests/13-string-view/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/cpp17/tests/13-string-view/0.cpp`
 

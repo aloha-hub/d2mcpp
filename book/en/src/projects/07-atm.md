@@ -213,9 +213,104 @@ Start with 50. Withdrawals before verification, after a wrong PIN and after canc
 
 This single-account simulation uses a fixed PIN and local session to illustrate transitions. The bank trusts its only terminal. `paid` denotes a simulated debit. One request can be outstanding and cancellation cannot interrupt the wait. Timeouts, persistence, duplicate suppression and compensation for dispenser failure are outside this model.
 
+## Advanced lab · How do you retry after losing a reply?
+
+A terminal requests 20. The bank applies the debit, but the terminal never reads the reply. A retry needs two separate identities. Each delivery gets a fresh `promise` because it can be fulfilled only once. The same operation keeps its `(terminal, number)` so the bank can recognize prior work. This remains a single-account simulation with all operations processed serially by the bank.
+
+### Predict the historical receipt and check the current balance
+
+| Request | Reply | Current balance | Records |
+|---|---|---:|---:|
+| Terminal 1, number 7, take 20 | Paid, reply discarded | 30 | 1 |
+| Terminal 1, number 8, take 40 | Refused, balance 30 | 30 | 2 |
+| Terminal 2, number 7, take 10 | Paid, balance 20 | 20 | 3 |
+| Terminal 1, number 7, change to 25 | Conflict, no balance | 20 | 3 |
+| Terminal 1, number 7, retry 20 | Paid, original balance 30 | 20 | 3 |
+| Terminal 1, number 8, retry 40 | Refused, original balance 30 | 20 | 3 |
+
+To reconnect the bank loop above, add terminal and request numbers to withdrawal messages, return a `Receipt` for withdrawals and call `process` in the bank. To simulate a lost reply deterministically, this exercise uses a synchronous `send` and discards the first future. Notice the third row. Another terminal can independently allocate number 7.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <cstddef>
+#include <future>
+#include <map>
+#include <optional>
+#include <utility>
+
+enum class Decision { paid, refused, conflict };
+struct Receipt {
+    Decision decision;
+    std::optional<int> balance_after;
+};
+struct Withdrawal { int terminal, number, amount; };
+
+class Ledger {
+    using Key = std::pair<int, int>;
+    struct Record { int amount; Receipt receipt; };
+    std::map<Key, Record> history;
+    int balance = 50;
+public:
+    Receipt process(Withdrawal w) {
+        Key id{w.terminal, w.number};
+        auto found = history.find(id);
+        if (found != history.end()) {
+            const auto& past = found->second;
+            if (past.amount != w.amount)
+                return {Decision::conflict, std::nullopt};
+            return past.receipt;
+        }
+
+        bool ok = w.amount > 0 && w.amount <= balance;
+        int next = ok ? balance - w.amount : balance;
+        Receipt answer{ok ? Decision::paid : Decision::refused, next};
+        history.emplace(id, Record{w.amount, answer});  // may allocate
+        balance = next;  // commit only after recording the decision
+        return answer;
+    }
+    int current() const { return balance; }
+    std::size_t records() const { return history.size(); }
+};
+
+bool run_case() {
+    Ledger bank;
+    auto send = [&](Withdrawal w) {
+        std::promise<Receipt> reply;  // fresh on every attempt
+        auto result = reply.get_future();
+        reply.set_value(bank.process(w));
+        return result;
+    };
+    auto expect = [&](Withdrawal w, Decision d, std::optional<int> after) {
+        auto receipt = send(w).get();
+        return receipt.decision == d && receipt.balance_after == after;
+    };
+    using D = Decision;
+    (void)send({1, 7, 20});  // discard the first reply
+    if (bank.current() != 30 || bank.records() != 1) return false;
+    if (!expect({1, 8, 40}, D::refused, 30)) return false;
+    if (!expect({2, 7, 10}, D::paid, 20)) return false;
+    if (!expect({1, 7, 25}, D::conflict, std::nullopt)) return false;
+    if (!expect({1, 7, 20}, D::paid, 30)) return false;
+    if (!expect({1, 8, 40}, D::refused, 30)) return false;
+    if (bank.current() != 20 || bank.records() != 3) return false;
+    if (!expect({1, 9, -1}, D::refused, 20)) return false;
+    if (!expect({1, 10, 20}, D::paid, 0)) return false;
+    return expect({1, 10, 20}, D::paid, 0)
+        && bank.current() == 0 && bank.records() == 5;
+}
+
+int main() { return !run_case(); }
+```
+
+**Check for duplicates before checking funds.** On a hit, compare the amount. A mismatch returns a conflict and leaves the original record intact. A match returns the stored receipt including its historical balance and any refusal. Rebuilding a receipt with the current balance changes row five from 30 to 20. Retrying the final withdrawal after emptying the account also catches a premature rejection for insufficient funds.
+
+On first delivery, calculate the next balance, insert the record and only then assign the integer balance. If record allocation fails, the debit has yet to occur. This order relies on serial processing. The in-memory history grows with each new request. Process restarts, premature record expiry and repeated actions by a physical dispenser are outside this simulation's guarantees.
+
 ## IV. Practice
 
 - 0 - [Implement amount validation, reply delivery, authentication transitions, withdrawal checks and cancellation.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/07-atm/0.cpp)
+- 1 - [Deduplicate by terminal and request number, detect amount conflicts and replay receipts without debiting twice.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/projects/tests/07-atm/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/projects/tests/07-atm/0.cpp`
 

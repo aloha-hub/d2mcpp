@@ -73,9 +73,54 @@ index_sequence fixes the integer type to size_t. index_sequence_for uses just th
 
 Ordinary elements are copied. A reference_wrapper is unwrapped. Argument positions do not guarantee evaluation order, so avoid side effects in the projection.
 
+## Advanced lab · Argument position and evaluation order
+
+Append field values to a log before incrementing them. A function argument list does not imply left-to-right evaluation. C++14 can expand a pack inside a braced initializer.
+
+**Expand on paper**　For indices 0, 1 and 2, the first zero is followed by three elements shaped like `(void operation, 0)`. Initializer clauses are sequenced left to right. Casting to void prevents an overloaded comma from changing the operation.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <tuple>
+#include <utility>
+#include <array>
+#include <string>
+#include <cstddef>
+
+template<class Tuple, class F, std::size_t... I>
+void visit(Tuple& t, F& fn, std::index_sequence<I...>) {
+    int ordered[] = {0, (static_cast<void>(fn(std::get<I>(t))), 0)...};
+    (void)ordered;
+}
+
+template<class... T, class F>
+void audit(std::tuple<T...>& t, F& fn) {
+    visit(t, fn, std::index_sequence_for<T...>{});
+}
+
+bool run_case() {
+    auto fields = std::make_tuple(12, 3L, 9u);
+    std::string trace;
+    auto log = [&](auto& x) {
+        trace += std::to_string(x) + "/";
+        ++x;
+    };
+    audit(fields, log);
+    std::tuple<> empty;
+    audit(empty, log);
+    return trace == "12/3/9/" && fields == std::make_tuple(13, 4L, 10u);
+}
+
+int main() { return !run_case(); }
+```
+
+**Edges**　The leading zero keeps the array nonempty for an empty tuple. Changing the callback parameter to auto by value preserves the log and fails the tuple check. C++17 supports a comma fold. Earlier side effects survive if a later callback throws.
+
 ## IV. Practice
 
 - 0 - [Expand get and generate the complete index pack.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp14/tests/09-index-sequence/0.cpp)
+- 1 - [Visit heterogeneous columns in order and mutate each original field, including the empty case.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp14/tests/09-index-sequence/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/cpp14/tests/09-index-sequence/0.cpp`
 

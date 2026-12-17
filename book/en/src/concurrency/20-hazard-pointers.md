@@ -137,9 +137,116 @@ As an alternative, `shared_ptr` uses counts to decide when to destroy the object
 
 Allow one active `Guard` at a time, including on the same thread. Multiple readers need separate slots and a scan across all slots. Protection preserves lifetime. It cannot synchronize concurrent mutation of the payload or prevent reinsertion of the same live node. End all access before destroying the container.
 
+## Advanced lab · Two readers share a retirement list
+
+Use positive IDs that are never reused in place of real addresses. Zero denotes an empty slot. A scan reports the IDs eligible for destruction. Premature reclamation now yields a set mismatch that is safe to observe. Each reader chooses a fixed slot and uses CAS to claim it if empty. An unsuccessful claimant must leave the existing record intact.
+
+| Action | Slot 0 | Slot 1 | Eligible on scan |
+| --- | --- | --- | --- |
+| A protects 1, writer publishes 2 | 1 | Empty | None |
+| B arrives late, attempts to protect 1, fails revalidation | 1 | Empty | None |
+| B protects 2, writer publishes 3 then 4 | 1 | 2 | 3 |
+| B leaves | 1 | Empty | 2 |
+| A leaves | Empty | Empty | 1 |
+
+Name the quantifier first. A match in **any** slot keeps the ID alive. Removal requires a mismatch in **every** slot. Finally let both slots point to 4 and verify that protection survives the release of just one.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <atomic>
+#include <future>
+#include <set>
+
+class Pins {
+    std::atomic<unsigned> source_{1}, first_{0}, second_{0};
+    std::set<unsigned> retired_;
+public:
+    unsigned candidate() const { return source_.load(); }
+
+    class Guard {
+        std::atomic<unsigned>& slot_;
+        bool active_ = false;
+    public:
+        Guard(Pins& pins, bool second, unsigned id)
+            : slot_(second ? pins.second_ : pins.first_) {
+            unsigned empty = 0;
+            if (!id || !slot_.compare_exchange_strong(empty, id)) return;
+            if (pins.candidate() == id) active_ = true;
+            else slot_.store(0);
+        }
+        Guard(const Guard&) = delete;
+        Guard& operator=(const Guard&) = delete;
+        bool active() const { return active_; }
+        ~Guard() { if (active_) slot_.store(0); }
+    };
+
+    void replace(unsigned fresh) {
+        retired_.insert(candidate());
+        source_.store(fresh);
+    }
+
+    std::set<unsigned> scan() {
+        const unsigned a = first_.load(), b = second_.load();
+        std::set<unsigned> freed;
+        for (unsigned id : retired_)
+            if (id != a && id != b) freed.insert(id);
+        for (unsigned id : freed) retired_.erase(id);
+        return freed;
+    }
+};
+
+bool run_case() {
+    using Guard = Pins::Guard;
+    using IDs = std::set<unsigned>;
+    Pins p;
+    const unsigned stale = p.candidate();
+    {
+        Guard a(p, false, stale);
+        if (!a.active()) return false;
+        {
+            Guard duplicate(p, false, stale);
+            if (duplicate.active()) return false;
+        }
+        p.replace(2);
+        Guard late(p, true, stale);
+        if (late.active()) return false;
+        {
+            Guard b(p, true, p.candidate());
+            if (!b.active()) return false;
+            auto writer = std::async(std::launch::async, [&] {
+                p.replace(3);
+                p.replace(4);
+                return p.scan();
+            });
+            if (writer.get() != IDs{3}) return false;
+        }
+        if (p.scan() != IDs{2}) return false;
+    }
+    if (p.scan() != IDs{1} || !p.scan().empty()) return false;
+    {
+        Guard left(p, false, 4);
+        {
+            Guard right(p, true, 4);
+            if (!left.active() || !right.active()) return false;
+            p.replace(5);
+        }
+        if (!p.scan().empty()) return false;
+    }
+    return p.scan() == IDs{4};
+}
+
+int main() { return !run_case(); }
+```
+
+**Locate the first bad set.** If 1 appears in the first scan, the failed duplicate claimant may have cleared A's record on destruction. If B cannot reclaim slot 1, check whether failed revalidation immediately undoes publication. The `late` object remains in scope, so destructor cleanup would come too late.
+
+This guard attempts once. The caller reloads the source for a retry. A valid guard stays in its slot until after the last access. Under the default sequentially consistent ordering, if validation succeeds before replacement, a subsequent scan sees the protection while it remains in force. The slot loads need not be simultaneous, but readers must never migrate between slots while protected. Only one writer operates on the retired set at a time, with `get()` handing that role back.
+
 ## IV. Practice
 
 - 0 - [Publish the candidate, validate the source again and reclaim only unprotected retired objects.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/20-hazard-pointers/0.cpp)
+- 1 - [Recheck the candidate, clear only owned slots and retain every ID protected by either reader.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/20-hazard-pointers/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/concurrency/tests/20-hazard-pointers/0.cpp`
 

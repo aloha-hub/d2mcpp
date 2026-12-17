@@ -75,9 +75,66 @@ _NODISCARD_SMART_PTR_ALLOC _CONSTEXPR23 unique_ptr<_Ty> make_unique(_Types&&... 
 
 Check the resource before dereferencing it. The reference member depends on the object owned by `job`. Forwarding neither extends its lifetime nor guarantees repeated consumption of the same rvalue is safe.
 
+## Advanced lab · Forward the receiver and preserve the accessor result
+
+A debugger needs to inspect data while its packet stays in the queue. A consumer needs to take ownership of that data. Reference qualifiers on `payload` distinguish the calls. In C++14, `decltype(auto)` lets the wrapper preserve the result type of the selected call.
+
+| Argument to `unpack` | Deduced `P` | Overload after forwarding | Result |
+| --- | --- | --- | --- |
+| `p` | `Packet&` | `&` | `Handle&` |
+| `view` | `const Packet&` | `const &` | `const Handle&` |
+| `std::move(p)` | `Packet` | `&&` | `Handle` |
+
+In the third row `P&&` is an rvalue reference, yet the expression `packet` is an lvalue. Forwarding restores the receiver's value category. The `&&` overload then returns a new handle by value. Deleting the const rvalue overload prevents borrowing a reference from a temporary packet about to expire.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <memory>
+#include <type_traits>
+#include <utility>
+
+using Handle = std::unique_ptr<int>;
+
+struct Packet {
+    Handle data;
+    Handle& payload() & { return data; }
+    const Handle& payload() const & { return data; }
+    Handle payload() && { return std::move(data); }
+    Handle payload() const && = delete;
+};
+
+template<class P>
+decltype(auto) unpack(P&& packet) {
+    return std::forward<P>(packet).payload();
+}
+
+bool run_case() {
+    Packet p{std::make_unique<int>(6)};
+    const Packet& view = p;
+    static_assert(std::is_same<decltype(unpack(p)), Handle&>::value, "borrow");
+    static_assert(std::is_same<decltype(unpack(view)), const Handle&>::value,
+                  "const handle");
+    static_assert(std::is_same<decltype(unpack(std::move(p))), Handle>::value,
+                  "take ownership");
+    if (&unpack(p) != &p.data || !unpack(view)) return false;
+    *unpack(p) = 9;
+    auto owned = unpack(std::move(p));
+    auto empty = unpack(Packet{});
+    return !p.data && owned && *owned == 9 && !empty;
+}
+
+int main() { return !run_case(); }
+```
+
+**Separate two failures.** Omit `std::forward` and the third assertion catches a reference result. Change only `decltype(auto)` to `auto` and the first two paths attempt to copy a unique pointer. The first change affects member overload selection. The second affects return type deduction in the wrapper.
+
+The `std::move(p)` inside `decltype` leaves the resource in place. After the actual call to `unpack(std::move(p))`, the borrowed handle still lives inside `p` and now holds a null pointer. A `const Handle&` restricts changes to the handle itself. The pointed-to integer remains mutable.
+
 ## IV. Practice
 
 - 0 - [Accept a forwarding reference pack and restore each argument's category during construction.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/09-perfect-forwarding/0.cpp)
+- 1 - [Select the payload overload by value category, borrowing from lvalues and taking ownership from rvalues.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/09-perfect-forwarding/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/templates/tests/09-perfect-forwarding/0.cpp`
 

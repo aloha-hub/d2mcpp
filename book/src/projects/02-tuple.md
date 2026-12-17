@@ -109,9 +109,83 @@ MSVC STL 通过 `tuple_element` 定位存储层，再用两个重载区分左值
 
 索引必须是编译期常量。不要保存临时元组里元素的引用。按值递归构造会重复移动尾部参数，元素很多时移动次数为平方量级。`decay_t` 会把数组变成指针，元组不会延长数组生命。
 
+## 进阶实验 · 什么时候能按类型取一列？
+
+`Tuple<int, int, P>` 可以按类型取出唯一的指针。取 `int` 时即使找到第一个匹配项，也不能断定这一列就是调用者想要的。我们让重载只在恰好匹配一次时参与候选，保留按索引访问作为重复类型的选择。
+
+### 分开处理声明类型与表达式类型
+
+1. 简化为聚合元组，沿用 `head/tail` 布局。对声明的元素类型逐个做 `is_same`，加法折叠从 0 开始，空元组也得到合法结果。重复、缺失分别得到 2 和 0。
+2. 用 `decay_t<Row>` 去掉元组外层的引用和常量限定，供 `Matches` 匹配。元素类型本身仍须精确相同。`decltype(row.head)` 不加括号，读取成员声明的类型。
+3. 真正返回成员时要加括号，让 `decltype(auto)` 根据表达式推导引用。每次递归都要转发，因为具名的 `row` 在函数体内是左值。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <cstddef>
+#include <memory>
+#include <type_traits>
+#include <utility>
+
+template<class... T> struct Tuple;
+template<> struct Tuple<> {};
+template<class H, class... T> struct Tuple<H, T...> {
+    H head;
+    Tuple<T...> tail;
+};
+
+template<class Key, class Row> struct Matches;
+template<class Key, class... T>
+struct Matches<Key, Tuple<T...>> {
+    static constexpr std::size_t count =
+        (std::size_t{0} + ... + std::is_same_v<Key, T>);
+};
+
+template<class Key, class Row,
+         std::enable_if_t<Matches<Key, std::decay_t<Row>>::count == 1, int> = 0>
+decltype(auto) column(Row&& row) {
+    if constexpr (std::is_same_v<Key, decltype(row.head)>)
+        return (std::forward<Row>(row).head);
+    else
+        return column<Key>(std::forward<Row>(row).tail);
+}
+
+// Detect whether overload resolution can form column<Key>(row).
+template<class Key, class Row, class = void>
+struct HasColumn : std::false_type {};
+template<class Key, class Row>
+struct HasColumn<Key, Row, std::void_t<decltype(column<Key>(std::declval<Row>()))>>
+    : std::true_type {};
+
+bool run_case() {
+    using P = std::unique_ptr<int>;
+    using Row = Tuple<int, int, P>;
+    static_assert(!HasColumn<int, Tuple<>&>::value);
+    static_assert(!HasColumn<int, Row&>::value);
+    static_assert(!HasColumn<long, Row&>::value);
+    static_assert(HasColumn<P, Row&>::value);
+    Row row{1, {2, {std::make_unique<int>(3), {}}}};
+    const auto& view = row;
+    static_assert(std::is_same_v<decltype(column<P>(view)), const P&>);
+    static_assert(std::is_same_v<decltype(column<P>(std::move(row))), P&&>);
+    auto& slot = column<P>(row);
+    if (!slot) return false;
+    *slot = 9;
+    auto owner = column<P>(std::move(row));
+    return owner && *owner == 9 && !slot && row.head == 1 && row.tail.head == 2;
+}
+
+int main() { return !run_case(); }
+```
+
+**怎样测试不能编译的调用？** `HasColumn` 把调用放在 `void_t` 的替换位置。约束失败时找不到可用重载，偏特化被舍弃，主模板给出 `false`。若只在函数体里写 `static_assert`，检测时实例化函数体可能直接报错，失去这个布尔结果。
+
+把 `std::move(row)` 写进 `decltype` 不会移动任何对象。执行最后一次初始化时，移动构造才把指针交给 `owner`。此前取得的 `slot` 仍绑定在原来的第三列，所以它现在为空。这里传入的具名元组一直存活，切勿把临时元组的成员引用留到下一条语句使用。
+
 ## 四、练习代码
 
 - 0 - [展开尾参数包，转发元组和工厂参数，保留成员引用。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/02-tuple/0.cpp)
+- 1 - [统计类型出现次数，约束重载并沿递归路径保留元素引用。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/02-tuple/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/projects/tests/02-tuple/0.cpp`
 

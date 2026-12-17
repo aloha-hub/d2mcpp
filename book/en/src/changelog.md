@@ -10,6 +10,13 @@
 
 ## 2026/12
 
+**2026/12/17 · Advanced labs and workbook**
+
+Added a second exercise in 30 lessons with traces, failure analysis, recovery cases and bilingual consistency checks. The Chinese workbook points to pages in the accompanying edition.
+
+- [Book](./base/advanced.md) · [Code](https://github.com/mcpp-community/d2mcpp/tree/main/src/en/templates/tests)
+
+
 **2026/12/16 · Template programming, advanced concurrency and projects**
 
 Added 18 template labs, nine concurrency experiments and eight projects. Existing IDs remain valid. New regressions reject plausible wrong answers for shared locks, expression detection, mailbox waiting and cooperative cancellation. Run with `--tsan` for sanitizer checks.

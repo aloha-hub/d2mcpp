@@ -97,9 +97,99 @@ bool run_case() {
 int main() { return !run_case(); }
 ```
 
+## Advanced lab · Retry an entire batch without losing ownership
+
+A log record arrives as a header and a body. Separate calls to `push` let another producer interleave a record or shutdown strand half of one. Here `offer` decides as soon as it acquires the lock. Success transfers the entire batch. On failure the caller keeps every node. An empty `try_pop` only describes the instant of inspection.
+
+| Step | One history in which A gets the lock first | Queue (capacity 3) |
+| --- | --- | --- |
+| 1 | One item already present, A offers 1 and 2 | 0, 1, 2 |
+| 2 | B offers 3 and 4 with no space left | 0, 1, 2 |
+| 3 | Consumer takes 0, B retries one slot short | 1, 2 |
+| 4 | Consumer takes 1, B appends both nodes | 2, 3, 4 |
+
+Classify failures first. Closure takes precedence. While open, an empty batch or one larger than total capacity can never succeed. Only temporary pressure warrants a retry. Subtracting occupancy from capacity before comparing avoids unsigned overflow in a size sum.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <cstddef>
+#include <future>
+#include <list>
+#include <mutex>
+#include <optional>
+
+enum class Admission { accepted, invalid, full, closed };
+
+class BatchQueue {
+    std::mutex mutex_;
+    std::list<int> items_;
+    const std::size_t limit_ = 3;
+    bool closed_ = false;
+public:
+    Admission offer(std::list<int>& batch) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (closed_) return Admission::closed;
+        if (batch.empty() || batch.size() > limit_) return Admission::invalid;
+        if (batch.size() > limit_ - items_.size()) return Admission::full;
+        items_.splice(items_.end(), batch);
+        return Admission::accepted;
+    }
+
+    std::optional<int> try_pop() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (items_.empty()) return std::nullopt;
+        int value = items_.front();
+        items_.pop_front();
+        return value;
+    }
+
+    void close() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        closed_ = true;
+    }
+};
+
+bool run_case() {
+    using A = Admission;
+    BatchQueue q;
+    std::list<int> empty, big{1, 2, 3, 4}, first{0}, a{1, 2}, b{3, 4};
+    if (q.offer(empty) != A::invalid || q.offer(big) != A::invalid ||
+        big != std::list<int>{1, 2, 3, 4} || q.offer(first) != A::accepted ||
+        !first.empty()) return false;
+
+    auto other = std::async(std::launch::async, [&] { return q.offer(a); });
+    auto right = q.offer(b);
+    auto left = other.get();
+    const bool a_won = left == A::accepted;
+    if ((a_won ? right : left) != A::full || (!a_won && right != A::accepted))
+        return false;
+    auto& retry = a_won ? b : a;
+    int win = a_won ? 1 : 3, lose = a_won ? 3 : 1;
+    if (!(a_won ? a : b).empty() || retry != std::list<int>{lose, lose + 1})
+        return false;
+
+    if (q.try_pop() != 0 || q.offer(retry) != A::full ||
+        q.try_pop() != win || q.offer(retry) != A::accepted ||
+        !retry.empty()) return false;
+    q.close();
+    return q.offer(big) == A::closed && q.try_pop() == win + 1 &&
+           q.try_pop() == lose && q.try_pop() == lose + 1 && !q.try_pop();
+}
+
+int main() { return !run_case(); }
+```
+
+**Trace ownership.** Both requests need the last two slots. The locked `splice` commits the winner. The test waits for `get()` before inspecting A's list and derives the expected order from the winner. If both fail, check the exact-fit comparison. If a retry changes the order, inspect the insertion position and the nodes retained by the loser.
+
+Both lists use default allocators, so a whole-list splice transfers nodes without per-item allocation or moves. Stateful allocators must compare equal. Each producer needs exclusive access to its batch during the call. With blocking admission, waking a single producer whose large batch still cannot fit could leave a smaller eligible batch asleep.
+
 ## Exercise
 
-Fill in `D2X_YOUR_ANSWER` in [exercise 0](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/05-lock-based-queue/0.cpp), then remove `d2x::wait()` after reviewing the checks.
+- 0 - [Wake waiters and drain a bounded queue on close.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/05-lock-based-queue/0.cpp)
+- 1 - [Distinguish invalid batches from temporary pressure and splice all accepted nodes at the tail.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/05-lock-based-queue/1.cpp)
+
+Fill in `D2X_YOUR_ANSWER` in both exercises in order. Remove each `d2x::wait()` once its checks pass.
 
 ```bash
 mcpp test -p src/en/concurrency 05-lock-based-queue

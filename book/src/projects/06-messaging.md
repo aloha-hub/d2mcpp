@@ -144,9 +144,119 @@ int main() { return !run_case(); }
 
 发送按值接收，拒绝时也可能已取走实参。要求消息移动构造不抛异常，且移动和析构时不重入通道。多个消费者按取出次序分配消息，完成处理的先后不受保证。通道无界。销毁前先关闭，再等待所有使用者退出。
 
+## 进阶实验 · 区分排空与取消，保留未送出的消息
+
+把通道缩成只有一个位置，满时发送者也要等待。正常关闭允许接收者取走最后一条消息。用户取消时则丢弃还没取走的消息。这里选择第一次停止生效，后续调用不能改变已经许诺的处理方式。
+
+### 发送者何时交出所有权？
+
+`send(Packet&)` 接受调用者持有的非空独占指针，等待期间调用者不能同时读写它。发送者拿到锁，确认通道仍开放且位置为空，才移动指针。拒绝时调用者可以把同一条消息交给其他通道。已经被接收者取走的消息不受取消影响。
+
+| 状态 | 发送者 | 接收者 |
+|---|---|---|
+| 开放，空 | 放入 | 等待 |
+| 开放，满 | 等待 | 取走 |
+| 正常关闭 | 保留实参并返回失败 | 取完最后一条，再返回 drained |
+| 已取消 | 保留实参并返回失败 | 返回 cancelled |
+
+取消时先把积压消息移入局部变量，在锁外销毁。两类等待者共用一个条件变量，状态变化后广播，让每个线程重新判断自己的条件。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <condition_variable>
+#include <future>
+#include <memory>
+#include <mutex>
+#include <utility>
+#include <variant>
+
+enum class Stop { drained, cancelled };
+using Packet = std::unique_ptr<int>;
+using Result = std::variant<Packet, Stop>;
+
+class Slot {
+    enum class State { open, closed, cancelled };
+    State state = State::open;
+    std::mutex mutex;
+    std::condition_variable changed;
+    Packet pending;
+public:
+    bool send(Packet& p) {
+        if (!p) return false;
+        std::unique_lock lock(mutex);
+        changed.wait(lock, [&] { return !pending || state != State::open; });
+        if (state != State::open) return false;
+        pending = std::move(p);
+        lock.unlock();
+        changed.notify_all();
+        return true;
+    }
+
+    Result receive() {
+        std::unique_lock lock(mutex);
+        changed.wait(lock, [&] { return pending || state != State::open; });
+        if (!pending)
+            return state == State::cancelled ? Stop::cancelled : Stop::drained;
+        auto p = std::move(pending);
+        lock.unlock();
+        changed.notify_all();
+        return Result{std::move(p)};
+    }
+
+    void stop(Stop how) {
+        Packet discard;
+        {
+            std::lock_guard lock(mutex);
+            if (state != State::open) return;  // first stop wins
+            if (how == Stop::cancelled) {
+                state = State::cancelled;
+                discard = std::move(pending);
+            } else {
+                state = State::closed;
+            }
+        }
+        changed.notify_all();
+    }
+};
+
+bool run_case() {
+    Slot normal;
+    auto a = std::make_unique<int>(1);
+    if (!normal.send(a) || a) return false;
+    normal.stop(Stop::drained);
+    normal.stop(Stop::cancelled);
+    auto value = std::get<Packet>(normal.receive());
+    if (!value || *value != 1 || std::get<Stop>(normal.receive()) != Stop::drained)
+        return false;
+
+    Slot full;
+    auto b = std::make_unique<int>(2), c = std::make_unique<int>(3);
+    if (!full.send(b) || b) return false;
+    auto sender = std::async(std::launch::async, [&] { return full.send(c); });
+    full.stop(Stop::cancelled);
+    if (sender.get() || !c || *c != 3) return false;
+    if (std::get<Stop>(full.receive()) != Stop::cancelled) return false;
+
+    Slot empty;
+    auto receiver = std::async(std::launch::async, [&] { return empty.receive(); });
+    empty.stop(Stop::cancelled);
+    empty.stop(Stop::drained);
+    return std::get<Stop>(receiver.get()) == Stop::cancelled
+        && !empty.send(c) && c && *c == 3;
+}
+
+int main() { return !run_case(); }
+```
+
+**两个调度次序都要成立。** 满槽中已经有 2，且无人接收，所以发送 3 绝不可能成功。发送线程可能先等待再被唤醒，也可能在取消以后才第一次检查谓词。两条路径都应保留 3。主线程等 `sender.get()` 返回以后再读指针，避免和发送者并发访问。
+
+最后一组把槽留空，改让接收者等待。这里没有用休眠假设另一个线程已经阻塞，因此测试只约束可观察结果。试着在纸上删去任一谓词中的停止条件，就会发现一次广播也无法让该线程通过下一轮检查。
+
 ## 四、练习代码
 
 - 0 - [移动消息，补全接收谓词、排空条件、关闭广播和访问者转发。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/06-messaging/0.cpp)
+- 1 - [让收发双方都能观察停止状态，只在发送成功时移动所有权，取消时移走积压消息。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/06-messaging/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/projects/tests/06-messaging/0.cpp`
 

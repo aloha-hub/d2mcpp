@@ -136,9 +136,107 @@ int main() { return !run_case(); }
 
 零容量永远未命中。接口在锁内复制整数，避免解锁后暴露可能被淘汰的引用。哈希操作平均常数时间，碰撞时可能线性退化。只观察值的 `peek` 使用共享锁，调整访问顺序的 `get` 与写入都使用独占锁，测试覆盖一种并发负载，无法证明所有交错都安全。
 
+## 进阶实验 · 让失败的覆盖操作保持原顺序
+
+把整数换成复制可能失败、禁止赋值的值对象。若先把命中键提到表头，再尝试重建值，即使能找回原值，访问顺序也已经改变。这里要求失败后再次插入时，仍会淘汰原本最久未用的键。
+
+### 给每一步找出可以撤销的操作
+
+只取上例独占锁内的操作，单线程运行，容量固定为 2。`Value(-1)` 本身可以构造，复制它才抛出异常。另一个开关把故障精确放在新节点已经建立、索引仍未写入的位置。
+
+| 路径 | 暂时的链表，从新到旧 | 下一步 |
+|---|---|---|
+| 覆盖 1 时复制失败 | [2, 1] | 链表插入本身保证失败无影响 |
+| 新键 3 无法建立索引 | [3, 2, 1] | 移除表头并重新抛出 |
+| 成功覆盖 1 | [1 新, 2, 1 旧] | 索引改指表头，再移除旧节点 |
+| 重试插入 3 | [3, 1, 2] | 建好索引后再淘汰 2 |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <iterator>
+#include <list>
+#include <unordered_map>
+#include <utility>
+
+struct CopyError {};
+struct IndexError {};
+struct Value {
+    int n;
+    explicit Value(int x) : n(x) {}
+    Value(const Value& rhs) : n(rhs.n) {
+        if (n < 0) throw CopyError{};
+    }
+    Value& operator=(const Value&) = delete;
+};
+
+class Cache {
+    using Rows = std::list<std::pair<int, Value>>;
+    Rows recent;
+    std::unordered_map<int, Rows::iterator> index;
+public:
+    Cache() = default;
+    Cache(const Cache&) = delete;
+    Cache& operator=(const Cache&) = delete;
+
+    void put(int key, const Value& value, bool fail_index = false) {
+        auto found = index.find(key);
+        recent.emplace_front(key, value);  // old node still intact
+        if (found != index.end()) {
+            auto old = std::exchange(found->second, recent.begin());
+            recent.erase(old);
+            return;
+        }
+        try {
+            if (fail_index) throw IndexError{};
+            index.emplace(key, recent.begin());
+        } catch (...) {
+            recent.pop_front();
+            throw;
+        }
+        if (recent.size() > 2) {
+            index.erase(recent.back().first);
+            recent.pop_back();
+        }
+    }
+
+    bool matches(int a, int x, int b, int y) const {
+        if (recent.size() != 2 || index.size() != 2) return false;
+        if (recent.front().first != a || recent.back().first != b) return false;
+        auto first = index.find(a), last = index.find(b);
+        return first != index.end() && last != index.end()
+            && first->second == recent.begin() && last->second == std::prev(recent.end())
+            && recent.front().second.n == x && recent.back().second.n == y;
+    }
+};
+
+bool run_case() {
+    Cache c;
+    c.put(1, Value(10));
+    c.put(2, Value(20));
+    try { c.put(1, Value(-1)); return false; }
+    catch (const CopyError&) {}
+    if (!c.matches(2, 20, 1, 10)) return false;
+    try { c.put(3, Value(30), true); return false; }
+    catch (const IndexError&) {}
+    if (!c.matches(2, 20, 1, 10)) return false;
+    c.put(1, Value(11));
+    if (!c.matches(1, 11, 2, 20)) return false;
+    c.put(3, Value(30));
+    return c.matches(3, 30, 1, 11);
+}
+
+int main() { return !run_case(); }
+```
+
+**检查双向对应关系。** `matches` 同时核对两个容器的长度、节点顺序、值以及索引指向的位置。只用 `get` 验证会在检查时修改顺序，掩盖错误。默认复制缓存也会把迭代器复制成指向原链表的迭代器，因此本例禁用复制。
+
+覆盖路径的 `exchange` 同时取出旧迭代器和写入新迭代器。新键路径中，哈希表扩容可能使表内迭代器失效，所以 `emplace` 后不再使用 `found`。本例使用整数键及默认哈希，假设析构和提交阶段的操作不抛异常。换成可抛异常的自定义哈希时，要重新检查插入和淘汰的异常保证。
+
 ## 四、练习代码
 
 - 0 - [用 splice 提升命中节点，更新索引并淘汰最久未访问的键。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/04-lru-cache/0.cpp)
+- 1 - [先构造替代节点，重定向索引，在新键建索引失败时回滚。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/04-lru-cache/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/projects/tests/04-lru-cache/0.cpp`
 

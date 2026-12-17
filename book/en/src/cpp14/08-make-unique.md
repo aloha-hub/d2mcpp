@@ -61,9 +61,64 @@ The parentheses in new and pack expansion through forward explain the fill const
 
 Known-bound arrays are disabled. Use unique_ptr with a deleter for custom cleanup. C++17 changed argument evaluation interleaving, so revisit older exception examples in that context.
 
+## Advanced lab · Preserving a live connection on replacement failure
+
+A client already has a connection. A replacement can throw while handshaking. Build a candidate before committing the change.
+
+| Stage | Active | Candidate | Live |
+| --- | --- | --- | --- |
+| Initial success | Old | None | 1 |
+| Handshake | Old | Owned locally | 2 |
+| Exception unwound | Old | Destroyed | 1 |
+| Successful assignment | New | Moved | 1 |
+
+Decide whether the assignment operator executes when the factory throws.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++14 mode=run -->
+```cpp
+#include <memory>
+#include <stdexcept>
+#include <utility>
+
+struct Channel {
+    int& live;
+    explicit Channel(int& n) : live(n) { ++live; }
+    ~Channel() { --live; }
+    Channel(const Channel&) = delete;
+    Channel& operator=(const Channel&) = delete;
+};
+
+std::unique_ptr<Channel> connect(int& n, bool ok) {
+    auto candidate = std::make_unique<Channel>(n);
+    if (!ok) throw std::runtime_error("handshake");
+    return candidate;
+}
+
+bool run_case() {
+    int live = 0;
+    auto active = connect(live, true);
+    auto* original = active.get();
+    try { active = connect(live, false); return false; }
+    catch (const std::runtime_error&) {}
+    if (live != 1 || active.get() != original) return false;
+    auto next = connect(live, true);
+    if (live != 2) return false;
+    active = std::move(next);
+    if (live != 1 || next || !active) return false;
+    active.reset();
+    return live == 0;
+}
+
+int main() { return !run_case(); }
+```
+
+**Diagnosis**　The right side never returns. Check identity as well as the count. Returning the local permits elision or implicit move. Assigning from a named next in the caller requires an explicit move. Resetting first sacrifices the old connection. The test counter outlives all channels. A boolean simulates the handshake.
+
 ## IV. Practice
 
 - 0 - [Build a repeated row, an explicit list and a runtime-sized array.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp14/tests/08-make-unique/0.cpp)
+- 1 - [Construct a candidate, transfer after the handshake and verify lifetime counts.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/cpp14/tests/08-make-unique/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/cpp14/tests/08-make-unique/0.cpp`
 

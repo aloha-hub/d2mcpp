@@ -104,9 +104,77 @@ This check lists the valid orders for a plain load. It has no write side to rele
 
 Checking `p != nullptr` does not give unrelated reads an address dependency. Passing a test cannot justify a weaker order. `yield` is a scheduling hint with no time bound. Even sequential consistency cannot turn a sequence of operations into a transaction.
 
+## Advanced lab · Can both producers see the complete sum?
+
+Each producer writes one ordinary integer once. Whoever notices that both are ready may read their sum. Use small positive inputs with a representable sum and reserve zero for an incomplete pair. Can one atomic mask do this without either producer waiting?
+
+| Mask modification order | Ordinary write | Mask written by `fetch_or` | Subsequent `poll` |
+| --- | --- | --- | --- |
+| A first | `values_[0] = 15` | 01 | May see 01 or 11 |
+| B second | `values_[1] = 27` | 11 | Must see 11 |
+
+1. A read-modify-write reads the immediately preceding value in modification order, so the second update retains the first bit.
+2. The second update belongs to the **release sequence** headed by the first release and is itself a release. An acquire reading 11 synchronizes with both publications. Both ordinary writes happen before the sum.
+3. The second producer loads after its own update. Write-read coherence rules out going back to 01. At least one producer must return the sum.
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <atomic>
+#include <future>
+
+constexpr auto mark = std::memory_order_release;
+constexpr auto inspect = std::memory_order_acquire;
+constexpr unsigned both = 1u | 2u;
+static_assert(mark == std::memory_order_release, "publish without acquiring");
+static_assert(inspect == std::memory_order_acquire, "receive both writes");
+static_assert(both == 3u, "require both producers");
+
+class PairSum {
+    int values_[2] = {};
+    std::atomic<unsigned> ready_{0};
+public:
+    int poll() const {
+        if (ready_.load(inspect) != both) return 0;
+        return values_[0] + values_[1];
+    }
+
+    template<unsigned I>
+    int publish(int value) {
+        static_assert(I < 2, "one slot per producer");
+        values_[I] = value;
+        ready_.fetch_or(1u << I, mark);
+        return poll();
+    }
+};
+
+bool run_case() {
+    PairSum left, right;
+    if (left.poll() != 0 || left.publish<0>(12) != 0 ||
+        left.publish<1>(30) != 42 || right.publish<1>(6) != 0 ||
+        right.publish<0>(4) != 10) return false;
+
+    PairSum joint;
+    auto producer = std::async(std::launch::async, [&] {
+        return joint.publish<0>(15);
+    });
+    const int b = joint.publish<1>(27);
+    const int a = producer.get();
+    return (a == 0 || a == 42) && (b == 0 || b == 42) &&
+           (a == 42 || b == 42) && joint.poll() == 42;
+}
+
+int main() { return !run_case(); }
+```
+
+**Test the argument.** With a load followed by a store, both threads might start from 00 and lose a bit. Even forcing the second store to write 11 would leave a gap. A plain atomic store by another thread does not continue the first producer's release sequence. Seeing the same bit pattern alone cannot justify ordinary reads.
+
+B polls before `get()` and the test also forces both serial orders. Static assertions reject answers that could leave ordinary accesses unsynchronized. This design is one-shot. Both readers might return 42, so charging an account once would require a separate election. Before resetting the mask, also ensure all old readers have finished.
+
 ## IV. Practice
 
 - 0 - [Choose the weakest sufficient orders for the counter, the two-way exchange, publication and reading the acknowledgement.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/16-memory-orders/0.cpp)
+- 1 - [Choose the weakest orders for publishing and reading the mask and require both completion bits.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/concurrency/tests/16-memory-orders/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/concurrency/tests/16-memory-orders/0.cpp`
 

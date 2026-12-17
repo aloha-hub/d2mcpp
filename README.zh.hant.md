@@ -77,6 +77,8 @@ d2x checker                  # 編輯 -> 儲存 -> 自動偵測 -> 推進
 
 [專題指南](book/src/base/labs.md) · [18 節範本課](book/src/templates/00-template-basics.md) · [8 個綜合專案](book/src/projects/00-smart-pointer.md) · [中文 PDF](output/pdf/d2mcpp-zh.pdf)
 
+[30 道進階練習](book/src/base/advanced.md) · [獨立練習冊 PDF](output/pdf/d2mcpp-labs-zh.pdf)
+
 ```bash
 d2x checker templates-00-template-basics-0
 mcpp test -p solutions projects/

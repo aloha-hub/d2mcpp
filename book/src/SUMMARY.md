@@ -8,6 +8,7 @@
 - [使用说明](./base/chapter_1.md)
 - [规则与版本速查](./base/language-rules.md)
 - [专题与综合项目指南](./base/labs.md)
+- [进阶练习索引](./base/advanced.md)
 - [模板学习路线与两书对照](./base/reading-map.md)
 
 # C++11核心语言特性

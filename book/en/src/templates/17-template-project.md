@@ -100,9 +100,87 @@ The library helper uses a comma fold to invoke callbacks in order. Our built-in 
 
 Widths count `char` units. The examples use ASCII and do not compute Unicode display width. Each `string_view` borrows its input only during formatting. The input array has fixed length, but omitted aggregate initializers produce empty views. A required field could add a nonempty check.
 
+## Advanced lab · Report the first oversized field
+
+When a batch export fails, the operator needs to know which field to fix. Use left alignment and space padding throughout this lab. A C++17 `std::variant` delivers a complete string on success or a zero-based column, length limit and actual length on overflow. The error stores only numbers and can outlive the input text.
+
+`i` counts successful appends. At the start of a call it is also the current column index. For `Export<2, 0, 3>` the unary right fold expands to `append(2) && (append(0) && append(3))`. Built-in logical AND evaluates the left operand first and stops at `false`.
+
+| Input | Widths actually attempted | Result |
+| --- | --- | --- |
+| `"A", "", "123"` | 2, 0, 3 | `"A 123"` |
+| `"ABC", "x", "1234"` | 2 | `Overflow{0, 2, 3}` |
+| `"B", "x", "1234"` | 2, 0 | `Overflow{1, 0, 1}` |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <array>
+#include <cstddef>
+#include <string>
+#include <string_view>
+#include <variant>
+
+struct Overflow {
+    std::size_t column, limit, actual;
+};
+
+template<std::size_t... Widths>
+struct Export {
+    static_assert(sizeof...(Widths) <= 32 && ((Widths <= 200) && ...));
+    using Cells = std::array<std::string_view, sizeof...(Widths)>;
+    using Result = std::variant<std::string, Overflow>;
+
+    static Result format(const Cells& cells) {
+        std::string row;
+        std::size_t i = 0;
+        Overflow error{};
+        [[maybe_unused]] auto append = [&](std::size_t width) {
+            auto text = cells[i];
+            if (text.size() > width) {
+                error = {i, width, text.size()};
+                return false;
+            }
+            row.append(text);
+            row.append(width - text.size(), ' ');
+            ++i;
+            return true;
+        };
+        if ((append(Widths) && ...)) return row;
+        return error;
+    }
+};
+
+bool run_case() {
+    using Line = Export<2, 0, 3>;
+    static_assert(std::variant_size_v<Line::Result> == 2);
+    const auto good = Line::format({"A", "", "123"});
+    const auto first = Line::format({"ABC", "x", "1234"});
+    const auto middle = Line::format({"B", "x", "1234"});
+    const auto last = Line::format({"CD", "", "1234"});
+    const auto empty = Export<>::format({});
+    const auto* a = std::get_if<Overflow>(&first);
+    const auto* b = std::get_if<Overflow>(&middle);
+    const auto* c = std::get_if<Overflow>(&last);
+    const auto* text = std::get_if<std::string>(&good);
+    const auto* zero = std::get_if<std::string>(&empty);
+    return text && *text == "A 123" && zero && zero->empty()
+        && a && a->column == 0 && a->limit == 2 && a->actual == 3
+        && b && b->column == 1 && b->limit == 0 && b->actual == 1
+        && c && c->column == 2 && c->limit == 3 && c->actual == 4;
+}
+
+int main() { return !run_case(); }
+```
+
+**Trace a shifted column index.** Moving the increment from the success path into `cells[i++]` makes a failure record the next column. A unary comma fold keeps calling the writer after failure for a nonempty pack. For an empty pack it yields `void`, which cannot serve as the condition. Use the input with both the first and middle fields oversized to check the reported column and actual length.
+
+Two empty cases deserve separate checks. A zero-width field still occupies an index and accepts only empty text. `Export<>` has no fields at all. Its empty `&&` fold yields `true`, so the result holds a successful empty string. On failure the local `row` is destroyed and the caller never receives a partial record.
+
 ## IV. Practice
 
 - 0 - [Validate lengths before computing padding, fold the widths and writes, and reject the entire row on overflow.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/17-template-project/0.cpp)
+- 1 - [Return a complete row or overflow details in a variant and stop at the first failed append with a logical AND fold.](https://github.com/mcpp-community/d2mcpp/blob/main/src/en/templates/tests/17-template-project/1.cpp)
 
 [Setup](../base/chapter_1.md) · `src/en/templates/tests/17-template-project/0.cpp`
 
@@ -116,7 +194,7 @@ d2x checker templates-17-template-project-0
 
 ## Feature evolution
 
-Revisit [type lists](./11-typelist.md), [policies](./13-policy-based-design.md) and [offsets](./16-compile-time-computation.md). As an extension, return the first oversized field index and test failures at both ends.
+Revisit [type lists](./11-typelist.md), [policies](./13-policy-based-design.md) and [offsets](./16-compile-time-computation.md). Try combining field policies with error reporting so required fields can distinguish missing text from an oversized value.
 
 ## V. Additional resources
 

@@ -70,9 +70,71 @@ int main() { return !run_case(); }
 
 `relaxed` 仅用于独立整数预算，成功不承担发布其他数据的任务。失败路径是读操作，不能使用 release 或 acq_rel。这里没有处理指针 ABA 或回收，原子类型是否无锁也取决于实现。
 
+## 进阶实验 · 一次 CAS 同时预留执行槽和内存页
+
+每个作业同时消耗执行槽和内存页。若分两步扣款，第二步失败再回滚，其他作业可能因为暂时少了执行槽而被拒绝。把两个 0 到 255 的余额放入一个无符号整数，最低 8 位记录页数，接着 8 位记录槽数。一次比较就能决定整个申请。
+
+| 请求 | 本轮看到的 (槽, 页) | 请求量 | 返回后余额 |
+| --- | --- | --- | --- |
+| A | (5, 9) | (2, 4) | 成功，(3, 5) |
+| B | (5, 9) | (2, 3) | 冲突，(3, 5) |
+| B 重算 | (3, 5) | (2, 3) | 成功，(1, 2) |
+| C | (5, 9) | (1, 3) | 冲突，(1, 2) |
+| C 重算 | (1, 2) | (1, 3) | 拒绝，(1, 2) |
+
+把循环展开成一次一次 `attempt`，在单线程里让三个调用者先保存相同快照，就能精确覆盖两种冲突后果。这里用 strong 排除伪失败。成功后 `seen` 仍保留旧预期，下一笔独立申请应重新加载余额。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <atomic>
+
+unsigned quotas(unsigned slots, unsigned pages) {
+    return (slots << 8) | pages;
+}
+
+enum class Result { granted, denied, retry };
+
+Result attempt(std::atomic<unsigned>& balance, unsigned& seen,
+               unsigned slots, unsigned pages) {
+    const unsigned free_slots = seen >> 8;
+    const unsigned free_pages = seen & 255u;
+    if (!slots || !pages || slots > free_slots || pages > free_pages)
+        return Result::denied;
+    const unsigned target = quotas(free_slots - slots, free_pages - pages);
+    if (balance.compare_exchange_strong(seen, target, std::memory_order_relaxed))
+        return Result::granted;
+    return Result::retry;
+}
+
+bool run_case() {
+    using R = Result;
+    std::atomic<unsigned> balance{quotas(5, 9)};
+    unsigned a = balance.load(), b = a, c = a;
+    if (attempt(balance, a, 2, 4) != R::granted ||
+        attempt(balance, b, 2, 3) != R::retry || b != quotas(3, 5) ||
+        attempt(balance, b, 2, 3) != R::granted || balance.load() != quotas(1, 2))
+        return false;
+    if (attempt(balance, c, 1, 3) != R::retry || c != quotas(1, 2) ||
+        attempt(balance, c, 1, 3) != R::denied ||
+        attempt(balance, c, 2, 1) != R::denied ||
+        attempt(balance, c, 1, 0) != R::denied ||
+        attempt(balance, c, 0, 1) != R::denied || balance.load() != quotas(1, 2))
+        return false;
+    return attempt(balance, c, 1, 2) == R::granted && balance.load() == 0;
+}
+
+int main() { return !run_case(); }
+```
+
+**定位借位错误。** 试算库存 (2, 1) 和请求 (1, 2)。打包后的库存数字更大，直接相减却会得到 (0, 255)。应在减法前分别比较两个字段。若 B 重试后得到 (3, 6)，说明沿用了第一次算出的目标，覆盖了 A 的扣款。
+
+此处只消耗配额，每次申请的快照取自本次操作内的加载或失败 CAS。`denied` 可以追溯到那次观察，成功则在 CAS 生效。若引入归还和资源移交，还要规定快照的有效期以及实际页内容的发布方式。`relaxed` 本身只保护这个数字。
+
 ## 四、练习代码
 
 - 0 - [在每次尝试前检查余额，比较失败后基于新观察值重算。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/13-cas-budget/0.cpp)
+- 1 - [拆分两项余额，逐项检查，区分快照冲突与配额不足。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/13-cas-budget/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/concurrency/tests/13-cas-budget/0.cpp`
 

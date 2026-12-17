@@ -73,10 +73,10 @@ xlings install d2x mcpp -y   # d2x: 练习框架 CLI | mcpp: C++ 构建与测试
 ```bash
 d2x install d2mcpp           # 下载课程,环境自动配置
 cd d2mcpp
-mcpp test -p solutions       # 验证环境: 170 份参考答案, 应当全绿
+mcpp test -p solutions       # 验证环境: 200 份参考答案, 应当全绿
 ```
 
-> `solutions/` 本身就是一个 mcpp 工程, 所以这条命令会真的编译并运行全部 170 份参考答案 ——
+> `solutions/` 本身就是一个 mcpp 工程, 所以这条命令会真的编译并运行全部 200 份参考答案 ——
 > 全绿即工具链就绪, 这是个不含糊的信号。
 
 <details>
@@ -138,7 +138,7 @@ d2x status                   # 进度总览
 
 [模板学习路线与两书页码对照](base/reading-map.md)
 
-[专题指南](base/labs.md) · [18 节模板课](templates/00-template-basics.md) · [8 个综合项目](projects/00-smart-pointer.md)
+[专题指南](base/labs.md) · [进阶练习索引](base/advanced.md) · [18 节模板课](templates/00-template-basics.md) · [8 个综合项目](projects/00-smart-pointer.md)
 
 ```bash
 d2x checker templates-00-template-basics-0

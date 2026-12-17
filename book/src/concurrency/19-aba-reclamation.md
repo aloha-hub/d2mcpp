@@ -98,9 +98,72 @@ int main() { return !run_case(); }
 
 有限位宽的版本会回绕，必须约束快照存活期间的更新次数。头和版本需要一起原子比较。版本无法让已释放的对象复活，读取后继之前仍要保证节点存活。反过来，即使对象始终存活，重新插入同一节点也会带来逻辑 ABA。
 
+## 进阶实验 · 用四次更新击穿两位版本号
+
+版本到底需要多少位？把版本压到两位就能在纸上走完一圈。下标用低三位，A、B、C、D 依次为 1 到 4。读者在第一行保存了头和后继 B，之后暂停。先跟踪不拦截回绕的执行。
+
+| 写者操作 | 栈，从顶到底 | (版本, 头) | 编码 |
+| --- | --- | --- | --- |
+| 初始 | A B C | (0, A) | 1 |
+| 弹出 A | B C | (1, B) | 10 |
+| 弹出 B | C | (2, C) | 19 |
+| 压入 D | D C | (3, D) | 28 |
+| 压回 A | A D C | (0, A) | 1 |
+
+现在读者的 CAS 能成功，却把早已出栈的 B 写回，丢掉了真正的后继 D。第二遍在尚有快照时拒绝从 3 前进到 0。旧读者先尝试 CAS，失败后放弃快照。此时才允许写者重试压入 A，新读者按当前后继 D 弹出 A。
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++11 mode=run -->
+```cpp
+#include <atomic>
+
+unsigned advance(unsigned old, unsigned id) {
+    const unsigned tag = ((old >> 3) + 1u) & 3u;
+    return (tag << 3) | id;
+}
+
+bool replace_head(std::atomic<unsigned>& head, unsigned id, bool snapshots_active) {
+    unsigned old = head.load();
+    unsigned next = advance(old, id);
+    if (snapshots_active && (next >> 3) == 0) return false;
+    return head.compare_exchange_strong(old, next);
+}
+
+bool replay(bool guard_wrap) {
+    const unsigned a = 1, b = 2, c = 3, d = 4;
+    std::atomic<unsigned> head{a};
+    unsigned expected = head.load();
+    const unsigned stale = advance(expected, b);
+    if (!replace_head(head, b, guard_wrap) || head.load() != 10 ||
+        !replace_head(head, c, guard_wrap) || head.load() != 19 ||
+        !replace_head(head, d, guard_wrap) || head.load() != 28)
+        return false;
+    const bool pushed = replace_head(head, a, guard_wrap);
+    const bool accepted = head.compare_exchange_strong(expected, stale);
+    if (!guard_wrap) return pushed && accepted && head.load() == 10;
+
+    if (pushed || accepted || expected != 28 || head.load() != 28) return false;
+    if (!replace_head(head, a, false) || head.load() != a) return false;
+    unsigned fresh = head.load();
+    return head.compare_exchange_strong(fresh, advance(fresh, d)) &&
+           head.load() == 12;
+}
+
+bool run_case() {
+    return replay(false) && replay(true);
+}
+
+int main() { return !run_case(); }
+```
+
+**如何判断复现成功。** 第一遍必须接受错误的更新，第二遍必须拒绝它。若只验证最后头又是 A，就无法区分两条轨迹。检查失败后传回的 28，再确认新读者写入 12，即 (1, D)。
+
+这里用单线程脚本串行安排快照进入和退出，`snapshots_active` 是脚本提供的事实。真正的并发实现若先读一个独立计数器再 CAS，读者可能在两步间进入。需要协调读者注册和回绕，或者证明任一快照存续期间成功更新次数严格小于版本周期。即使阻止了回绕，读取节点仍需独立的寿命保护。
+
 ## 四、练习代码
 
 - 0 - [把版本和两位下标打包，失败后解码实际下标并用新版本重试。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/19-aba-reclamation/0.cpp)
+- 1 - [让版本按四取模，在仍有快照时拒绝跨过回绕点。](https://github.com/mcpp-community/d2mcpp/blob/main/src/concurrency/tests/19-aba-reclamation/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/concurrency/tests/19-aba-reclamation/0.cpp`
 

@@ -8,6 +8,7 @@
 - [Usage Guide](./base/chapter_1.md)
 - [Rules and standard versions](./base/language-rules.md)
 - [Labs and project guide](./base/labs.md)
+- [Advanced exercises](./base/advanced.md)
 - [Template path and reading map](./base/reading-map.md)
 
 # C++11 Core Language Features

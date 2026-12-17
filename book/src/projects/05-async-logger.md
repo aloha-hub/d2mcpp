@@ -171,9 +171,110 @@ int main() { return !run_case(); }
 
 容量只限制排队条数，另有一批正在写入，字符串字节数和阻塞调用者的副本还需另算。输出函数不得保留批次引用、阻塞式回写本日志或等待自身退出。先结束外部调用再析构。析构只等待，需观测错误时显式调用 `finish`。
 
+## 进阶实验 · 用队列标记实现 flush
+
+消费者刚取走一整批，队列就空了，但输出函数可能还在写第一条。调用方想知道“到这一刻为止的日志是否已经交付”，又不想关闭日志器。把一次 `flush` 表示成队列里带 `promise<void>` 的标记，与普通记录共用先入先出顺序。消费者处理到这个标记时，排在它前面的每次写入都已有结论。
+
+### 在纸上移动队首
+
+为了逐步观察结果，本例让同一线程交替扮演生产者与消费者。`step` 只取一个元素。前面的输出一旦失败，记住第一个异常，跳过后续文本，继续处理每一个标记。
+
+| 取出的元素 | 已写出的内容 | 本步完成的 future |
+|---|---|---|
+| 空前缀的标记 | 空 | empty 成功 |
+| A | A | 无 |
+| 第一个标记 | A | first 成功 |
+| B，写入抛异常 | A | 无 |
+| 第二个标记 | A | second 得到异常 |
+| C 和第三个标记，分两步 | A | third 得到相同异常 |
+
+<!-- exercise: 1 -->
+<!-- cpp-check: std=c++17 mode=run -->
+```cpp
+#include <chrono>
+#include <exception>
+#include <future>
+#include <queue>
+#include <string>
+#include <utility>
+#include <variant>
+
+struct WriteError {};
+class Stream {
+    using Marker = std::promise<void>;
+    using Item = std::variant<std::string, Marker>;
+    std::queue<Item> items;
+    std::exception_ptr failure;
+public:
+    void log(std::string s) { items.emplace(std::move(s)); }
+
+    std::future<void> flush() {
+        Marker ack;
+        auto result = ack.get_future();
+        items.emplace(std::move(ack));
+        return result;
+    }
+
+    template<class Sink>
+    bool step(Sink& write) {  // process one item in FIFO order
+        if (items.empty()) return false;
+        auto item = std::move(items.front());
+        items.pop();
+        if (auto ack = std::get_if<Marker>(&item)) {
+            if (failure) ack->set_exception(failure);
+            else ack->set_value();
+        } else if (!failure) {
+            try { write(std::get<std::string>(item)); }
+            catch (...) { failure = std::current_exception(); }
+        }
+        return true;
+    }
+};
+
+bool run_case() {
+    auto ready = [](std::future<void>& f) {
+        return f.wait_for(std::chrono::seconds{0}) == std::future_status::ready;
+    };
+    std::string output;
+    auto write = [&](const std::string& line) {
+        if (line == "B") throw WriteError{};
+        output += line;
+    };
+    Stream stream;
+    auto empty = stream.flush();
+    stream.log("A");
+    auto first = stream.flush();
+    stream.log("B");
+    auto second = stream.flush();
+    stream.log("C");
+    auto third = stream.flush();
+
+    if (!stream.step(write) || !ready(empty) || !output.empty()) return false;
+    empty.get();
+    if (!stream.step(write) || output != "A" || ready(first)) return false;
+    if (!stream.step(write) || !ready(first) || ready(second)) return false;
+    while (stream.step(write)) {}
+    first.get();  // B failed later
+    auto failed = [&](std::future<void>& f) {
+        if (!ready(f)) return false;
+        try { f.get(); }
+        catch (const WriteError&) { return true; }
+        return false;
+    };
+    return failed(second) && failed(third) && output == "A";
+}
+
+int main() { return !run_case(); }
+```
+
+**为什么故意推迟 `first.get()`？** 直到 B 失败以后才取出第一个结果，它仍须成功。若所有请求只共用一个“最近错误”变量，先前的成功就可能被后来发生的错误覆盖。若在 B 失败时直接退出，剩余标记也收不到最初的写入异常。
+
+移回并发日志器时，标记与日志必须在同一把锁下入队，消费者在标记处结束前一批并等输出函数返回，再兑现承诺。失败后应停止接收并处理所有未完成的标记。这里的成功只表示输出函数正常返回。若输出端还有缓存，需要把它的刷新动作也纳入确认条件。
+
 ## 四、练习代码
 
 - 0 - [交换待写批次，补齐空间等待条件和关闭时的生产者广播。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/05-async-logger/0.cpp)
+- 1 - [为每个标记创建独立的 future，按队列顺序确认成功或传回首次写入异常。](https://github.com/mcpp-community/d2mcpp/blob/main/src/projects/tests/05-async-logger/1.cpp)
 
 [准备环境](../base/chapter_1.md) · `src/projects/tests/05-async-logger/0.cpp`
 
