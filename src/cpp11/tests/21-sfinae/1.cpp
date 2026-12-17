@@ -31,7 +31,7 @@ struct has_size : std::false_type {};
 
 // 偏特化: 如果 `decltype(std::declval<T>().size())` 合法, 就匹配这一版
 template<typename T>
-struct has_size<T, D2X_YOUR_ANSWER> : std::true_type {};   // 提示: 用 void_t 包住那个 decltype
+struct has_size<T, std::void_t<decltype(std::declval<T>().size())>> : std::true_type {};   // 提示: 用 void_t 包住那个 decltype
 
 struct WithSize {
     std::size_t size() const { return 3; }
@@ -57,7 +57,7 @@ int main() {
     //    (C++11 里没有 is_detected, 所以自己写)
     static_assert(has_size<WithSize>::value, "编译期就能判定");
 
-    d2x::wait();
+   // d2x::wait();
 
     return 0;
 }

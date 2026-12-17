@@ -54,7 +54,7 @@ int main() {
     static_assert(std::is_same_v<std::enable_if_t<true, int>, int>,
                   "enable_if_t<true, int> == int");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
