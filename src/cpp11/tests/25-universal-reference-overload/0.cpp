@@ -73,7 +73,7 @@ int main() {
     // 4. 直接修复: 显式写成 int, 让实参本来就是 int 类型
     via_int = via_tmpl = 0;
     log_it(static_cast<int>(static_cast<short>(9)));
-    d2x::check_eq(via_int, 2, "显式转成 int 后, int 计数应为几?");
+    d2x::check_eq(via_int, 1, "显式转成 int 后, int 计数应为几?");
     d2x::check_eq(via_tmpl, 0, "显式转成 int 后模板不应参与");
 
     // 5. 同类现象: 需要用户定义转换的类型也会被模板抢走

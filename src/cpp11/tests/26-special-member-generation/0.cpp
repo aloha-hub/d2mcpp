@@ -65,7 +65,7 @@ int main() {
 
     // 2. 声明了移动构造 -> 拷贝构造被隐式删除
     static_assert(std::is_move_constructible_v<MoveOnly>, "MoveOnly 可移动");
-    d2x::check(D2X_YOUR_ANSWER,
+    d2x::check(!std::is_copy_constructible_v<MoveOnly>,
                "MoveOnly 的拷贝构造被删除了吗? 用 is_copy_constructible 判断");
 
     // 3. 关键陷阱: 声明了析构之后, is_move_constructible 仍然是 true
@@ -77,7 +77,7 @@ int main() {
     WithDtor b = std::move(a);   // 实际调用的是拷贝构造
     (void)b;
 
-    d2x::check(D2X_YOUR_ANSWER,
+    d2x::check(MoveProbe::copies==1 && MoveProbe::moves == 0,
                "WithDtor 被 std::move 后, MoveProbe 的 copies/moves 表明走的是拷贝还是移动?");
 
     // 4. 对照: Plain 没有声明析构, 默认移动调用了成员的移动构造
@@ -94,7 +94,7 @@ int main() {
     // 5. 结论: 想做「既有日志/资源管理、又可移动」的类型,
     //    就要把移动操作显式 =default 出来 (见 1.cpp)
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

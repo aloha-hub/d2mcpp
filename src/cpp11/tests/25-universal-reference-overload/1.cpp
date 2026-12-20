@@ -57,7 +57,7 @@ int main() {
 
     // 3. short 现在也应走 int 版本(模板已对整型关闭)
     handle(static_cast<short>(3));
-    d2x::check_eq(via_int, D2X_YOUR_ANSWER, "short 现在应走 int 版本");
+    d2x::check_eq(via_int, 3, "short 现在应走 int 版本");
 
     // 4. 非整型仍由模板处理
     handle(std::string("hi"));
@@ -67,7 +67,7 @@ int main() {
     handle(3.14);
     d2x::check_eq(via_tmpl, 2, "double 走模板");
 
-    d2x::wait();
+   // d2x::wait();
 
     return 0;
 }

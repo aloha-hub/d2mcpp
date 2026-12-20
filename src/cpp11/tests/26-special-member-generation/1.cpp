@@ -51,7 +51,7 @@ struct TableFixed {
 
     ~TableFixed() {}                            // 析构仍需保留
     TableFixed() = default;
-    D2X_YOUR_ANSWER                             // 提示: 补齐移动构造
+    TableFixed(TableFixed&&) =default;           // 提示: 补齐移动构造
     TableFixed& operator=(TableFixed&&) = default;   // 移动赋值
     TableFixed(const TableFixed&) = default;         // 拷贝构造
     TableFixed& operator=(const TableFixed&) = default;  // 拷贝赋值
@@ -85,7 +85,7 @@ int main() {
     static_assert(std::is_copy_constructible_v<TableFixed>,
                   "TableFixed 仍然可拷贝");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //gd2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
