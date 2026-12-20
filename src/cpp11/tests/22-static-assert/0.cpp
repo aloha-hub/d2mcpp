@@ -30,8 +30,8 @@ int main() {
     static_assert(sizeof(int) == 4, "本课程假设 int 是 4 字节");
 
     // 2. 补一条断言: 锁住「char 一定是 1 字节」
-    D2X_YOUR_ANSWER   // 提示: 用 static_assert 表达 sizeof(char) == 1
-
+    static_assert(sizeof(char) == 1, "char == 1");   // 提示: 用 static_assert 表达 sizeof(char) == 1
+    
     // 3. 用于检查类型关系
     static_assert(std::is_same_v<decltype(1), int>, "字面量 1 的类型是 int");
 
@@ -41,7 +41,7 @@ int main() {
     // 5. 与运行期 assert 的区别: static_assert 不产生任何运行时代码
     d2x::check(sizeof(char) == 1, "运行期再看一次: sizeof(char) == 1");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

@@ -36,7 +36,7 @@ int main() {
     }
     d2x::check_eq(sum, 6, "sum == 6");
 
-    for (D2X_YOUR_ANSWER y : v) {   // 提示: 用引用才能改到 v 本身
+    for (auto& y : v) {   // 提示: 用引用才能改到 v 本身
         y *= 10;
     }
     d2x::check_eq(v[0], 10, "v[0] == 10");
@@ -70,7 +70,7 @@ int main() {
 
     d2x::check(true, "noexcept 运算符");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

@@ -1,4 +1,9 @@
 {
+    "cursor.cpp.disabledLanguages": [
+        "c", "cpp", "asm", "cmake", "python", "shellscript", "powershell", "bat",
+        "javascript", "css", "json", "jsonc", "xml", "yaml", "toml", "dotenv",
+        "ignore", "log", "markdown", "plaintext"
+    ],
     "editor.quickSuggestions": false,
     "editor.suggestOnTriggerCharacters": false,
     "editor.inlineSuggest.enabled": false,

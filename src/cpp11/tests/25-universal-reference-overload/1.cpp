@@ -31,7 +31,7 @@ int via_tmpl = 0;
 // 1. 受约束的通用引用: 只服务非整型参数
 //    在 enable_if 里补上正确条件, 让整型不再被它抢走
 template<typename T,
-         std::enable_if_t<D2X_YOUR_ANSWER, int> = 0>
+         std::enable_if_t<!std::is_integral_v<T>, int> = 0>
 void handle(T&& v) {
     ++via_tmpl;
     (void)v;

@@ -41,26 +41,26 @@ int main() {
     const int& rx = cx;
 
     // 1. 情景一(T&): 传 x / cx / rx, T 分别推导成什么?
-    static_assert(std::is_same_v<decltype(probe_ref(x))::type, D2X_YOUR_ANSWER>,
+    static_assert(std::is_same_v<decltype(probe_ref(x))::type, int>,
                   "probe_ref(x) 的 T");
-    static_assert(std::is_same_v<decltype(probe_ref(cx))::type, D2X_YOUR_ANSWER>,
+    static_assert(std::is_same_v<decltype(probe_ref(cx))::type, const int>,
                   "probe_ref(cx) 的 T");
-    static_assert(std::is_same_v<decltype(probe_ref(rx))::type, D2X_YOUR_ANSWER>,
+    static_assert(std::is_same_v<decltype(probe_ref(rx))::type, const int>,
                   "probe_ref(rx) 的 T —— 实参是引用, 引用会被忽略");
 
     // 2. 情景二(T&&): 左值让 T 变成引用类型, 右值则不是
-    static_assert(std::is_same_v<decltype(probe_univ(x))::type, D2X_YOUR_ANSWER>,
+    static_assert(std::is_same_v<decltype(probe_univ(x))::type, int&>,
                   "probe_univ(x) 的 T —— 左值实参");
-    static_assert(std::is_same_v<decltype(probe_univ(27))::type, D2X_YOUR_ANSWER>,
+    static_assert(std::is_same_v<decltype(probe_univ(27))::type, int>,
                   "probe_univ(27) 的 T —— 右值实参");
 
     // 3. 情景三(按值): const 被彻底丢弃, 因为形参是独立的一份拷贝
-    static_assert(std::is_same_v<decltype(probe_val(cx))::type, D2X_YOUR_ANSWER>,
+    static_assert(std::is_same_v<decltype(probe_val(cx))::type, int>,
                   "probe_val(cx) 的 T —— 按值传参丢掉 const");
 
     d2x::check(true, "模板类型推导三种情景");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

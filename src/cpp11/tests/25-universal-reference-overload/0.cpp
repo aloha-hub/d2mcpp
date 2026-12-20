@@ -56,7 +56,7 @@ int main() {
     log_it(msg);
 
     d2x::check_eq(via_string, 0, "const string& 版本被调用的次数");
-    d2x::check_eq(via_tmpl, D2X_YOUR_ANSWER,
+    d2x::check_eq(via_tmpl, 1,
                   "左值 string 进了模板: 模板计数应该是几?");
 
     // 2. 整型字面量能走非模板的 int 版本(精确匹配, 无需转换)
@@ -67,13 +67,13 @@ int main() {
     // 3. 陷阱二: short 传给 int 需要整型提升, 于是又被模板精确匹配抢走
     log_it(static_cast<short>(7));
     d2x::check_eq(via_int, 1, "short 没有进 int 版本(int 计数不变)");
-    d2x::check_eq(via_tmpl, D2X_YOUR_ANSWER,
+    d2x::check_eq(via_tmpl, 2,
                   "short 被模板抢走了: 此时模板计数应该是几?");
 
     // 4. 直接修复: 显式写成 int, 让实参本来就是 int 类型
     via_int = via_tmpl = 0;
     log_it(static_cast<int>(static_cast<short>(9)));
-    d2x::check_eq(via_int, D2X_YOUR_ANSWER, "显式转成 int 后, int 计数应为几?");
+    d2x::check_eq(via_int, 2, "显式转成 int 后, int 计数应为几?");
     d2x::check_eq(via_tmpl, 0, "显式转成 int 后模板不应参与");
 
     // 5. 同类现象: 需要用户定义转换的类型也会被模板抢走
@@ -86,7 +86,7 @@ int main() {
     d2x::check_eq(via_int, 0, "Wrapper 没有走 int 版本(需要用户定义转换)");
     d2x::check_eq(via_tmpl, 1, "Wrapper 被模板精确匹配");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+   // d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
