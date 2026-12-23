@@ -43,7 +43,7 @@ public:
     int  horsepower() const;
 
 private:
-    D2X_YOUR_ANSWER impl_;                    // 提示: 指向不完整类型 EngineImpl 的独占指针
+    std::unique_ptr<EngineImpl> impl_;                    // 提示: 指向不完整类型 EngineImpl 的独占指针
 };
 
 // 下面是「实现文件」的内容(本课为了单文件演示写在同一文件里)
@@ -87,7 +87,7 @@ int main() {
     d2x::check(sizeof(Car) <= 2 * sizeof(void*),
                "Car 的大小只包含一个指针(实现细节被隐藏)");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

@@ -39,7 +39,7 @@ int main() {
     d2x::check_eq(a.use_count(), 1L, "a.use_count() == 1");
 
     auto b = a;                    // 拷贝: 计数 +1
-    d2x::check_eq(a.use_count(), D2X_YOUR_ANSWER, "拷贝之后计数应该是几?");
+    d2x::check_eq(a.use_count(), 2L, "拷贝之后计数应该是几?");
 
     b.reset();                     // 释放一份
     d2x::check_eq(a.use_count(), 1L, "reset 之后计数回到 1");
@@ -60,13 +60,13 @@ int main() {
     d2x::check(w.expired(), "所有 shared_ptr 释放后 weak_ptr 过期");
 
     // 5. 过期之后 lock() 返回空 —— 这就是「不悬空」的保证
-    d2x::check(D2X_YOUR_ANSWER, "过期的 weak_ptr, lock() 应该返回什么?");
+    d2x::check(w.lock() == nullptr, "过期的 weak_ptr, lock() 应该返回什么?");
 
     // 6. make_shared 只分配一次, 比 shared_ptr(new T) 更高效
     auto c = std::make_shared<Node>("c");
     d2x::check_eq(c.use_count(), 1L, "make_shared 的引用计数为 1");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }

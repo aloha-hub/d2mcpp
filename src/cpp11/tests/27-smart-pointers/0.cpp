@@ -53,7 +53,7 @@ int main() {
 
     // 3. 移动之后源指针变为空
     auto q = std::move(p);
-    d2x::check(D2X_YOUR_ANSWER, "移动后源指针 p 应该是什么状态?");
+    d2x::check(p==nullptr, "移动后源指针 p 应该是什么状态?");
     d2x::check(q->name() == "Sock", "q 接管了所有权");
 
     // 4. 出作用域自动释放: 用自定义删除器观察
@@ -74,7 +74,7 @@ int main() {
     auto r = std::unique_ptr<Sock, std::function<void(Sock*)>>(
         new Sock(), [&freed](Sock* s) { ++freed; delete s; });
     r.reset(new Sock());
-    d2x::check_eq(freed, D2X_YOUR_ANSWER, "reset 释放了旧对象一次");
+    d2x::check_eq(freed, 1, "reset 释放了旧对象一次");
 
     // 6. string 版: 用 == nullptr 判断空
     auto s = std::make_unique<std::string>("hi");
@@ -82,7 +82,7 @@ int main() {
     s.reset();
     d2x::check(s == nullptr, "reset 之后为空");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
