@@ -30,7 +30,7 @@ int main() {
     std::vector<int> values { 1983, 2003, 2011 };
 
     // 1. 用 cbegin/cend 拿到 const_iterator, 做只读查找
-    auto it = std::find(values.D2X_YOUR_ANSWER, values.cend(), 2003);
+    auto it = std::find(values.cbegin(), values.cend(), 2003);
     // 提示: 想拿到 const_iterator 应该用哪个成员函数?
 
     d2x::check(it != values.cend(), "找到了 2003");
