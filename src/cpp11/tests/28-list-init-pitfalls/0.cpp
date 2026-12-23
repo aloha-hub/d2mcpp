@@ -46,12 +46,12 @@ int main() {
 
     // 2. 花括号: initializer_list 版本被优先选中, 数量变成 1(只有一个元素)
     Widget w2{10};
-    d2x::check_eq(w2.count(), D2X_YOUR_ANSWER,
+    d2x::check_eq(w2.count(), 1,
                   "w2{10}.count() 是多少? 注意 initializer_list 被优先选中");
 
     // 3. 花括号里多个值时, 表现更明显
     Widget w3{10, 20};
-    d2x::check_eq(w3.count(), D2X_YOUR_ANSWER, "w3{10, 20}.count() 是多少?");
+    d2x::check_eq(w3.count(), 2, "w3{10, 20}.count() 是多少?");
 
     // 4. 这是标准库容器的著名陷阱
     std::vector<int> v1(10, 20);   // 10 个元素, 每个都是 20
@@ -59,9 +59,9 @@ int main() {
     d2x::check_eq(v1[0], 20, "v1(10, 20): 每个元素都是 20");
 
     std::vector<int> v2{10, 20};   // 2 个元素: 10 和 20
-    d2x::check_eq(v2.size(), D2X_YOUR_ANSWER, "v2{10, 20}: 有几个元素?");
+    d2x::check_eq(v2.size(), 2, "v2{10, 20}: 有几个元素?");
 
-    d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
+    //d2x::wait(); // 路障: 读完本课删除这一行, 进入下一个练习
 
     return 0;
 }
